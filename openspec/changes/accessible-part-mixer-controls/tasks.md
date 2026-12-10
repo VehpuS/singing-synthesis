@@ -1,0 +1,46 @@
+# Tasks
+
+All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/CLAUDE.md`: one subtask per slice, then checkpoint. Use `ui-consistency`, `music-ui-iconography`, `laws-of-ux` and `modern-web-guidance` (accessibility, dialog, menu guides) for each UI slice.
+
+## 1. Approval
+
+- [ ] 1.1 Add the part card to `responsive-layout-and-design-tokens/mockups/layouts.html` (ready, generating, failed, soloed states; phone portrait and desktop); get the user's approval of the anatomy and menu order and record changes in `design.md`
+
+## 2. Accessibility foundations
+
+- [ ] 2.1 Add `eslint-plugin-jsx-a11y` (recommended) and the `e2e/helpers/axe.ts` and target-size helpers; verify `npm run lint` and a helper self-test scenario pass
+- [ ] 2.2 Make upload keyboard-reachable (remove `tabIndex={-1}`); component test that Tab reaches it and Enter opens the chooser (input `click` spy); scenario `upload-keyboard.spec.ts`
+- [ ] 2.3 Heading outline and `SkipLink`; component test of heading levels; scenario for "Skip to parts"
+
+## 3. Part card
+
+- [ ] 3.1 `partFileName()` pure helper with unit tests (spec's download-name scenario), used by downloads
+- [ ] 3.2 Per-part failure state and `retryPart(i)` in `useGenerateAudio`; hook tests for fail → retry → success and for a superseded failure being ignored
+- [ ] 3.3 `PartCard` header and states (generating, ready, failed with Retry); component tests per state
+- [ ] 3.4 `PartMixer` (Mute, Solo, volume; names, `aria-pressed`, `aria-valuetext`, "Silenced by solo") wired to the playback provider, replacing the stop-gap pair; component tests and scenario `part-mixer.spec.ts` (effective gains via diagnostics, targets ≥ 44 px, phone portrait slider row)
+- [ ] 3.5 Labeled `VoiceSelect` with regenerating indicator; component test for the "Change voice" scenario
+
+## 4. Menu and dialogs
+
+- [ ] 4.1 `PartMenu` with the five items in order and readiness rules; component test for order and disabled states
+- [ ] 4.2 `LyricsDialog` (labeled field, Save primary/disabled until changed, Cancel, Restore with confirm, full-screen on phones, focus return); component tests; scenario `lyrics-dialog-keyboard.spec.ts` with a simulated on-screen keyboard (reduced visual viewport)
+- [ ] 4.3 `ConversionDetailsDialog` with Events and Debug JSON and a Copy per section (snackbar announced); remove the old accordions and `CopyIconButton` from summaries; component tests
+- [ ] 4.4 Remove `PartLyrics`, `PartDownloads` chips and dead code; update `Part.test.tsx`; verify `npm test` and `npm run lint`
+
+## 5. Integration checks
+
+- [ ] 5.1 Axe scans with zero violations on every state in the `ui-accessibility` spec, both schemes, three viewports; wire them into the PR test workflow and verify the job fails on a deliberately unlabeled button (then remove it)
+- [ ] 5.2 Screen reader pass: VoiceOver (iOS Safari) and NVDA or VoiceOver (desktop) through upload → play → solo own part → edit lyrics → download; record findings as follow-ups
+- [ ] 5.3 Update `musicxml-singer-with-oddvoices/README.md` ("How to use the App" with the mixer and menu) and verify it matches the UI
+
+## 6. Manual device checks
+
+- [ ] 6.1 iPhone and Android, both orientations: mixer usability with a thumb, lyrics dialog with the keyboard open, downloads saving to Files / Downloads
+
+## Follow-ups
+
+<!-- Park unrelated findings here (one line each: what, where seen, repro). -->
+
+## Workflow follow-up
+
+- Archive with `openspec archive accessible-part-mixer-controls` after review.

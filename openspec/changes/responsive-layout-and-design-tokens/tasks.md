@@ -1,0 +1,51 @@
+# Tasks
+
+All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/CLAUDE.md`: one subtask per slice, then checkpoint. Use the `design-audit`, `laws-of-ux` and `modern-web-guidance` skills for each UI slice.
+
+## 1. Baseline and approval
+
+- [ ] 1.1 Capture the current app (e2e mode) at 390 × 844, 844 × 390, 1440 × 900 in light and dark, empty / generating / ready states, into `openspec/changes/responsive-layout-and-design-tokens/baseline/`; verify the screenshots exist and list the visible problems in this task
+- [ ] 1.2 Build `mockups/layouts.html` (static, tokens inlined) for the three layouts in empty, generating, ready and playing states, light and dark; get the user's approval of the arrangement table in `design.md` Decision 2 and record changes there
+
+## 2. Tokens and theme
+
+- [ ] 2.1 `src/theme/tokens.ts` and `src/theme/index.ts` (palette per scheme, typography in rem, spacing, radii, component defaults incl. 44 px `IconButton`, focus-visible ring); unit test that every text/background token pair meets 4.5:1 and icon/border pairs 3:1 in both schemes
+- [ ] 2.2 `ThemeProvider` + `CssBaseline enableColorScheme` in `main.tsx` following `prefers-color-scheme`; delete `src/index.css` rules and `App/App.css`; JSON views take the scheme's style; verify `npm test` and a dark-mode screenshot
+- [ ] 2.3 `index.html`: `viewport-fit=cover`, `theme-color` metas per scheme, app icon in `public/`, title fallback; html/body background; verify with a WebKit/Chromium safe-area emulation scenario (`layout-safe-areas.spec.ts`)
+- [ ] 2.4 Lint rule against color literals in `sx` outside `src/theme/`; fix the existing ones (e.g. `PartDownloads` hover hack); verify `npm run lint`
+
+## 3. Shell and layouts
+
+- [ ] 3.1 `useLayout()` with the two media queries; unit test of the size → layout table including 820 × 1180 and 667 × 375
+- [ ] 3.2 `AppShell` with grid areas, `100dvh`, safe-area padding, and the transport bar docked at the bottom (from `multitrack-web-audio-playback`); `App/index.tsx` reduced to state + composition; scenario `layout-no-horizontal-scroll.spec.ts` at 320 px to 1440 px with a 6-part score
+- [ ] 3.3 `TopBar` per layout (title, Score toggle, Upload) and move About / license per Decision 2; component tests for each layout
+- [ ] 3.4 Rotation keeps state: scenario `layout-rotate-keeps-state.spec.ts` (playing + lyrics draft survive portrait ↔ landscape)
+- [ ] 3.5 Phone landscape: part list scroll region and the ≥ 270 px content height; scenario at 844 × 390 and 667 × 375
+
+## 4. Score viewer
+
+- [ ] 4.1 Rewrite `OpenSheetMusicDisplay` as a memoized function component with `ResizeObserver` (width-only, debounced) and load-on-file-change; component test with a mocked OSMD that counts `render()` calls (no render on unrelated prop changes)
+- [ ] 4.2 Score placement per layout (portrait full-screen dialog, landscape side pane with expand, desktop main column) on the paper surface; scenarios for each layout including "Playback does not re-render the score"
+
+## 5. Status and empty state
+
+- [ ] 5.1 `StatusArea` (`role="status"`, errors `role="alert"` with Retry for voice load); component tests for each message in the spec
+- [ ] 5.2 `EmptyState` with primary upload, explanation, "Try a sample" (sample copied to `public/samples/`), and desktop drag-and-drop; component test for drop handling and scenario `empty-state.spec.ts`
+
+## 6. Integration checks
+
+- [ ] 6.1 Axe scans (both schemes) on empty, generating, ready, playing and score-open states at the three viewports; verify no violations
+- [ ] 6.2 Emulated `iPhone 15`, `iPhone SE`, `Pixel 7` in both orientations: screenshots attached to the checkpoint; reduced-motion and 200% zoom scenario
+- [ ] 6.3 Update `musicxml-singer-with-oddvoices/README.md` (layouts and theme tokens) and `CLAUDE.md` design rules; verify links resolve
+
+## 7. Manual device checks
+
+- [ ] 7.1 iPhone (Safari and Home Screen) and Android: both orientations, notch/safe areas, rotation while playing, on-screen keyboard while editing lyrics, dark and light, largest text size
+
+## Follow-ups
+
+<!-- Park unrelated findings here (one line each: what, where seen, repro). -->
+
+## Workflow follow-up
+
+- Archive with `openspec archive responsive-layout-and-design-tokens` after review.
