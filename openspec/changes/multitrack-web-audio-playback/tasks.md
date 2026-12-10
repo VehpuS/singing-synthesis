@@ -2,12 +2,11 @@
 
 All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/CLAUDE.md`: one subtask per slice, then checkpoint.
 
-## 1. Test harness and real-device spike
+## 1. Real-device spike
 
-- [ ] 1.1 Add the fake synthesis client (`src/oddvoices/fakeOddvoicesClient.ts`, shared `SynthesisClient` type) and `vite --mode e2e` alias; verify `npx tsc --noEmit` passes and `npm run build` output contains no fake client code (grep the bundle)
-- [ ] 1.2 Real-device spike (throwaway page under `e2e/spikes/`, not shipped): 4 tones via Web Audio, routed (a) to `destination` with `navigator.audioSession.type = "playback"`, (b) through `MediaStreamAudioDestinationNode` → `<audio>` with Media Session. On an iPhone (silent switch on, screen lock for 2 min, a call) and an Android phone, record sound/no sound, output route, latency and lock-screen controls in `design.md` Decision 4; confirm or switch to the fallback with the user
-- [ ] 1.3 Add Playwright (`@playwright/test`, `@axe-core/playwright` as dev deps), `e2e/playwright.config.ts` with `phone-portrait`, `phone-landscape`, `desktop` projects serving `vite --mode e2e`, an `npm run e2e` script, and `e2e/README.md`; first scenario `upload-generates-parts.spec.ts` uploads `test_music_sheets/chord-example.xml` and sees every part ready; verify it passes on all three projects
-- [ ] 1.4 Run the e2e suite in the existing PR test workflow (`.github/workflows/`); verify the job passes on the PR
+The browser-test harness (fake synthesis, Playwright, output probe, page object, CI lanes) comes from `e2e-browser-tests`, which must be done first.
+
+- [ ] 1.1 Real-device spike (throwaway page under `e2e/spikes/`, not shipped): 4 tones via Web Audio, routed (a) to `destination` with `navigator.audioSession.type = "playback"`, (b) through `MediaStreamAudioDestinationNode` → `<audio>` with Media Session. On an iPhone (silent switch on, screen lock for 2 min, a call) and an Android phone, record sound/no sound, output route, latency and lock-screen controls in `design.md` Decision 4; confirm or switch to the fallback with the user
 
 ## 2. Engine core
 
@@ -20,7 +19,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 ## 3. Mobile audio behavior
 
 - [ ] 3.1 Lazy context creation and synchronous `resume()` in the play handler; `blocked` state with "Tap play to start audio"; unit test with a fake context whose `resume()` rejects (no unhandled rejection)
-- [ ] 3.2 Audio session and output route per the outcome of 1.2 (`audioSession.type`, media-stream `<audio>` sink); unit test that the sink is set up once and torn down on unload
+- [ ] 3.2 Audio session and output route per the outcome of 1.1 (`audioSession.type`, media-stream `<audio>` sink); unit test that the sink is set up once and torn down on unload
 - [ ] 3.3 Interruption handling via `statechange` (`interrupted`/`suspended` → paused at position); unit test with a fake context that changes state mid-play
 - [ ] 3.4 Media Session metadata (score title from the MusicXML work title, else file name), `setPositionState`, and action handlers; unit test with a stubbed `navigator.mediaSession`
 
@@ -30,11 +29,12 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 - [ ] 4.2 `TransportBar` component (play/pause toggle, stop, back/forward 5 s, position slider with `aria-valuetext`, elapsed/total) replacing `MediaControls` in the toolbar; rewrite `MediaControls.test.tsx` as `TransportBar.test.tsx` covering names, toggle state, disabled-before-ready
 - [ ] 4.3 Keyboard shortcuts (Space, Left, Right) that ignore inputs, textareas, sliders, buttons; component test for the "Typing lyrics" scenario
 - [ ] 4.4 Remove the per-part `<audio controls>`; add `PartCurrentLyric` (binary search over `lyricsEvents`, unit-tested) and a minimal Mute / Solo pair per part with `aria-pressed`; update `PartAudio.test.tsx` / `Part.test.tsx`
-- [ ] 4.5 Browser scenarios: `playback-sync.spec.ts` (all parts scheduled at one start time after play and after seek, via diagnostics), `playback-mix.spec.ts` (solo/mute effective gains), `transport-keyboard.spec.ts`, `transport-touch-targets.spec.ts` (≥ 44 × 44 px on all projects); verify all pass on the three projects
+- [ ] 4.5 Update the e2e page object for the transport bar and per-part Mute/Solo; verify every existing fast- and full-lane scenario (generation, playback, downloads, edits) still passes
+- [ ] 4.6 Browser scenarios: `playback-sync.spec.ts` (all parts scheduled at one start time after play and after seek, via diagnostics, and all part tones heard in the same window via the output probe's Web Audio path), `playback-mix.spec.ts` (solo/mute effective gains and the soloed tone alone heard), `transport-keyboard.spec.ts`, `transport-touch-targets.spec.ts` (≥ 44 × 44 px on all projects); verify all pass on the three projects
 
 ## 5. Docs
 
-- [ ] 5.1 Update `musicxml-singer-with-oddvoices/README.md` ("How playback works": engine, chunking, mobile audio session, test mode) and verify the documented `npm run e2e` command runs as written
+- [ ] 5.1 Update `musicxml-singer-with-oddvoices/README.md` ("How playback works": engine, chunking, mobile audio session, diagnostics) and verify `npm run e2e` and `npm run e2e:full` pass as documented
 
 ## 6. Manual device checks
 

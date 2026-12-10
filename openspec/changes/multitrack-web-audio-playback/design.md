@@ -56,7 +56,7 @@ The engine takes an injected `createContext()` so Vitest uses a fake context wit
 - **Unlock:** the transport's play handler calls `context.resume()` synchronously in the event handler before any `await`; the context itself is created lazily on the first play (creating it earlier on iOS leaves it `suspended`). If `resume()` rejects, state becomes `blocked` and the transport shows "Tap play to start audio".
 - **Silent switch:** set `navigator.audioSession.type = "playback"` when the API exists (Safari 17+).
 - **Background and lock screen:** route the master gain into a `MediaStreamAudioDestinationNode` played by one hidden `<audio>` element, and set `navigator.mediaSession` metadata, `setPositionState` and `play` / `pause` / `stop` / `seekto` / `seekbackward` / `seekforward` handlers. On iOS a page keeps running with the screen locked only while a media element plays, and the lock-screen controls attach to media elements. This also covers the silent switch on iOS versions without `audioSession`.
-  - This path is verified first on a real iPhone (task 1.2). If it fails there (no sound, sound from the earpiece, or added latency over 150 ms), the fallback is direct output to `context.destination` with `audioSession` only, and lock-screen playback is recorded as unsupported on that platform in the spec.
+  - This path is verified first on a real iPhone (task 1.1). If it fails there (no sound, sound from the earpiece, or added latency over 150 ms), the fallback is direct output to `context.destination` with `audioSession` only, and lock-screen playback is recorded as unsupported on that platform in the spec.
 - **Interruptions:** listen to `context.onstatechange`; `interrupted` or an unexpected `suspended` while playing records the current position and moves the engine to `paused`. `visibilitychange` does not pause.
 
 ### 5. Transport bar replaces `MediaControls`; per-part players go away
@@ -65,17 +65,16 @@ The engine takes an injected `createContext()` so Vitest uses a fake context wit
 
 `PartAudio` becomes `PartCurrentLyric`: it finds the active lyric from the engine position with a binary search over `lyricsEvents` (pure function, unit-tested). Each part card gets a minimal Mute / Solo pair (`aria-pressed`) so the mix is usable before the redesign.
 
-### 6. Fake synthesis for browser tests
+### 6. Browser tests build on `e2e-browser-tests`
 
-`vite --mode e2e` aliases `src/oddvoices/oddvoicesClient.ts` to `src/oddvoices/fakeOddvoicesClient.ts`, which returns, per part, a WAV of a distinct sine tone whose length follows the part's events; voice loading resolves immediately. The engine exposes read-only diagnostics on `window.__playbackDiagnostics` only in that mode (per-part scheduled start times, effective gains, context state). Playwright (`e2e/playwright.config.ts`) runs projects `phone-portrait`, `phone-landscape`, `desktop`, plus WebKit `iphone` when WebKit is installed. Production builds never include the fake client (asserted by a build check).
+The Playwright suite, fake synthesis mode, output probe and page object come from `e2e-browser-tests`, which lands first and covers today's media-element playback. This change updates the page object for the transport bar and adds scenarios. The engine exposes read-only diagnostics on `window.__playbackDiagnostics` only in the e2e mode (per-part scheduled start times, effective gains, context state); the output probe's Web Audio path then checks what is actually heard. The existing full-lane scenarios (generation, real playback, downloads) must keep passing unchanged except for page-object locators.
 
 ## Risks / Trade-offs
 
-- [`MediaStreamAudioDestinationNode` → `<audio>` behaves differently across iOS versions] → real-device spike before building on it (task 1.2), with a defined fallback.
+- [`MediaStreamAudioDestinationNode` → `<audio>` behaves differently across iOS versions] → real-device spike before building on it (task 1.1), with a defined fallback.
 - [Chunk scheduling starves if a hidden page's timers stop entirely] → 40 s lookahead; Playwright scenario throttles timers; manual lock-screen check over 2 minutes.
 - [Context rejects the WAV sample rate] → full-buffer fallback path, covered by a unit test with a fake context that rejects the rate.
 - [Removing the per-part native players removes per-part independent listening] → solo covers that use; downloads remain for offline listening.
-- [Fake synthesis drifts from the real client's contract] → both implement one `SynthesisClient` interface; type-checked.
 
 ## Migration Plan
 

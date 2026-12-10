@@ -19,7 +19,7 @@ Findings come from reading the code with the `mobile-web-runtime-debugging`, `ap
 - Unlock and keep audio alive on phones: resume the context inside the tap, request the `playback` audio session where the browser supports it (so the iOS silent switch does not mute rehearsal), handle `interrupted` / `suspended` states and hidden pages, and expose title, position and play/pause/seek to the lock screen and headset buttons through the Media Session API.
 - Expose per-part **volume, mute and solo** in the engine (the controls themselves are designed in `accessible-part-mixer-controls`; this change ships a minimal mute/solo toggle per part so the mix is usable immediately).
 - Keep the lyrics in sync with playback by showing the current lyric per part from the engine's position, instead of a caption track on a media element.
-- Add a Playwright browser suite with a fake synthesis mode (generated tones per part), so playback and layout can be tested without voice files or WebAssembly.
+- Extend the browser suite from `e2e-browser-tests` (which lands first) with playback-sync, mix and transport scenarios, and expose read-only engine diagnostics in its test mode.
 
 Out of scope: changing synthesis, the MusicXML conversion, the downloads (each part stays downloadable as WAV and JSON), tempo or pitch shaping, looping a section, recording, and offline (PWA) support. Visual restyling beyond the transport bar belongs to `responsive-layout-and-design-tokens` and `accessible-part-mixer-controls`.
 
@@ -37,6 +37,6 @@ None (no specs exist yet).
 ## Impact
 
 - Code: new `musicxml-singer-with-oddvoices/src/playback/` (engine, WAV-to-buffer, React hook / context); `src/components/MediaControls/` replaced by a transport bar component; `src/components/Part/PartAudio.tsx` removed or reduced to a lyric display; `src/components/App/index.tsx` wires the engine to `audioOutputs`.
-- Tests: new unit tests for the engine against a fake `AudioContext`; new `e2e/` Playwright suite and config; `MediaControls.test.tsx` and `PartAudio.test.tsx` rewritten.
-- Dependencies: dev-only `@playwright/test` and `@axe-core/playwright`. No runtime dependency is added.
+- Tests: new unit tests for the engine against a fake `AudioContext`; new scenarios in the `e2e/` suite from `e2e-browser-tests`, and its page object updated for the transport bar; `MediaControls.test.tsx` and `PartAudio.test.tsx` rewritten.
+- Dependencies: none added (Playwright comes with `e2e-browser-tests`).
 - Deploy: unchanged (still a static build); the fake synthesis mode is excluded from the production build.

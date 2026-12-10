@@ -37,4 +37,4 @@ None. The minimal Mute/Solo pair from `multitrack-web-audio-playback` was a UI s
 
 - Code: `src/components/Part/` restructured (`PartCard`, `PartMixer`, `PartMenu`, `LyricsDialog`, `ConversionDetailsDialog`, `VoiceSelect` labeled); `UploadButton` fixed; `CopyIconButton` moved out of accordion summaries; `AboutSection` / `PhonemeGuide` heading levels.
 - Tests: component tests per new component (names, `aria-pressed`, menu order, dialog focus), Playwright scenarios per layout, axe scans.
-- Depends on `multitrack-web-audio-playback` (engine mix API) and `responsive-layout-and-design-tokens` (tokens, shell); implement after both, or after the engine with the old shell if the layout work is delayed.
+- Depends on `e2e-browser-tests` (suite, axe), `multitrack-web-audio-playback` (engine mix API) and `responsive-layout-and-design-tokens` (tokens, shell); implement after both, or after the engine with the old shell if the layout work is delayed.

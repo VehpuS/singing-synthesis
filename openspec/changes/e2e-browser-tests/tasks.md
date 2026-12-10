@@ -1,0 +1,43 @@
+# Tasks
+
+All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/CLAUDE.md`: one subtask per slice, then checkpoint. Use the `browser-test-coverage` and `mobile-web-runtime-debugging` skills. This change goes first: the three UI plans build on it.
+
+## 1. Harness (fast lane)
+
+- [ ] 1.1 Fake synthesis client (`src/oddvoices/fakeOddvoicesClient.ts`, shared `SynthesisClient` type with the real client) and `vite --mode e2e` alias; verify `npx tsc --noEmit` and that `npm run build` output contains no fake client code (grep the bundle in a script)
+- [ ] 1.2 Add `@playwright/test` and `@axe-core/playwright`; `e2e/playwright.config.ts` with fast-lane projects (Chromium and WebKit × `phone-portrait` 390 × 844, `phone-landscape` 844 × 390, `desktop` 1440 × 900) and full-lane projects; `npm run e2e` / `npm run e2e:full` scripts; `e2e/README.md`; verify an empty smoke test runs on every fast-lane project
+- [ ] 1.3 Page object `e2e/pages/app.ts` (upload, parts, waitReady, play, pause, stop, seek, solo, mute, downloadAudio, downloadJson, editLyrics, setVoice) against today's UI, by role and accessible name; note in the README which current controls lack accessible names (recorded as follow-ups for `accessible-part-mixer-controls`, not fixed here)
+- [ ] 1.4 Fixtures: `e2e/fixtures/satb-short.musicxml` (4 voices, 8 bars at 120 bpm, lyrics, alto whole-bar rest) and `not-musicxml.xml`; Vitest conversion test for `satb-short` pinning its JSON so the browser suite can rely on it
+- [ ] 1.5 Fast-lane scenario `upload-generates-parts.spec.ts`: upload `satb-short` and a chord fixture; expected part names (incl. chord levels) appear and become ready; no console errors; verify it passes on all fast-lane projects
+
+## 2. Audio helpers
+
+- [ ] 2.1 `e2e/helpers/audio-analysis.ts`: WAV parsing, windowed RMS, YIN pitch, expected note windows from an oddvoices JSON; unit tests (run by Vitest) with generated WAVs: a 440 Hz tone reads 440 ± 1 Hz, silence reads below −90 dBFS, truncated WAV rejects
+- [ ] 2.2 `e2e/helpers/output-probe.ts`: media-element (`captureStream`) and Web Audio (`connect` tap) paths, per-window RMS and Goertzel energy at given frequencies; self-test scenario with a page that plays a known tone through each path and reads it back
+- [ ] 2.3 Fast-lane scenario `playback-all-parts-sound.spec.ts`: play `satb-short`; energy at all four part tones in the same windows within 300 ms of pressing play; pause stops output; Chromium only for the media-element path, documented
+
+## 3. Full lane (real synthesis)
+
+- [ ] 3.1 `e2e:full` prerequisite check (compiled module present, voice files not LFS pointers) with actionable messages; full-lane web server = production build via `vite preview`; verify `satb-short` generates all parts locally with real synthesis
+- [ ] 3.2 `generation-audio-matches-score.spec.ts` `@full`: every fixture generates; each part's WAV passes length, note-RMS, rest-silence and pitch checks against its JSON; tune thresholds once against current output and document each in `e2e/README.md`
+- [ ] 3.3 `playback-real-audio.spec.ts` `@full`: output starts within 300 ms of play, stops on pause, stop returns position to 0:00, seek continues from the new time
+- [ ] 3.4 `downloads.spec.ts` `@full` (and fast): WAV and JSON file names per the spec (incl. a split part); WAV SHA-256 equals the played source; JSON equals the pinned conversion for the fixture
+- [ ] 3.5 `edits-regenerate.spec.ts` `@full`: edit lyrics → the part regenerates, its new WAV differs and its JSON has the new lyrics; a second test tagged `@nightly` changes the voice to `cicada` (only the nightly run fetches that voice) → the part regenerates and its WAV differs
+- [ ] 3.6 `base-path.spec.ts` `@full @deploy`: build with `--base /singing-synthesis`, serve under that path, generate `satb-short`; verify voice and wasm requests resolve under the base path
+- [ ] 3.7 `invalid-upload.spec.ts`: upload `not-musicxml.xml`; record today's behavior; if it crashes or hangs, record a follow-up with the observed behavior instead of fixing it here
+
+## 4. CI
+
+- [ ] 4.1 `e2e-fast` job in `test-musicxml-singer-with-oddvoices.yml` with Playwright browser cache and report/trace artifacts on failure; verify it runs and passes on this PR
+- [ ] 4.2 `build-wasm` uploads the compiled module as an artifact; `e2e-full` job consumes it, restores voices from an `actions/cache` keyed by LFS object ids (fetching only `air.voice` on a miss), runs on the path filter and on `main`; verify a cache hit on the second run and the LFS bytes fetched in the job log
+- [ ] 4.3 Nightly schedule running the full lane with all voices and fixtures; verify with `workflow_dispatch`
+- [ ] 4.4 Deploy gate: the deploy workflow runs `npm run e2e:full -- --grep @deploy` against its Pages build before uploading; verify on a dispatch run
+- [ ] 4.5 Document the lanes, scripts, tags and how to add a scenario in `e2e/README.md`, the app README's testing section and the root `CLAUDE.md` commands; update the `browser-test-coverage` skill to match; verify the documented commands run as written
+
+## Follow-ups
+
+<!-- Park unrelated findings here (one line each: what, where seen, repro). -->
+
+## Workflow follow-up
+
+- Archive with `openspec archive e2e-browser-tests` after review, creating the `score-audio-pipeline` main spec.

@@ -12,11 +12,14 @@ description: >
 # Browser Test Coverage
 
 Adapted from the choir-lms skill of the same name. The browser suite drives the
-real Vite build in Chromium (and WebKit where installed) with **fake
-synthesis**: the oddvoices client is replaced by one that returns a generated
-tone per part, so no voice files, WebAssembly or network are needed. The suite
-and its helpers are introduced by the `multitrack-web-audio-playback` OpenSpec
-change; read `musicxml-singer-with-oddvoices/e2e/README.md` once it exists.
+app in two lanes. The **fast lane** (`npm run e2e`) uses fake synthesis (one
+generated tone per part; no voice files, WebAssembly or network) in Chromium
+and WebKit at three viewports. The **full lane** (`npm run e2e:full`, tests
+tagged `@full`) runs the production build with real oddvoices synthesis and
+checks the whole pipeline: upload → generated audio (length, silence, pitch
+against the part's JSON) → playback heard through the output probe →
+downloads. The suite is introduced by the `e2e-browser-tests` OpenSpec change;
+read `musicxml-singer-with-oddvoices/e2e/README.md` once it exists.
 
 ## When to use it
 
@@ -32,23 +35,30 @@ change; read `musicxml-singer-with-oddvoices/e2e/README.md` once it exists.
 
 1. Pick the nearest scenario in `e2e/` and copy its shape. One file per area and
    behavior: `<area>-<behavior>.spec.ts`.
-2. Upload a fixture from `test_music_sheets/` (or `src/oddVoiceJSON/tests/`)
-   through the real file input.
+2. Drive the app through the page object (`e2e/pages/app.ts`), never raw
+   selectors in scenarios. Upload a fixture from `e2e/fixtures/`,
+   `test_music_sheets/` or `src/oddVoiceJSON/tests/` through the real file
+   input. Tag scenarios that need real synthesis `@full`.
 3. Run it on the three reference projects: `phone-portrait` (390 × 844),
    `phone-landscape` (844 × 390), `desktop` (1440 × 900). Add the emulated
    `iPhone` / `Pixel` profiles for touch and device-scale checks.
 4. Assert on what a user perceives: accessible roles and names, visible text,
    that controls are inside the viewport and at least 44 × 44 px, and that no
    element overflows horizontally.
-5. For playback, assert through the engine's test hooks (position advancing,
-   all parts started at the same context time, per-part gain values) rather
-   than by listening.
+5. For playback, assert what is heard with the output probe
+   (`e2e/helpers/output-probe.ts`: RMS and per-frequency energy) plus the
+   engine's diagnostics; for generated audio and downloads, use
+   `e2e/helpers/audio-analysis.ts` against the part's oddvoices JSON.
 6. Run an axe accessibility scan (`@axe-core/playwright`) on each new state.
 
 ## Running
 
 ```bash
-npx playwright test --trace off
+npm run e2e -- --trace off
+```
+
+```bash
+npm run e2e:full -- --trace off
 ```
 
 ```bash

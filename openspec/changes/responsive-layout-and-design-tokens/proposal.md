@@ -42,4 +42,4 @@ None. The transport bar's placement (docked at the bottom in every layout) is an
 
 - Code: new `src/theme/` (tokens, theme, color-scheme hook); new `src/components/AppShell/`, `TopBar`, `StatusArea`, `EmptyState`, `ScorePane`; `App/index.tsx` slimmed to composition; `src/index.css` and `App/App.css` replaced; `OpenSheetMusicDisplay` converted to a function component with a `ResizeObserver`; `index.html` and `public/` icon.
 - Tests: component tests for the shell's layout choice; Playwright layout scenarios at the three reference viewports and on emulated iPhone/Pixel in both orientations; axe scans.
-- Depends on `multitrack-web-audio-playback` for the transport bar and the e2e harness; can start in parallel on tokens and the shell.
+- Depends on `e2e-browser-tests` for the browser suite and on `multitrack-web-audio-playback` for the transport bar; tokens and the shell can start in parallel with the latter. The suite's page object is updated for the new shell, and the full-lane pipeline scenarios must keep passing.

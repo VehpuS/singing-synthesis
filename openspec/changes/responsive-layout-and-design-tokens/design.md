@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md (Why). The shell today is `App/index.tsx`: a `Paper` (max 800 px) holding a sticky score `Accordion` (300 px body), a sticky toolbar at `top: 50` with the upload button and the transport, the part list, then the About accordion and the license footer. Styling is MUI defaults plus `src/index.css` / `App.css` from the Vite starter. The transport bar and the e2e harness come from `multitrack-web-audio-playback`.
+See proposal.md (Why). The shell today is `App/index.tsx`: a `Paper` (max 800 px) holding a sticky score `Accordion` (300 px body), a sticky toolbar at `top: 50` with the upload button and the transport, the part list, then the About accordion and the license footer. Styling is MUI defaults plus `src/index.css` / `App.css` from the Vite starter. The transport bar comes from `multitrack-web-audio-playback` and the browser suite from `e2e-browser-tests`.
 
 ## Goals / Non-Goals
 

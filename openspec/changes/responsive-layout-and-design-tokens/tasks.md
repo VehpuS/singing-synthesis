@@ -37,6 +37,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 6. Integration checks
 
+- [ ] 6.0 Update the e2e page object for the new shell (top bar Upload, Score toggle, status area); verify every fast- and full-lane pipeline scenario still passes unchanged otherwise
 - [ ] 6.1 Axe scans (both schemes) on empty, generating, ready, playing and score-open states at the three viewports; verify no violations
 - [ ] 6.2 Emulated `iPhone 15`, `iPhone SE`, `Pixel 7` in both orientations: screenshots attached to the checkpoint; reduced-motion and 200% zoom scenario
 - [ ] 6.3 Update `musicxml-singer-with-oddvoices/README.md` (layouts and theme tokens) and `CLAUDE.md` design rules; verify links resolve
