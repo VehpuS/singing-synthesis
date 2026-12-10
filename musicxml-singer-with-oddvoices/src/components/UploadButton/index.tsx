@@ -18,7 +18,8 @@ const VisuallyHiddenInput = styled("input")({
 });
 
 export const UploadButton: React.FC<{
-    isLoadingVoice: boolean;
+    /** Optional: scores can be uploaded while voices load; synthesis waits for them. */
+    isLoadingVoice?: boolean;
     setOddVoiceOutputs: React.Dispatch<
         React.SetStateAction<ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>>
     >;

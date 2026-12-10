@@ -5,6 +5,8 @@ import GraphicEqIcon from "@mui/icons-material/GraphicEq";
 
 import { SplitParams } from "../../oddVoiceJSON";
 import { OddVoiceJSON } from "../../oddVoiceJSON/oddVoiceHelpers";
+import { useObjectUrl } from "./useObjectUrl";
+
 export interface PartDownloadsProps {
     output: OddVoiceJSON;
     splitParams: SplitParams;
@@ -12,6 +14,7 @@ export interface PartDownloadsProps {
 }
 
 export const PartDownloads: React.FC<PartDownloadsProps> = ({ output, splitParams, audioOutput }) => {
+    const audioUrl = useObjectUrl(audioOutput, "audio/wav");
     const fileNamePrefix = `${splitParams.partName}${splitParams.numVoices > 1 ? `_(voice_${splitParams.voice})` : ""}${
         splitParams.largestChordLvl > 1 ? `_chord-level_${splitParams.chordLevel}-${splitParams.largestChordLvl}` : ""
     }`;
@@ -24,7 +27,7 @@ export const PartDownloads: React.FC<PartDownloadsProps> = ({ output, splitParam
                     color="primary"
                     label="Download Audio (.wav)"
                     component="a"
-                    href={audioOutput ? URL.createObjectURL(new Blob([audioOutput], { type: "audio/wav" })) : undefined}
+                    href={audioUrl}
                     download={fileNamePrefix + ".wav"}
                     icon={<GraphicEqIcon />}
                     sx={{ "&:hover": { color: "grey.50" } }}

@@ -10,6 +10,10 @@ export default defineConfig({
         globals: true,
         setupFiles: "./src/tests/setup.ts",
     },
+    worker: {
+        // The oddvoices worker imports an ES module, so the worker bundle must be an ES module too.
+        format: "es",
+    },
     optimizeDeps: {
         exclude: ["@rollup/browser"],
     },

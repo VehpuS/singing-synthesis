@@ -1,4 +1,17 @@
-CFLAGS=-O3 -std=c++17
+# Builds the oddvoices WebAssembly module into ../js/:
+#   oddvoices_wasm.mjs   - ES module loader (imported by the web worker)
+#   oddvoices_wasm.wasm  - compiled code, streamed and compiled while it downloads
+#   oddvoices_wasm.data  - preloaded cmudict pronunciation dictionary
+# Vite picks up the .wasm and .data files via `?url` imports, so they get hashed,
+# cacheable names and respect the configured `base` path.
+
+# em++ (not emcc) so the C++ standard library is linked with current Emscripten releases.
+CXX=em++
+CFLAGS=-O3 -flto -std=c++17
+
+# Target JS environments. Override for benchmarks/tests, e.g. `make ENVIRONMENT=node`.
+ENVIRONMENT ?= web,worker
+OUT_DIR ?= ../js
 
 ODDVOICES_INCLUDES=-Ioddvoices/cpp/src/
 ODDVOICES_FRONTEND_INCLUDES=-Ioddvoices/cpp/frontend/
@@ -13,27 +26,10 @@ WASM_SOURCES=oddvoices_wasm.cpp
 ALL_CPP_SOURCES=$(WASM_SOURCES) $(ODDVOICES_SOURCES) $(ODDVOICES_FRONTEND_SOURCES) $(MIDIFILE_SOURCES)
 PRELOAD_FILES=--preload-file oddvoices/cmudict-0.7b
 
-# Determine the operating system
-UNAME_S := $(shell uname -s)
-
-# Set sed flags based on the operating system
-ifeq ($(UNAME_S),Darwin)  # macOS
-	SED_FLAGS := -i ''
-else ifeq ($(UNAME_S),Linux)  # Linux
-	SED_FLAGS := -i
-else
-	$(error Unsupported operating system: $(UNAME_S))
-endif
-
-# Define the sed command
-SED := sed $(SED_FLAGS)
-
 all:
-	emcc $(CFLAGS) --bind -o ../../../public/oddvoices_wasm.mjs $(ALL_CPP_INCLUDES) $(ALL_CPP_SOURCES) -s ASSERTIONS=1 -s ALLOW_MEMORY_GROWTH=1 -s ENVIRONMENT='web' -s SINGLE_FILE=1 $(PRELOAD_FILES) -s EXPORTED_RUNTIME_METHODS='["ccall", "cwrap", "FS"]'
-	mkdir -p ../js  # Create the directory if it doesn't exist
-	# If used, add the vite.config.ts 'base' property to the generated oddvoices_wasm.mjs file as a prefix
-	@if [ $(VITE_BASE) ]; then\
-        $(SED) 's/"oddvoices_wasm/"$(VITE_BASE)\/oddvoices_wasm/g' ../../../public/oddvoices_wasm.mjs;\
-    fi
-	mv ../../../public/oddvoices_wasm.mjs ../js/oddvoices_wasm.mjs
-
+	mkdir -p $(OUT_DIR)
+	$(CXX) $(CFLAGS) --bind -o $(OUT_DIR)/oddvoices_wasm.mjs $(ALL_CPP_INCLUDES) $(ALL_CPP_SOURCES) \
+		-s ALLOW_MEMORY_GROWTH=1 \
+		-s ENVIRONMENT='$(ENVIRONMENT)' \
+		-s EXPORTED_RUNTIME_METHODS='["FS"]' \
+		$(PRELOAD_FILES)

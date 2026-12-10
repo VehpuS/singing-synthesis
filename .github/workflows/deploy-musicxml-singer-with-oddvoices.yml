@@ -14,7 +14,7 @@ on:
             - "musicxml-singer-with-oddvoices/.env.production"
             - "musicxml-singer-with-oddvoices/tsconfig.json"
             - "musicxml-singer-with-oddvoices/tsconfig.node.json"
-            - "musicxml-singer-with-oddvoices/vite.config.js"
+            - "musicxml-singer-with-oddvoices/vite.config.ts"
 
     # Allows you to run this workflow manually from the Actions tab
     workflow_dispatch:
@@ -36,7 +36,7 @@ jobs:
         environment:
             name: github-pages
             url: ${{ steps.deployment.outputs.page_url }}
-        runs-on: ubuntu-20.04
+        runs-on: ubuntu-latest
         steps:
             - name: Checkout
               uses: actions/checkout@v4

@@ -27,4 +27,4 @@ dist-ssr
 # Build generated wasm files
 public/oddvoices_wasm.data
 public/oddvoices_wasm.wasm
-src/oddvoices/js/oddvoices_wasm.mjs
+src/oddvoices/js/
