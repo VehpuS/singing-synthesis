@@ -8,7 +8,8 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
-dist/voices
+dist
+dist_no_links
 dist-ssr
 *.local
 
