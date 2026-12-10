@@ -1,8 +1,8 @@
 import React from "react";
 import { forEach } from "lodash";
 
-import { base64EncArr } from "../../oddvoices/oddvoicesUtils";
 import { MusicXmlLyricsEvent } from "../../musicXmlParsing/types";
+import { useObjectUrl } from "./useObjectUrl";
 
 export interface PartAudioProps {
     audioOutput?: Uint8Array;
@@ -10,6 +10,7 @@ export interface PartAudioProps {
 }
 
 export const PartAudio: React.FC<PartAudioProps> = ({ audioOutput, lyricsEvents }) => {
+    const audioUrl = useObjectUrl(audioOutput, "audio/wav");
     const setCaptions = React.useCallback(
         (audioEl: HTMLAudioElement) => {
             if (!audioEl) {
@@ -27,11 +28,5 @@ export const PartAudio: React.FC<PartAudioProps> = ({ audioOutput, lyricsEvents 
         [lyricsEvents]
     );
 
-    return audioOutput ? (
-        <audio
-            controls
-            src={audioOutput ? "data:audio/wav;base64," + base64EncArr(audioOutput) : undefined}
-            ref={setCaptions}
-        />
-    ) : null;
+    return audioUrl ? <audio controls src={audioUrl} ref={setCaptions} /> : null;
 };

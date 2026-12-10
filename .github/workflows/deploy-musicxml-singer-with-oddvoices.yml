@@ -14,7 +14,7 @@ on:
             - "musicxml-singer-with-oddvoices/.env.production"
             - "musicxml-singer-with-oddvoices/tsconfig.json"
             - "musicxml-singer-with-oddvoices/tsconfig.node.json"
-            - "musicxml-singer-with-oddvoices/vite.config.js"
+            - "musicxml-singer-with-oddvoices/vite.config.ts"
 
     # Allows you to run this workflow manually from the Actions tab
     workflow_dispatch:
@@ -36,10 +36,13 @@ jobs:
         environment:
             name: github-pages
             url: ${{ steps.deployment.outputs.page_url }}
-        runs-on: ubuntu-20.04
+        runs-on: ubuntu-latest
         steps:
             - name: Checkout
               uses: actions/checkout@v4
+              with:
+                  # The .voice files are stored in Git LFS.
+                  lfs: true
             - name: Set up Node
               uses: actions/setup-node@v3
               with:
@@ -51,6 +54,23 @@ jobs:
             - name: Install dependencies
               working-directory: ./musicxml-singer-with-oddvoices
               run: npm install
+            - name: Fetch oddvoices submodule and its pronunciation dictionary (Git LFS)
+              working-directory: ./musicxml-singer-with-oddvoices
+              run: |
+                  git lfs install
+                  git submodule update --init --recursive
+                  git -C src/oddvoices/cpp/oddvoices lfs pull --include cmudict-0.7b
+            - name: Verify Git LFS files are real files, not pointers
+              working-directory: ./musicxml-singer-with-oddvoices
+              run: |
+                  for f in voices/*.voice src/oddvoices/cpp/oddvoices/cmudict-0.7b; do
+                    size=$(stat -c %s "$f")
+                    echo "$f: $size bytes"
+                    if [ "$size" -lt 1000000 ]; then
+                      echo "$f looks like a Git LFS pointer"
+                      exit 1
+                    fi
+                  done
             - name: Build
               working-directory: ./musicxml-singer-with-oddvoices
               run: npm run build-github-pages

@@ -1,0 +1,77 @@
+name: Test musicxml-singer-with-oddvoices
+
+on:
+    pull_request:
+        paths:
+            - ".github/workflows/test-musicxml-singer-with-oddvoices.yml"
+            - "musicxml-singer-with-oddvoices/**"
+    push:
+        branches: ["main"]
+        paths:
+            - ".github/workflows/test-musicxml-singer-with-oddvoices.yml"
+            - "musicxml-singer-with-oddvoices/**"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: test-${{ github.ref }}
+    cancel-in-progress: true
+
+defaults:
+    run:
+        working-directory: ./musicxml-singer-with-oddvoices
+
+jobs:
+    test:
+        name: Type check, lint and unit tests
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: "npm"
+                  cache-dependency-path: "musicxml-singer-with-oddvoices/package-lock.json"
+            - name: Install dependencies
+              run: npm ci
+            - name: Type check
+              run: npx tsc
+            - name: Lint
+              run: npm run lint
+            - name: Unit tests
+              run: npx vitest run
+
+    build-wasm:
+        name: Build WebAssembly module and app
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: "npm"
+                  cache-dependency-path: "musicxml-singer-with-oddvoices/package-lock.json"
+            - name: Setup Emscripten toolchain
+              uses: mymindstorm/setup-emsdk@v14
+            - name: Fetch oddvoices submodule and its pronunciation dictionary (Git LFS)
+              run: |
+                  git lfs install
+                  git submodule update --init --recursive
+                  git -C src/oddvoices/cpp/oddvoices lfs pull --include cmudict-0.7b
+            - name: Install dependencies
+              run: npm ci
+            - name: Build
+              # Voices are not needed to verify the build; skip copying them.
+              run: npx tsc && npm run build-oddvoices && npx vite build
+            - name: Verify build output
+              run: |
+                  ls -la src/oddvoices/js dist/assets
+                  # cmudict must be the real dictionary (~3.7 MB), not a Git LFS pointer.
+                  test "$(stat -c %s src/oddvoices/js/oddvoices_wasm.data)" -gt 1000000
+                  ls dist/assets/*.wasm dist/assets/*.data dist/assets/oddvoices.worker-*.js

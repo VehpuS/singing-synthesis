@@ -1,5 +1,5 @@
 import React from "react";
-import { every, forEach, isEqual, map } from "lodash";
+import { forEach, map, some } from "lodash";
 import {
     Accordion,
     AccordionDetails,
@@ -14,7 +14,6 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ErrorIcon from "@mui/icons-material/Error";
 
 import { AboutSection } from "../AboutSection";
-import { OpenSheetMusicDisplay } from "../OpenSheetMusicDisplay";
 import { MediaControls } from "../MediaControls";
 import { UploadButton } from "../UploadButton";
 import { LicenseFooter } from "../LicenseFooter";
@@ -25,37 +24,31 @@ import { Voice } from "../../oddvoices/oddvoicesUtils";
 
 import "./App.css";
 
+// The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
+const OpenSheetMusicDisplay = React.lazy(() => import("../OpenSheetMusicDisplay"));
+
 function App() {
     const [rawFile, setRawFile] = React.useState<string>("");
     const [oddVoiceOutputs, setOddVoiceOutputs] = React.useState<
         ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>
     >([]);
-    const previousOddVoiceOutputs = React.useRef(oddVoiceOutputs);
 
     const { audioOutputs, isLoadingApp, isLoadingVoice, voiceLoadingFailed, resetAudioOutputs, generateAudioForPart } =
         useGenerateAudio();
 
     const [customVoicePerPart, setCustomVoicePerPart] = React.useState<Array<Voice | undefined>>([]);
-    const previousCustomVoicePerPart = React.useRef(customVoicePerPart);
 
-    const [, startTransition] = React.useTransition();
+    // Synthesis runs in a web worker; generateAudioForPart skips parts whose input hasn't changed.
     React.useEffect(() => {
         forEach(oddVoiceOutputs, (oddVoiceOutput, i) => {
             const oddVoiceJson = oddVoiceOutput?.output;
-            const partVoice = customVoicePerPart?.[i] ?? Voice.air;
-            const isNewPart = !audioOutputs?.[i];
-            const isNewJson = !isEqual(previousOddVoiceOutputs.current?.[i]?.output, oddVoiceJson);
-            const isNewVoice = (previousCustomVoicePerPart.current?.[i] ?? Voice.air) !== partVoice;
-            console.log(`Checking part ${i}`, { isNewPart, isNewJson, isNewVoice, oddVoiceJson });
-            if (oddVoiceJson && (isNewPart || isNewJson || isNewVoice)) {
-                startTransition(() => {
-                    generateAudioForPart(oddVoiceJson, i, partVoice);
-                });
+            if (oddVoiceJson) {
+                generateAudioForPart(oddVoiceJson, i, customVoicePerPart?.[i] ?? Voice.air);
             }
         });
-        previousOddVoiceOutputs.current = { ...oddVoiceOutputs };
-        previousCustomVoicePerPart.current = [...customVoicePerPart];
-    }, [startTransition, generateAudioForPart, audioOutputs, customVoicePerPart, oddVoiceOutputs]);
+    }, [generateAudioForPart, customVoicePerPart, oddVoiceOutputs]);
+
+    const isGeneratingAudio = some(oddVoiceOutputs, (_, i) => !audioOutputs[i]);
 
     return (
         <Paper elevation={1} sx={{ maxWidth: 800, paddingInline: 3, marginInline: 1 }}>
@@ -80,13 +73,13 @@ function App() {
                                 <ErrorIcon />
                                 Error loading voice!
                             </>
-                        ) : !every(audioOutputs) ? (
-                            <>
-                                <CircularProgress size={16} /> Generating audio...
-                            </>
                         ) : isLoadingVoice ? (
                             <>
                                 <CircularProgress size={16} /> Loading voices...
+                            </>
+                        ) : isGeneratingAudio ? (
+                            <>
+                                <CircularProgress size={16} /> Generating audio...
                             </>
                         ) : rawFile ? (
                             "View MusicXML"
@@ -96,7 +89,11 @@ function App() {
                     </Typography>
                 </AccordionSummary>
                 <AccordionDetails sx={{ overflow: "auto", height: 300 }}>
-                    <OpenSheetMusicDisplay autoResize file={rawFile} />
+                    {rawFile && (
+                        <React.Suspense fallback={<CircularProgress size={16} />}>
+                            <OpenSheetMusicDisplay autoResize file={rawFile} />
+                        </React.Suspense>
+                    )}
                 </AccordionDetails>
             </Accordion>
 
@@ -119,7 +116,6 @@ function App() {
                             }}
                         >
                             <UploadButton
-                                isLoadingVoice={isLoadingVoice}
                                 setOddVoiceOutputs={setOddVoiceOutputs}
                                 resetAudioOutputs={resetAudioOutputs}
                                 setRawFile={setRawFile}

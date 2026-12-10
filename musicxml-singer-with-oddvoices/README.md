@@ -12,6 +12,13 @@ Conversion tests (with sample MusicXML files and their source MuseScore files) c
 
 Either use the Github pages / netlify hosted version, or `git clone`, then `npm install` and run `npm run dev`. A local version of the app should run after installing submodules and compiling the c code into Web Assembly (you may need to install some local dependencies to make this work obviously - specifically `emcc` and `cmake`). You can use the github pages action for guidance if any of the dependency installations give you trouble.
 
+## How synthesis runs (performance notes)
+
+- The oddvoices C++ code is compiled with Emscripten (`src/oddvoices/cpp/Makefile`, uses `em++`) into `src/oddvoices/js/`: an ES module loader, a separate `.wasm` file (streamed and compiled while it downloads) and a `.data` file holding the pronunciation dictionary.
+- The module runs in a web worker (`src/oddvoices/oddvoices.worker.ts`), so synthesis never blocks the UI. `src/oddvoices/oddvoicesClient.ts` is the promise-based API used by the app.
+- Each voice file (60-95 MB) is downloaded and parsed once per page load and cached inside the module. Only the default voice (`air`) is fetched on startup; other voices are fetched the first time a part uses them.
+- The pronunciation dictionary is parsed once, when the worker starts.
+
 ## How to test the App
 
 Run `npm test`. It will run both frontend rendering test and the conversion test suite using `vite-test`.
