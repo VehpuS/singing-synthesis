@@ -44,28 +44,40 @@ The transport bar is at the bottom in every layout (Fitts: thumb zone on phones;
 
 ### 4. Tokens and theme
 
-`src/theme/tokens.ts` holds ramps and semantic roles (`bg`, `surface`, `surfaceRaised`, `text`, `textSecondary`, `accent`, `paper`, `danger`, `success`, `focusRing`), a type scale in rem, an 8 px spacing unit, radii (8, 12, 16), and `minTarget: 44`. The dark roles reuse choir-lms's Nocturne ramps (neutral 100–900, accent `#9184d9` family); the light roles are their counterparts on a near-white ground, checked to 4.5:1. `src/theme/index.ts` builds the MUI theme from tokens (palette, typography, shape, component defaults: `IconButton` min 44 × 44, `Slider` thumb hit area, focus-visible ring). Lint rule (`no-restricted-syntax` on hex/rgb literals in `sx` outside `src/theme/`) keeps one-off values out.
+`src/theme/tokens.ts` holds ramps and semantic roles (`bg`, `surface`, `surfaceRaised`, `text`, `textSecondary`, `accent`, `scorePage`, `scoreInk`, `danger`, `success`, `focusRing`), a type scale in rem, an 8 px spacing unit, radii (8, 12, 16), and `minTarget: 44`. The dark roles reuse choir-lms's Nocturne ramps (neutral 100–900, accent `#9184d9` family); the light roles are their counterparts on a near-white ground, checked to 4.5:1. `src/theme/index.ts` builds the MUI theme from tokens (palette, typography, shape, component defaults: `IconButton` min 44 × 44, `Slider` thumb hit area, focus-visible ring). Lint rule (`no-restricted-syntax` on hex/rgb literals in `sx` outside `src/theme/`) keeps one-off values out.
 
 - *Alternative: MUI `CssVarsProvider` with `colorSchemes`.* Lost for now: still experimental in MUI 5 and touches every `styled` usage; a `prefers-color-scheme` switch on `ThemeProvider` is enough without a manual toggle.
 - *Alternative: adopt choir-lms's dark-only look.* Lost: users print and read scores in daylight; following the system is the platform expectation (`apple-hig-ios`).
 
 ### 5. Score viewer
 
-Rewrite `OpenSheetMusicDisplay` as a function component that creates OSMD once per container, loads when `file` changes, and re-renders on `ResizeObserver` width changes (debounced 150 ms, width-only). OSMD's own `autoResize` is turned off. It sits on a `paper` surface in every scheme. The component is memoized so playback position updates never reach it.
+Rewrite `OpenSheetMusicDisplay` as a function component that creates OSMD once per container, loads when `file` changes, and re-renders on `ResizeObserver` width changes (debounced 150 ms, width-only). OSMD's own `autoResize` is turned off. The component is memoized so playback position updates never reach it.
 
-### 6. Status area and empty state
+### 6. Score dark mode
+
+The score's appearance is `match | light | dark`, stored in `localStorage` (`scoreAppearance`), default `match`; `match` resolves from the same `prefers-color-scheme` query the theme uses. The resolved appearance is passed to the viewer as colors from tokens (`scorePage`, `scoreInk` per appearance; dark: Nocturne `neutral-900` page with `neutral-100` ink, ≥ 4.5:1). The viewer applies them with OSMD's color options (`darkMode` where the installed version supports it, otherwise `pageBackgroundColor`, `defaultColorMusic`, `defaultColorNotehead`, `defaultColorStem`, `defaultColorRest`, `defaultColorLabel`, `defaultColorTitle`) and calls `render()` only, without reloading the file, keeping the container's scroll position. Any element OSMD draws in a fixed colour that the options miss is fixed with a scoped CSS override on the SVG (`fill`/`stroke` set to `currentColor`) rather than by inverting the whole SVG (`filter: invert()` would also invert any coloured notes or highlights added later).
+
+The "Score appearance" control is a three-option toggle in the score pane's header (desktop, landscape pane) and in the full-screen score dialog's header (portrait), named "Score appearance".
+
+- *Alternative: always paper white.* Lost: a bright white page in a dark rehearsal room or on stage is glaring, and users asked for a dark score.
+- *Alternative: CSS `invert()` filter on the rendered SVG.* Lost: inverts colours unpredictably, hurts anti-aliasing on some GPUs, and would fight a future coloured playback cursor.
+- *Alternative: follow the app scheme with no override.* Lost: some singers prefer reading on a white page even in a dark app (and the reverse), so the choice is kept, with matching as default.
+
+### 7. Status area and empty state
+
 
 `StatusArea` derives one message from `isLoadingApp`, voice status, parts ready / total, and errors, rendered in a `role="status"` region (errors in `role="alert"` with Retry). `EmptyState` holds the primary upload button, the explanation, and "Try a sample" (loads `test_music_sheets/chord-example.xml`, copied to `public/samples/` at build). Desktop drag-and-drop is a `dragover`/`drop` listener on the shell that reuses the upload's file handler.
 
-### 7. Mockup first
+### 8. Mockup first
 
-Before building, a static HTML mockup (`mockups/layouts.html`, tokens inlined) shows the three layouts in empty, generating, ready and playing states, in light and dark. It is the approval gate for the arrangement table above (task 1.1), as choir-lms did for its landscape layout.
+Before building, a static HTML mockup (`mockups/layouts.html`, tokens inlined) shows the three layouts in empty, generating, ready and playing states, in light and dark, including the score in all three appearances. It is the approval gate for the arrangement table above (task 1.1), as choir-lms did for its landscape layout.
 
 ## Risks / Trade-offs
 
 - [`dvh` unsupported in old browsers] → `100vh` fallback first in the cascade.
 - [OSMD render cost on rotation for long scores] → width-only, debounced re-render; e2e measures one render per resize.
 - [Landscape side pane too narrow for a readable score on small phones] → the pane can be expanded to full width with a toggle; checked on a 667 × 375 viewport.
+- [OSMD draws some elements (e.g. lyrics, dynamics, slurs) in a colour its options do not cover] → task 4.3 renders every fixture in `test_music_sheets/` and `src/oddVoiceJSON/tests/` in dark mode and checks no dark-on-dark element remains (pixel contrast check on the screenshot plus a scan of SVG `fill`/`stroke` values).
 - [Light/dark from Nocturne may not hit contrast in light mode] → contrast is checked by unit test over token pairs and by axe in e2e.
 
 ## Migration Plan

@@ -13,7 +13,7 @@ The app is a 800 px-wide card inside the leftovers of the Vite starter template,
 
 ## What Changes
 
-- Replace the starter CSS with a small token set (color, type scale, spacing, radius, elevation, target size) and an MUI theme built from it, with light and dark schemes that follow the system setting. The dark scheme is derived from choir-lms's Nocturne palette; the score is always drawn on a white "paper" surface.
+- Replace the starter CSS with a small token set (color, type scale, spacing, radius, elevation, target size) and an MUI theme built from it, with light and dark schemes that follow the system setting. The dark scheme is derived from choir-lms's Nocturne palette.
 - A responsive app shell with three layouts chosen by size, not device:
   - **Phone portrait** (narrow): a compact top bar (title, status, Score, Upload), a full-width part list, and the transport bar docked at the bottom within thumb reach.
   - **Phone landscape** (short, height under 500 px): a single slim top bar, the transport bar in one 56 px row at the bottom, and the score opened beside the part list as a side pane instead of above it.
@@ -21,10 +21,11 @@ The app is a 800 px-wide card inside the leftovers of the Vite starter template,
 - The page fills the dynamic viewport (`100dvh`), respects safe-area insets on notched phones in both orientations, and never scrolls horizontally.
 - An empty state that leads with one primary "Upload MusicXML" action (and drag-and-drop on desktop), with a one-line explanation and a sample score link.
 - One status area for app/voice/synthesis progress and errors, announced to screen readers.
-- The score viewer renders only when the file or its container size changes, fits its container width, and can be shown or hidden from the top bar in every layout.
+- A dark mode for the score itself: by default the score follows the app's scheme (light notation on a dark page in dark mode, easier on the eyes in a dim rehearsal room), with a "Score appearance" choice (Match theme, Light page, Dark page) remembered on the device.
+- The score viewer renders only when the file, its container size or its appearance changes, fits its container width, and can be shown or hidden from the top bar in every layout.
 - `index.html`: `viewport-fit=cover`, `theme-color` per scheme, an app icon and a title fallback.
 
-Out of scope: playback behavior (see `multitrack-web-audio-playback`), the part card's internal design and the accessibility pass on its controls (see `accessible-part-mixer-controls`), synthesis, PWA install, and following the score with a playback cursor.
+Out of scope: a manual light/dark switch for the whole app (it follows the system), playback behavior (see `multitrack-web-audio-playback`), the part card's internal design and the accessibility pass on its controls (see `accessible-part-mixer-controls`), synthesis, PWA install, and following the score with a playback cursor.
 
 ## Capabilities
 

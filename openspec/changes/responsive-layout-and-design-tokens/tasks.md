@@ -4,7 +4,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 1. Baseline and approval
 
-- [ ] 1.1 Capture the current app (e2e mode) at 390 × 844, 844 × 390, 1440 × 900 in light and dark, empty / generating / ready states, into `openspec/changes/responsive-layout-and-design-tokens/baseline/`; verify the screenshots exist and list the visible problems in this task
+- [ ] 1.1 Capture the current app (e2e mode) at 390 × 844, 844 × 390, 1440 × 900 in light and dark, empty / generating / ready / score-open states, into `openspec/changes/responsive-layout-and-design-tokens/baseline/`; verify the screenshots exist and list the visible problems in this task
 - [ ] 1.2 Build `mockups/layouts.html` (static, tokens inlined) for the three layouts in empty, generating, ready and playing states, light and dark; get the user's approval of the arrangement table in `design.md` Decision 2 and record changes there
 
 ## 2. Tokens and theme
@@ -25,7 +25,10 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 ## 4. Score viewer
 
 - [ ] 4.1 Rewrite `OpenSheetMusicDisplay` as a memoized function component with `ResizeObserver` (width-only, debounced) and load-on-file-change; component test with a mocked OSMD that counts `render()` calls (no render on unrelated prop changes)
-- [ ] 4.2 Score placement per layout (portrait full-screen dialog, landscape side pane with expand, desktop main column) on the paper surface; scenarios for each layout including "Playback does not re-render the score"
+- [ ] 4.2 Score placement per layout (portrait full-screen dialog, landscape side pane with expand, desktop main column) ; scenarios for each layout including "Playback does not re-render the score"
+
+- [ ] 4.3 Score dark mode: resolve `match | light | dark` with the stored choice (`scoreAppearance`), map to `scorePage`/`scoreInk` tokens, apply through OSMD colour options (check whether the installed OSMD supports `darkMode`) and re-render without reloading or losing scroll; unit tests for resolution and persistence, component test that changing appearance calls `render()` but not `load()`; scenario `score-dark-mode.spec.ts` renders every fixture in dark mode and fails on any SVG `fill`/`stroke` below 4.5:1 against the page
+- [ ] 4.4 "Score appearance" control (Match theme, Light page, Dark page) in the score pane header and the portrait score dialog; component test for names and selection; scenarios for the spec's "Light page in a dark app", "Choice remembered" and "Scheme changes while the score is open"
 
 ## 5. Status and empty state
 
@@ -40,7 +43,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 7. Manual device checks
 
-- [ ] 7.1 iPhone (Safari and Home Screen) and Android: both orientations, notch/safe areas, rotation while playing, on-screen keyboard while editing lyrics, dark and light, largest text size
+- [ ] 7.1 iPhone (Safari and Home Screen) and Android: both orientations, notch/safe areas, rotation while playing, on-screen keyboard while editing lyrics, dark and light, the dark score in a dim room and in sunlight, largest text size
 
 ## Follow-ups
 
