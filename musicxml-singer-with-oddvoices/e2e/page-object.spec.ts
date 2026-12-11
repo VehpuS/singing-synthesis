@@ -40,8 +40,12 @@ test("page object drives every control in today's UI", async ({ page }) => {
 test("page object changes a part's voice", async ({ page }, testInfo) => {
     // Known bug: at 390 px the voice select is half off-screen and the chip row covers it, so it
     // cannot be tapped. Follow-up in openspec/changes/responsive-layout-and-design-tokens/tasks.md.
-    // When the layout is fixed this test passes and Playwright reports it: remove this line then.
-    test.fail(testInfo.project.name.endsWith("phone-portrait"), "voice select unreachable at 390 px (layout follow-up)");
+    // When the layout is fixed this test passes and Playwright reports it: remove this line then. WebKit's tap still
+    // reaches the select at 390 px (CI), so only Chromium is marked.
+    test.fail(
+        testInfo.project.name === "chromium-phone-portrait",
+        "voice select unreachable at 390 px (layout follow-up)"
+    );
 
     const app = new AppPage(page);
     await app.open();

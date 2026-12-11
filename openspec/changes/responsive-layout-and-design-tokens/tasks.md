@@ -51,6 +51,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
 
 - [ ] F.1 At 390 px wide the part's voice select is half off-screen (x 340–404) and the download-chip row's grid covers it, so it cannot be tapped. Seen in e2e-browser-tests task 1.3; repro: `e2e/page-object.spec.ts` "page object changes a part's voice" on `chromium-phone-portrait`, which is marked `test.fail` until this is fixed (remove the mark when it passes). Expected to be fixed by tasks 3.2 / 3.5 here and by the part card in `accessible-part-mixer-controls`.
+  - First CI run with WebKit (PR 12): WebKit's emulated tap at 390 px does reach the select, so only `chromium-phone-portrait` is marked `test.fail`; check the layout on a real iPhone too.
 
 ## Workflow follow-up
 

@@ -179,8 +179,11 @@ export class AppPage {
         if (!(await editButton.isVisible())) {
             await part.getByRole("heading", { name: "Lyrics", exact: true }).click();
         }
-        // In view mode the lyrics are the paragraph after the Edit / Restore buttons.
-        return (await part.locator(".MuiAccordionDetails-root p").first().innerText()).trim();
+        // In view mode the lyrics are the paragraph after the Edit / Restore buttons. Wait for the accordion to open:
+        // WebKit reports no text for it until then.
+        const lyrics = part.locator(".MuiAccordionDetails-root p").first();
+        await expect(lyrics).toBeVisible();
+        return (await lyrics.innerText()).trim();
     }
 
     /** Change a part's voice; the part then regenerates. */
