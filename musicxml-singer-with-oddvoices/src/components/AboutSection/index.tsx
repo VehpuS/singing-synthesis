@@ -5,7 +5,7 @@ import { PhonemeGuide } from "../PhonemeGuide";
 
 export const AboutSection: React.FC = () => {
     return (
-        <Grid item container direction="column" mt={2} gap={3} width="80%" alignItems="flex-start">
+        <Grid item container direction="column" gap={3} width="100%" alignItems="flex-start">
             <Grid item container gap={3}>
                 <Typography textAlign="start" variant="body1">
                     OddVoices is a project to create free and open source singing synthesizers for American English.

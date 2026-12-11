@@ -101,7 +101,22 @@ export const TransportBar: React.FC = () => {
                     {formatTime(shown)} / {formatTime(duration)}
                 </Typography>
             </Box>
-            <Typography role="status" variant="body2" color="text.secondary" sx={{ flexBasis: "100%" }}>
+            <Typography
+                role="status"
+                variant="body2"
+                color="text.secondary"
+                sx={{
+                    flexBasis: "100%",
+                    // Takes no room while empty, but stays in the accessibility tree so a new message is announced.
+                    "&:empty": {
+                        position: "absolute",
+                        width: "1px",
+                        height: "1px",
+                        overflow: "hidden",
+                        clipPath: "inset(50%)",
+                    },
+                }}
+            >
                 {state === "blocked" ? "Tap play to start audio" : ready ? "" : "Audio is being generated…"}
             </Typography>
         </Box>

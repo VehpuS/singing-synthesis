@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
+
+import { AppShell } from ".";
+
+describe("AppShell", () => {
+    it("puts the top bar in the header, the content in main and docks the transport after it", () => {
+        render(
+            <AppShell layout="portrait" top={<span>Top</span>} transport={<button type="button">Play</button>}>
+                <p>Parts</p>
+            </AppShell>
+        );
+        const header = screen.getByRole("banner");
+        const main = screen.getByRole("main");
+        expect(header).toHaveTextContent("Top");
+        expect(main).toHaveTextContent("Parts");
+        // Focus order follows the screen: top bar, content, then the docked transport.
+        const play = screen.getByRole("button", { name: "Play" });
+        expect(main.compareDocumentPosition(play) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(main).not.toContainElement(play);
+    });
+
+    it("docks nothing while there is no transport, and reports its layout", () => {
+        const { container } = render(
+            <AppShell layout="landscape" top={null}>
+                <p>Empty</p>
+            </AppShell>
+        );
+        expect(container.firstElementChild).toHaveAttribute("data-layout", "landscape");
+        expect(container.firstElementChild?.children).toHaveLength(2);
+    });
+});
