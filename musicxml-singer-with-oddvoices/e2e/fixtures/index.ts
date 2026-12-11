@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+
+import type { SplitParams } from "../../src/oddVoiceJSON";
+import type { OddVoiceJSON } from "../../src/oddVoiceJSON/oddVoiceHelpers";
 
 /** Absolute path of a file, given relative to this e2e/fixtures/ folder. */
 const fromHere = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -16,3 +20,12 @@ export const FIXTURES = {
     /** One part whose chords split into three levels. */
     chordExample: fromHere("../../../test_music_sheets/chord-example.xml"),
 } as const;
+
+/** One part of a pinned conversion: what the app splits off and the JSON it synthesizes (and offers to download). */
+export interface PinnedPart {
+    splitParams: SplitParams;
+    output: OddVoiceJSON;
+}
+
+/** satb-short's conversion as pinned by `src/oddVoiceJSON/tests/satbShort.test.ts`. */
+export const SATB_SHORT_PINNED: PinnedPart[] = JSON.parse(readFileSync(fromHere("satb-short.oddvoices.json"), "utf8"));

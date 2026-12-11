@@ -26,6 +26,13 @@ The cloud development environment has Chromium only; the WebKit projects run in 
 - One file per area and behavior: `<area>-<behavior>.spec.ts`. Tag scenarios that need real synthesis `@full`.
 - Fast-lane actions time out after 10 s, so a blocked control fails as an error, not a test timeout.
 
+## Hearing playback
+
+`helpers/output-probe.ts` records what the page outputs (RMS and the level at chosen frequencies, every 50 ms). In the
+fast lane each part is one tone (`fakeToneForPart`), so a scenario checks which parts sound by their tones. Today's
+players are `<audio>` elements, heard through `captureStream()`, which WebKit lacks: playback scenarios skip WebKit
+until `multitrack-web-audio-playback` moves playback to Web Audio, which the probe hears in every browser.
+
 ## Fixtures
 
 `fixtures/index.ts` lists them. `satb-short.musicxml` (4 parts, 16 s, Alto rest at 6–8 s) is the main one; its conversion
