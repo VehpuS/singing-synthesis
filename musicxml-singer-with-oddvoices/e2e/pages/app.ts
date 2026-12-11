@@ -17,12 +17,14 @@ export class AppPage {
     async open() {
         // Relative to the project's baseURL, which may include a base path (/singing-synthesis/ in base-path.spec.ts).
         await this.page.goto("./");
-        await expect(this.uploadInput).toBeAttached();
+        // Upload appears once the app has loaded (WebAssembly and voice); the first page of a run on a cold dev
+        // server can take longer than the 5 s default (seen once each in tasks 3.1 and 3.3, phone portrait).
+        await expect(this.uploadInput).toBeAttached({ timeout: 20_000 });
     }
 
     // --- Upload -------------------------------------------------------------------------------
 
-    /** The file input behind the "Upload file" button (visually hidden, so set files directly). */
+    /** The file input behind the "Upload" button (hidden, so set files directly). */
     private get uploadInput(): Locator {
         return this.page.locator('input[type="file"]');
     }
@@ -319,13 +321,25 @@ export class AppPage {
 
     // --- Score --------------------------------------------------------------------------------
 
-    /** Show the score (today: expand the "View MusicXML" accordion) and wait until OSMD has drawn it. */
+    /** Show the score (the top bar's "Score" toggle) and wait until OSMD has drawn it. */
     async openScore() {
-        const toggle = this.page.getByRole("button", { name: "View MusicXML" });
-        if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+        const toggle = this.page.getByRole("banner").getByRole("button", { name: "Score", exact: true });
+        if ((await toggle.getAttribute("aria-pressed")) !== "true") {
             await toggle.click();
         }
         await expect(this.scoreDrawing.locator("path").first()).toBeAttached({ timeout: 20_000 });
+    }
+
+    /** Open About: below the parts on phones, from the top bar's More menu on desktop. */
+    async openAbout() {
+        const more = this.page.getByRole("banner").getByRole("button", { name: "More" });
+        if (await more.isVisible()) {
+            await more.click();
+            await this.page.getByRole("menuitem", { name: "About" }).click();
+            await expect(this.page.getByRole("dialog", { name: "About Oddvoices" })).toBeVisible();
+        } else {
+            await this.page.getByRole("button", { name: "About Oddvoices" }).click();
+        }
     }
 
     /** OSMD's drawing of the score (its first page). */

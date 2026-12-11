@@ -1,6 +1,19 @@
 import React from "react";
 import { map } from "lodash";
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, CircularProgress, Typography } from "@mui/material";
+import {
+    Accordion,
+    AccordionDetails,
+    AccordionSummary,
+    Alert,
+    Box,
+    Button,
+    CircularProgress,
+    Dialog,
+    DialogActions,
+    DialogContent,
+    DialogTitle,
+    Typography,
+} from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 import { AboutSection } from "../AboutSection";
@@ -26,6 +39,16 @@ function App() {
     // The "Score appearance" control comes with the score pane (task 4.4); until then the score matches the theme.
     const { resolved: scoreAppearance } = useScoreAppearance();
     const { rawFile, oddVoiceOutputs, audioOutputs, isLoadingApp } = singer;
+    // Shown by default on desktop, where it has its own column; on phones it opens on request (design Decision 2).
+    const [scoreChoice, setScoreChoice] = React.useState<boolean>();
+    const scoreOpen = !!rawFile && (scoreChoice ?? layout === "desktop");
+    const [aboutOpen, setAboutOpen] = React.useState(false);
+    const about = (
+        <>
+            <AboutSection />
+            <LicenseFooter />
+        </>
+    );
 
     return (
         <PlaybackProvider
@@ -39,9 +62,15 @@ function App() {
                     <TopBar
                         layout={layout}
                         status={<StatusArea status={singer.status} onRetry={singer.retry} />}
-                        actions={
+                        hasScore={!!rawFile}
+                        scoreOpen={scoreOpen}
+                        onToggleScore={() => setScoreChoice(!scoreOpen)}
+                        onOpenAbout={() => setAboutOpen(true)}
+                        upload={(compact) =>
                             !isLoadingApp && (
                                 <UploadButton
+                                    compact={compact}
+                                    variant="outlined"
                                     setOddVoiceOutputs={singer.setOddVoiceOutputs}
                                     resetAudioOutputs={singer.resetForNewScore}
                                     setRawFile={singer.setRawFile}
@@ -66,21 +95,18 @@ function App() {
                 >
                     {singer.uploadError && <Alert severity="error">{singer.uploadError}</Alert>}
 
-                    {/* The score moves to its own pane per layout in task 4.2. */}
-                    <Accordion variant="outlined">
-                        <AccordionSummary disabled={!rawFile} expandIcon={rawFile ? <ExpandMoreIcon /> : null}>
-                            <Typography variant="body1" textAlign="center" width="100%">
-                                {rawFile ? "View MusicXML" : "Upload a MusicXML file to view it here."}
-                            </Typography>
-                        </AccordionSummary>
-                        <AccordionDetails sx={{ overflow: "auto", height: 300 }}>
-                            {rawFile && (
-                                <React.Suspense fallback={<CircularProgress size={16} />}>
-                                    <OpenSheetMusicDisplay file={rawFile} appearance={scoreAppearance} />
-                                </React.Suspense>
-                            )}
-                        </AccordionDetails>
-                    </Accordion>
+                    {/* Task 4.2 gives the score its place per layout (dialog, side pane, main column). */}
+                    {scoreOpen && (
+                        <Box
+                            component="section"
+                            aria-label="Score"
+                            sx={{ height: 300, overflow: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}
+                        >
+                            <React.Suspense fallback={<CircularProgress size={16} />}>
+                                <OpenSheetMusicDisplay file={rawFile} appearance={scoreAppearance} />
+                            </React.Suspense>
+                        </Box>
+                    )}
 
                     {!isLoadingApp && oddVoiceOutputs.length > 0 && (
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "stretch" }}>
@@ -103,19 +129,36 @@ function App() {
                         </Box>
                     )}
 
-                    <Accordion>
-                        <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                            <Typography variant="h6" component="h2">
-                                About Oddvoices
-                            </Typography>
-                        </AccordionSummary>
-                        <AccordionDetails>
-                            <AboutSection />
-                        </AccordionDetails>
-                    </Accordion>
-                    <LicenseFooter />
+                    {/* On phones About and the licences follow the parts; on desktop they are in a dialog (More → About). */}
+                    {layout !== "desktop" && (
+                        <>
+                            <Accordion>
+                                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                                    <Typography variant="h6" component="h2">
+                                        About Oddvoices
+                                    </Typography>
+                                </AccordionSummary>
+                                <AccordionDetails>
+                                    <AboutSection />
+                                </AccordionDetails>
+                            </Accordion>
+                            <LicenseFooter />
+                        </>
+                    )}
                 </Box>
             </AppShell>
+            <Dialog
+                open={aboutOpen && layout === "desktop"}
+                onClose={() => setAboutOpen(false)}
+                maxWidth="md"
+                scroll="paper"
+            >
+                <DialogTitle>About Oddvoices</DialogTitle>
+                <DialogContent dividers>{about}</DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setAboutOpen(false)}>Close</Button>
+                </DialogActions>
+            </Dialog>
         </PlaybackProvider>
     );
 }

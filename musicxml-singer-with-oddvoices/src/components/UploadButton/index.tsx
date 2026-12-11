@@ -1,21 +1,9 @@
 import React from "react";
-import { Button, styled } from "@mui/material";
+import { Button, IconButton } from "@mui/material";
 import CloudUploadIcon from "@mui/icons-material/CloudUpload";
 
 import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
-
-const VisuallyHiddenInput = styled("input")({
-    clip: "rect(0 0 0 0)",
-    clipPath: "inset(50%)",
-    height: 1,
-    overflow: "hidden",
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    whiteSpace: "nowrap",
-    width: 1,
-});
 
 export const UploadButton: React.FC<{
     /** Optional: scores can be uploaded while voices load; synthesis waits for them. */
@@ -27,8 +15,24 @@ export const UploadButton: React.FC<{
     resetAudioOutputs: () => void;
     /** Called with a message when the file can't be used (the current score is kept), and with null on success. */
     onUploadError?: (message: string | null) => void;
-}> = ({ isLoadingVoice, setOddVoiceOutputs, setRawFile, resetAudioOutputs, onUploadError }) => {
+    /** The button's text (default "Upload"). */
+    label?: string;
+    /** Icon only, named "Upload MusicXML" (phone portrait top bar once a score is loaded). */
+    compact?: boolean;
+    variant?: "contained" | "outlined" | "text";
+}> = ({
+    isLoadingVoice,
+    setOddVoiceOutputs,
+    setRawFile,
+    resetAudioOutputs,
+    onUploadError,
+    label = "Upload",
+    compact = false,
+    variant = "contained",
+}) => {
     const [, startTransition] = React.useTransition();
+    const input = React.useRef<HTMLInputElement>(null);
+    const choose = () => input.current?.click();
 
     const loadMusicXmlFile: React.ChangeEventHandler<HTMLInputElement> = React.useCallback(
         (e) => {
@@ -72,17 +76,21 @@ export const UploadButton: React.FC<{
         [onUploadError, resetAudioOutputs, setOddVoiceOutputs, setRawFile, startTransition]
     );
 
-    return (
-        <Button
-            component="label"
-            role={undefined}
-            variant="contained"
-            tabIndex={-1}
-            startIcon={<CloudUploadIcon />}
-            disabled={isLoadingVoice}
-        >
-            Upload file
-            <VisuallyHiddenInput type="file" onChange={loadMusicXmlFile} />
-        </Button>
+    // A real button (keyboard focus, focus ring, a name) that opens the file chooser of a hidden input.
+    const fileInput = <input ref={input} type="file" hidden onChange={loadMusicXmlFile} />;
+    return compact ? (
+        <>
+            <IconButton aria-label="Upload MusicXML" color="primary" onClick={choose} disabled={isLoadingVoice}>
+                <CloudUploadIcon />
+            </IconButton>
+            {fileInput}
+        </>
+    ) : (
+        <>
+            <Button variant={variant} startIcon={<CloudUploadIcon />} onClick={choose} disabled={isLoadingVoice}>
+                {label}
+            </Button>
+            {fileInput}
+        </>
     );
 };

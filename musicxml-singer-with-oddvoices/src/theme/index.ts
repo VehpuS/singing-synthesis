@@ -36,6 +36,10 @@ export const createAppTheme = (scheme: ColorScheme): Theme => {
         spacing: spacingUnit,
         shape: { borderRadius: radii.sm },
         components: {
+            MuiCssBaseline: {
+                // Plain links (About, licences) take the accent too; the browser's default blue fails on the dark page.
+                styleOverrides: { a: { color: c.accent, "&:focus-visible": focusRing } },
+            },
             MuiButtonBase: {
                 styleOverrides: { root: { "&.Mui-focusVisible": focusRing } },
             },

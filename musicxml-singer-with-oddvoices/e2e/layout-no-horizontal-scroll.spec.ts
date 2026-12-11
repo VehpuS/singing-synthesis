@@ -45,7 +45,7 @@ test("nothing scrolls sideways from 320 px up, with six parts and About open", a
     await app.open();
     await app.upload(FIXTURES.sixParts);
     await app.expectPartNames(["Soprano", "Alto", "Tenor", "Bass", "Soprano 2", "Bass 2"]);
-    await page.getByRole("button", { name: "About Oddvoices" }).click();
+    await app.openAbout();
     await page.getByRole("button", { name: "Phoneme Guide" }).click();
     await expect(page.locator("#phoneme-guide")).toBeVisible();
 
