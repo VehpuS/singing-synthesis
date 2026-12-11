@@ -7,8 +7,9 @@ import {
     CircularProgress,
     Grid,
     Typography,
+    useTheme,
 } from "@mui/material";
-import { JsonView, collapseAllNested, darkStyles } from "react-json-view-lite";
+import { JsonView, collapseAllNested, darkStyles, defaultStyles } from "react-json-view-lite";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 import { PartPlayback } from "./PartPlayback";
@@ -54,6 +55,7 @@ export const Part: React.FC<PartProps> = ({
     setCustomVoicePerPart,
     setOddVoiceOutputs,
 }) => {
+    const jsonStyle = useTheme().palette.mode === "dark" ? darkStyles : defaultStyles;
     return (
         <Grid item container direction="column">
             <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={2} pb={1}>
@@ -110,7 +112,7 @@ export const Part: React.FC<PartProps> = ({
                 </AccordionSummary>
                 <AccordionDetails>
                     <Grid item justifyContent="flex-start">
-                        <JsonView data={output.events} style={darkStyles} shouldExpandNode={collapseAllNested} />
+                        <JsonView data={output.events} style={jsonStyle} shouldExpandNode={collapseAllNested} />
                     </Grid>
                 </AccordionDetails>
             </Accordion>
@@ -124,7 +126,7 @@ export const Part: React.FC<PartProps> = ({
                     </AccordionSummary>
                     <AccordionDetails>
                         <Grid item justifyContent="flex-start">
-                            <JsonView data={debugInfo} style={darkStyles} shouldExpandNode={collapseAllNested} />
+                            <JsonView data={debugInfo} style={jsonStyle} shouldExpandNode={collapseAllNested} />
                         </Grid>
                     </AccordionDetails>
                 </Accordion>

@@ -49,16 +49,7 @@ test("page object drives every control in today's UI", async ({ page }) => {
     expect(await app.lyrics(PARTS[1])).toBe("la la la");
 });
 
-test("page object changes a part's voice", async ({ page }, testInfo) => {
-    // Known bug: at 390 px the voice menu's option "quake" (low in the list) cannot be tapped: the menu's backdrop
-    // takes the tap. The select itself opens since the per-part players were removed, and the full lane's "cicada"
-    // is reachable. Follow-up in openspec/changes/responsive-layout-and-design-tokens/tasks.md (F.1). When fixed this
-    // test passes and Playwright reports it: remove this mark then. WebKit's tap reaches it (CI), so only Chromium.
-    test.fail(
-        testInfo.project.name === "chromium-phone-portrait",
-        "voice select unreachable at 390 px (layout follow-up)"
-    );
-
+test("page object changes a part's voice", async ({ page }) => {
     const app = new AppPage(page);
     await app.open();
     await app.upload(FIXTURES.chordExample);

@@ -143,8 +143,6 @@ The page object works around these until the UI changes fix them. Each fix only 
 
 ## Known failures marked in scenarios
 
-| Scenario | Where | Bug | Tracked in |
-| -------- | ----- | --- | ---------- |
-| `page-object.spec.ts` › changes a part's voice | `chromium-phone-portrait` (WebKit's tap reaches it) | at 390 px the voice menu's "quake" option is covered by the menu backdrop | `responsive-layout-and-design-tokens` F.1 |
+None at the moment.
 
-A `test.fail` mark makes Playwright report the scenario once it starts passing; remove the mark then.
+When a scenario reproduces a known bug that is not fixed in the same change, mark it with `test.fail(condition, reason)`, list it here (scenario, where, bug, tracked in) and track the bug as a follow-up in the owning change. A `test.fail` mark makes Playwright report the scenario once it starts passing; remove the mark then.
