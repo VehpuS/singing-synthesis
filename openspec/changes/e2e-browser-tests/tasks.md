@@ -67,7 +67,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - `npm run e2e:full` also builds `dist-e2e-base/` with `--base /singing-synthesis/` (git-ignored); the full config serves it on port 4175 under that path, and a `full-chromium-base-path` project (desktop) runs only this file, which the other full-lane projects ignore. `AppPage.open()` now goes to `./` (relative to the project's base URL).
   - Asserts all four parts generate, no same-origin request outside `/singing-synthesis/` (blob: audio excluded), `air.voice` and the module's `.wasm`/`.data` loaded under the base path, no page errors. A build without `--base` fails it (the app does not load).
   - Whole full lane: 41 passed (both builds, 3 projects); fast lane on Chromium: 30 passed.
-- [ ] 3.7 `invalid-upload.spec.ts`: upload `not-musicxml.xml`; record today's behavior; if it crashes or hangs, record a follow-up with the observed behavior instead of fixing it here
+- [x] 3.7 `invalid-upload.spec.ts`: upload `not-musicxml.xml`; record today's behavior; if it crashes or hangs, record a follow-up with the observed behavior instead of fixing it here
+  - Observed: the converter throws an uncaught "Could not find part-list" (`src/oddVoiceJSON/index.ts`), no parts or message appear, the upload stays offered; no crash or hang. Fast lane, two tests: today's behavior (that exact page error, no parts, a valid score uploaded next generates) passes; the wanted behavior (an alert, no uncaught error) is `test.fail` for F.9. 6/6 on the 3 Chromium projects.
 
 ## 4. CI
 
@@ -89,6 +90,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 - [ ] F.6 The output probe's media path (`e2e/helpers/output-probe.ts`) hears a player that is muted or at volume 0: `captureStream()` taps the audio before `muted`/`volume` apply (measured −17 dBFS with every player muted). Seen in task 3.3. Fix: route each element's capture through a gain node that follows its `muted`/`volume` (`volumechange`). Matters only for media-element mute checks; the multitrack engine's mute is on the Web Audio path, which the probe hears after its gain nodes.
 - [ ] F.7 No fixture has a part with several voices, so the `_(voice_N)` part of download file names (and voice splitting in the browser) is untested. Seen in task 3.4. Add a two-voice part to a fixture (for example a divisi in `satb-short`, then re-pin its conversion) and extend `downloads.spec.ts`.
 - [ ] F.8 When a voice fails to load (for example an LFS pointer served as `cicada.voice`: "Invalid magic word"), the part keeps its previous audio and shows as ready; the error only reaches the console ("Failed to generate audio for part 1…"), and the voice select already shows the new voice. Seen in task 3.5. The user should see that generation failed and why, and the select should not claim a voice that isn't in use. Candidate for `accessible-part-mixer-controls` (part status) or its own change.
+- [ ] F.9 Uploading a file that is not a MusicXML score shows nothing: the converter throws an uncaught "Could not find part-list" and the page stays as before. Seen in task 3.7 (`e2e/invalid-upload.spec.ts`, whose second test expects an alert and is marked `test.fail` until then). Catch conversion errors in the upload flow and tell the user (role `alert`), keeping the previous score if any. Related: malformed XML is parsed leniently (a broken tag in satb-short gave lyrics "Ringtext" in task 1.4), so some broken files convert to nonsense instead of failing.
 
 ## Workflow follow-up
 
