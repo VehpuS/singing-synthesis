@@ -42,6 +42,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
 
+- [ ] F.1 Expose each part card as a region named by its part (for example a `section` with `aria-labelledby` on the part heading), so screen-reader users can jump between parts and the e2e page object can scope to a part by role instead of today's XPath workaround (`e2e/pages/app.ts` `part()`). Seen in e2e-browser-tests task 1.3.
+
 ## Workflow follow-up
 
 - Archive with `openspec archive accessible-part-mixer-controls` after review.

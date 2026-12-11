@@ -1,0 +1,50 @@
+# Browser tests
+
+Playwright scenarios that drive the app the way a user does. Planned and tracked in
+`openspec/changes/e2e-browser-tests/`; this file grows with that change (lanes, helpers, CI and
+"how to add a scenario" are completed in its task 4.5).
+
+## Lanes
+
+| Lane | Command | Server | Synthesis | Projects |
+| ---- | ------- | ------ | --------- | -------- |
+| Fast | `npm run e2e` | `vite --mode e2e` (dev server) | fake: one sine tone per part (`src/oddvoices/fakeOddvoicesClient.ts`) | Chromium and WebKit × `phone-portrait` 390 × 844, `phone-landscape` 844 × 390, `desktop` 1440 × 900 |
+| Full | `npm run e2e:full` | `vite preview` of `npm run build` | real oddvoices WebAssembly and voices | Chromium × `desktop`, `phone-portrait`; only scenarios tagged `@full` |
+
+Run one project or file:
+
+```bash
+npm run e2e -- --project=chromium-desktop e2e/smoke.spec.ts --trace off
+```
+
+The cloud development environment has Chromium only; the WebKit projects run in CI.
+
+## Writing scenarios
+
+- Drive the app only through `pages/app.ts` (the page object). Never put selectors in a scenario.
+- Upload fixtures from `fixtures.ts`.
+- One file per area and behavior: `<area>-<behavior>.spec.ts`. Tag scenarios that need real synthesis `@full`.
+- Fast-lane actions time out after 10 s, so a blocked control fails as an error, not a test timeout.
+
+## Naming gaps in today's UI
+
+The page object works around these until the UI changes fix them. Each fix only needs the page
+object updated.
+
+| Control | Today | Fixed by |
+| ------- | ----- | -------- |
+| Play / Pause / Stop | buttons named `italic`, `underlined`, `color` in a group named `text formatting` | `multitrack-web-audio-playback` (transport bar) |
+| Jump to | button also named `color`, plus a seconds field | `multitrack-web-audio-playback` (seek slider) |
+| Per-part players | native `<audio controls>`, not in the accessibility tree | `multitrack-web-audio-playback` |
+| Part | no container landmark; name is a level-6 heading after a "Part N" heading | `accessible-part-mixer-controls` (part card) |
+| Voice | combobox with no accessible name | `accessible-part-mixer-controls` |
+| Lyrics / Events / Debug Info | accordion buttons containing a nested "Copy" button | `accessible-part-mixer-controls` |
+| Lyrics text area | no label | `accessible-part-mixer-controls` (lyrics dialog) |
+
+## Known failures marked in scenarios
+
+| Scenario | Project | Bug | Tracked in |
+| -------- | ------- | --- | ---------- |
+| `page-object.spec.ts` › changes a part's voice | `*-phone-portrait` | voice select half off-screen and covered at 390 px | `responsive-layout-and-design-tokens` follow-up F.1 |
+
+A `test.fail` mark makes Playwright report the scenario once it starts passing; remove the mark then.

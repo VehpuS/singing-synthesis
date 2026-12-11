@@ -37,6 +37,8 @@ export default defineConfig({
     outputDir: "../test-results/e2e",
     use: {
         baseURL: `http://localhost:${PORT}`,
+        // No click or fill should take long with fake synthesis; a blocked one fails as an error.
+        actionTimeout: 10_000,
         trace: process.env.CI ? "retain-on-failure" : "off",
     },
     projects,

@@ -13,7 +13,11 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - `playwright.config.ts` (fast lane: `vite --mode e2e`, 6 projects) and `playwright.full.config.ts` (full lane: `vite preview`, `@full` only, 180 s timeout); both start their server from the app root. `npm run e2e:full` reports "No tests found" until 3.x adds `@full` scenarios.
   - `e2e/smoke.spec.ts` (loads, title, upload offered, no console errors) passes on the 3 Chromium projects. WebKit is not installed in this environment, so the 3 WebKit projects are first run in CI (task 4.1).
   - Needed F.1 (blocker) fixed first.
-- [ ] 1.3 Page object `e2e/pages/app.ts` (upload, parts, waitReady, play, pause, stop, seek, solo, mute, downloadAudio, downloadJson, editLyrics, setVoice) against today's UI, by role and accessible name; note in the README which current controls lack accessible names (recorded as follow-ups for `accessible-part-mixer-controls`, not fixed here)
+- [x] 1.3 Page object `e2e/pages/app.ts` (upload, parts, waitReady, play, pause, stop, seek, solo, mute, downloadAudio, downloadJson, editLyrics, setVoice) against today's UI, by role and accessible name; note in the README which current controls lack accessible names (recorded as follow-ups for `accessible-part-mixer-controls`, not fixed here)
+  - `e2e/pages/app.ts` with every listed method (solo/mute throw "not in this UI yet" until the multitrack change), `e2e/fixtures.ts`, and the self-test `e2e/page-object.spec.ts`, which passes on the 3 Chromium projects (fast lane; WebKit in CI).
+  - `e2e/README.md`: lanes, naming gaps in today's UI and the change that fixes each, known marked failures. One new follow-up for `accessible-part-mixer-controls` (part as a named region); the other gaps are already tasks there or in the multitrack change.
+  - Found and fixed F.2 (blocker); found the phone-portrait voice-select layout bug, recorded as `responsive-layout-and-design-tokens` F.1 and marked `test.fail` on phone portrait.
+  - Fast-lane config gained `actionTimeout: 10_000` so a blocked control fails as an error (a `test.fail` mark does not cover a test timeout).
 - [ ] 1.4 Fixtures: `e2e/fixtures/satb-short.musicxml` (4 voices, 8 bars at 120 bpm, lyrics, alto whole-bar rest) and `not-musicxml.xml`; Vitest conversion test for `satb-short` pinning its JSON so the browser suite can rely on it
 - [ ] 1.5 Fast-lane scenario `upload-generates-parts.spec.ts`: upload `satb-short` and a chord fixture; expected part names (incl. chord levels) appear and become ready; no console errors; verify it passes on all fast-lane projects
 
@@ -46,6 +50,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
 
 - [x] F.1 `useOddVoicesApp` logs "Failed to initialize OddVoices … worker terminated" when its effect is cleaned up before `init()` resolves (React StrictMode in `npm run dev`; any unmount during load): the `init()` `.catch` lacks the `cancelled` guard its voice-load `.catch` has (`src/oddvoices/index.tsx`). Seen in task 1.2: `e2e/smoke.spec.ts` fails its no-console-errors check on `vite --mode e2e`. Blocks 1.2 and 1.5. Fixed: `if (!cancelled)` guard; `src/oddvoices/useOddVoicesApp.test.tsx` (fails without the guard, passes with it) also covers a real init failure still being logged.
+- [x] F.2 Under React StrictMode (`npm run dev`, so the whole fast lane) every part's `<audio>` and "Download Audio (.wav)" link pointed at a revoked blob URL: `useObjectUrl` created the URL in `useMemo` and revoked it in an effect cleanup that StrictMode runs on its simulated unmount (`src/components/Part/useObjectUrl.ts`). Seen in task 1.3: play did nothing (`MEDIA_ELEMENT_ERROR: Format error`, `ERR_FILE_NOT_FOUND`). Blocked 1.3. Fixed: the URL is created in the effect that revokes it; `useObjectUrl.test.tsx` (StrictMode case fails without the fix) also covers revoke-on-change and unmount. Production builds were not affected.
 
 ## Workflow follow-up
 
