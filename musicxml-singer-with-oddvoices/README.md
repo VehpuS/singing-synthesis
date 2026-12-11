@@ -27,6 +27,29 @@ Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-sy
 - A part that is regenerating (lyrics or voice changed) is silent until its new audio is ready, then rejoins in step; a new upload stops playback and releases the previous score.
 - `window.__playbackDiagnostics` (`src/playback/diagnostics.ts`) is a read-only view of the engine (state, position, each part's start, gain and loaded audio) used by the browser tests.
 
+## How the layout and theme work
+
+- **Three layouts, chosen by viewport size, never by device** (`src/layout/useLayout.ts`). Phone landscape is `(max-height: 499px) and (orientation: landscape)`, checked first. Desktop is `(min-width: 900px) and (min-height: 500px)`. Everything else is phone portrait. The shell (`src/components/AppShell`) is a grid one screen high (`100dvh`): the top bar, the content and the transport docked at the bottom. The part list scrolls on its own and the page itself never scrolls. Turning a phone switches layouts without reloading the score, stopping playback or losing a lyrics draft.
+
+  | | Phone portrait | Phone landscape | Desktop |
+  | --- | --- | --- | --- |
+  | Top bar | "Singer", status, Score and Upload icons | title, status, Score and Upload buttons | title, status, Score toggle, Upload, More (About) |
+  | Score | a dialog over everything but the transport, from Score | a side pane (55%) beside the parts; Expand makes it full width | beside the part column, shown by default; content at most 1440 px wide |
+  | Transport | two rows: buttons and time, then the slider | one row, 56 px | one row, 72 px |
+  | About | below the parts | below the parts | a dialog from More |
+
+- **Safe areas:** `index.html` sets `viewport-fit=cover`. The top bar and the transport pad themselves with `env(safe-area-inset-*)`, so on a notched phone no control sits under the notch or the home indicator.
+- **Theme tokens** live in `src/theme/tokens.ts`:
+  - colour roles per scheme (`bg`, `surface`, `surfaceRaised`, `text`, `textSecondary`, `accent`, `onAccent`, `accentHover`, `accentSoft`, `border`, `divider`, `danger`, `success`, `focusRing`)
+  - the score page's own colours
+  - a rem type scale, an 8 px spacing unit, radii (8, 12, 16)
+  - `minTarget` (44 px) and the focus ring
+
+  `src/theme/index.ts` builds the MUI theme from them. `src/theme/contrast.ts` and the token tests check contrast (4.5:1 for text, 3:1 for control edges). Lint refuses colour literals outside `src/theme/`, so components use palette roles.
+- **Colour scheme and motion follow the system.** `AppThemeProvider` follows `prefers-color-scheme` and `prefers-reduced-motion`. With reduced motion there are no transitions or ripples.
+- **Score appearance:** the score has its own appearance control in its header: Match theme, Light page or Dark page (`src/theme/scoreAppearance.ts`). It is remembered in `localStorage`. Changing it recolours the drawn score at once, without laying it out again.
+- **Empty state:** before a score is loaded, the app explains MusicXML and offers Upload and "Try a sample score" (`public/samples/satb-short.musicxml`). On desktop a `.musicxml` file can also be dropped anywhere on the window.
+
 ## How to test the App
 
 Run `npm test`. It runs the component tests, the conversion test suite and the browser-test helpers' unit tests with Vitest.

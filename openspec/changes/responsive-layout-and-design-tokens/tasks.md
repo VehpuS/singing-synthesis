@@ -114,7 +114,18 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - They showed one defect, fixed here: at iPhone SE landscape (568 × 320) the score pane is about 310 px wide, so its header wrapped and left Close alone on a second row. Below a set content width (330 px with Expand and Close, 280 px with Close alone) the "Score" title is now shown only to screen readers (a container query); it still names the pane. `score-placement.spec.ts` "the score pane's header stays one row on small phones" checks 320 × 568, 568 × 320 and 734 × 343, and fails without the fix.
   - Reduced motion was not handled before: `createAppTheme(scheme, { reducedMotion })` now sets every MUI transition to none (durations and auto-height timing 0) and turns off ripples; `AppThemeProvider` follows `prefers-reduced-motion`. `e2e/theme-reduced-motion.spec.ts` opens the score and About in each layout and finds no animation or CSS transition; a control case without the setting finds some.
   - `e2e/layout-zoom-200.spec.ts`: 1440 × 900 at 200% is a 720 × 450 viewport at scale 2 (the phone landscape layout). In the empty, ready, score-open, score-expanded and About states, nothing scrolls sideways, every control outside a scrolling region is on screen and not covered, and no text is cut off; play, pause, the Score toggle, Expand, Close and About work. Its checks were confirmed to catch an off-screen button and clipped text.
-- [ ] 6.3 Update `musicxml-singer-with-oddvoices/README.md` (layouts and theme tokens) and `CLAUDE.md` design rules; verify links resolve
+- [x] 6.3 Update `musicxml-singer-with-oddvoices/README.md` (layouts and theme tokens) and `CLAUDE.md` design rules; verify links resolve
+  - README: new section "How the layout and theme work" covers:
+    - the three layouts and their queries, and the shell
+    - what goes where in each layout (a table)
+    - safe areas
+    - the token roles and where contrast is tested
+    - scheme and reduced motion
+    - score appearance
+    - the empty state
+  - CLAUDE.md "UI rules" gained four rules: layout, tokens, motion and scheme, and checks.
+  - Every file path the new text names exists.
+  - The external links were not added here and could not be checked from the session: the network proxy refuses oddvoices.org and the GitHub Pages site, and choir-lms is outside the session's repository access.
 
 ## 7. Manual device checks
 
