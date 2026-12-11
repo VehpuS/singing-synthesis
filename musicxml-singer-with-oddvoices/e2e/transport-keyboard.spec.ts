@@ -1,0 +1,55 @@
+import { expect, test } from "@playwright/test";
+
+import { FIXTURES } from "./fixtures/index";
+import { collectPageErrors } from "./helpers/page-errors";
+import { AppPage } from "./pages/app";
+
+// Spec: playback-transport, "Keyboard operation": Space and the arrow keys drive the transport from the page, but not
+// while typing lyrics; every control is reachable with Tab.
+
+test("Space plays and pauses, arrows seek, and typing lyrics is left alone", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const app = new AppPage(page);
+    await app.open();
+    await app.upload(FIXTURES.satbShort);
+    await app.waitAllReady();
+
+    await page.locator("body").click({ position: { x: 1, y: 1 } }); // focus on the page, not a control
+    await page.keyboard.press("Space");
+    await expect.poll(() => app.isPlaying()).toBe(true);
+    await page.keyboard.press("Space");
+    await expect.poll(() => app.isPlaying()).toBe(false);
+
+    const before = await app.position();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(() => app.position()).toBeCloseTo(Math.min(before + 5, await app.duration()), 1);
+
+    // In the lyrics editor Space types a space and the transport does not move.
+    const lyrics = await app.openLyricsEditor("Soprano");
+    await lyrics.click();
+    await page.keyboard.press("End");
+    const text = await lyrics.inputValue();
+    await page.keyboard.press("Space");
+    await expect(lyrics).toHaveValue(`${text} `);
+    expect(await app.isPlaying()).toBe(false);
+    expect(errors).toEqual([]);
+});
+
+test("every transport control can be reached with Tab and has a name", async ({ page }) => {
+    const app = new AppPage(page);
+    await app.open();
+    await app.upload(FIXTURES.satbShort);
+    await app.waitAllReady();
+
+    const reached = new Set<string>();
+    const wanted = ["Back 5 seconds", "Play", "Forward 5 seconds", "Stop", "Position"];
+    for (let i = 0; i < 40 && reached.size < wanted.length; i++) {
+        await page.keyboard.press("Tab");
+        const name = await page.evaluate(() => {
+            const element = document.activeElement as HTMLElement | null;
+            return element?.getAttribute("aria-label") ?? element?.closest("[aria-label]")?.getAttribute("aria-label");
+        });
+        if (name && wanted.includes(name)) reached.add(name);
+    }
+    expect([...reached].sort()).toEqual([...wanted].sort());
+});

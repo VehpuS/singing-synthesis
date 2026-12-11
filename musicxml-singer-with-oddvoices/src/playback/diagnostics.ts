@@ -15,6 +15,8 @@ export interface PlaybackDiagnostics {
     partSha256(part: number): Promise<string | undefined>;
     /** The gain a part plays at after mute and solo. */
     partGain(part: number): number | undefined;
+    /** Where each playing part started since the last play, seek or join (context time and score time). */
+    partStarts(): Array<{ part: number; contextTime: number; scoreTime: number }>;
 }
 
 declare global {
@@ -37,6 +39,7 @@ export function installPlaybackDiagnostics(engine: PlaybackEngine<number>): () =
             return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
         },
         partGain: (part) => engine.effectiveGain(part),
+        partStarts: () => [...engine.partStarts()].map(([part, start]) => ({ part, ...start })),
     };
     window.__playbackDiagnostics = diagnostics;
     return () => {

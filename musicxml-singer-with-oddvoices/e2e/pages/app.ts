@@ -154,6 +154,11 @@ export class AppPage {
         return this.page.evaluate((i) => window.__playbackDiagnostics?.partGain(i), index);
     }
 
+    /** Where each playing part started since the last play or seek: context time and score time (diagnostics). */
+    async partStarts(): Promise<Array<{ part: number; contextTime: number; scoreTime: number }>> {
+        return this.page.evaluate(() => window.__playbackDiagnostics?.partStarts() ?? []);
+    }
+
     /** The lyric a part shows for the current position, or "" when it shows none. */
     async currentLyric(name: string): Promise<string> {
         const lyric = this.part(name).getByTestId("current-lyric");
@@ -196,15 +201,20 @@ export class AppPage {
 
     // --- Edits --------------------------------------------------------------------------------
 
-    /** Replace a part's lyrics and save; the part then regenerates. */
-    async editLyrics(name: string, lyrics: string) {
+    /** Open a part's lyrics editor without changing anything; returns its text area. */
+    async openLyricsEditor(name: string): Promise<Locator> {
         const part = this.part(name);
         // Open the "Lyrics" accordion by its heading: its summary button also holds a nested Copy button.
         await part.getByRole("heading", { name: "Lyrics", exact: true }).click();
         await part.getByRole("button", { name: "Edit", exact: true }).click();
         // The lyrics text area has no label; TextareaAutosize's hidden twin is not a textbox.
-        await part.getByRole("textbox").fill(lyrics);
-        await part.getByRole("button", { name: "Save", exact: true }).click();
+        return part.getByRole("textbox");
+    }
+
+    /** Replace a part's lyrics and save; the part then regenerates. */
+    async editLyrics(name: string, lyrics: string) {
+        await (await this.openLyricsEditor(name)).fill(lyrics);
+        await this.part(name).getByRole("button", { name: "Save", exact: true }).click();
     }
 
     /** The note a part shows when the score gives it no words and it is sung on "ah". */
