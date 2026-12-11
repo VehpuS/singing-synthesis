@@ -12,12 +12,26 @@ export const AUDIO_THRESHOLDS = {
     lengthTolerance: 0.05,
     /** Fraction of each note, centred, that must be audible (the edges hold attacks, releases and glides). */
     noteCoreFraction: 0.6,
-    /** Every RMS window in a note's core must be louder than this, in dBFS. */
-    noteMinDbfs: -40,
+    /**
+     * The median RMS window of a note's core must be louder than this, in dBFS. Short and high notes measured down to
+     * −46 (parts' medians −27 to −32); the check is for silence, so −55 keeps a margin.
+     */
+    noteMinDbfs: -55,
+    /** No RMS window in a note's core may be quieter than this, in dBFS (catches dropouts; consonants reach −55). */
+    noteFloorDbfs: -70,
     /** Only notes at least this long get a pitch check, in seconds. */
     pitchMinNoteSeconds: 0.3,
-    /** Allowed pitch error at the middle of a note, in cents. */
+    /** Allowed error of a note's pitch (median of `pitchReadings` YIN readings across its core), in cents. */
     pitchToleranceCents: 50,
+    /** YIN readings per note, evenly spread across its core. */
+    pitchReadings: 5,
+    /** YIN aperiodicity threshold for pitch readings. */
+    yinThreshold: 0.15,
+    /**
+     * Used only where `yinThreshold` finds no pitch: quiet, breathy high notes (C♯6 in highAhhh) read 0.15–0.3 at the
+     * right pitch, while using 0.3 everywhere lets glides into short notes pass as the note's pitch.
+     */
+    yinFallbackThreshold: 0.3,
     /** Only gaps between notes at least this long get a silence check, in seconds. */
     restMinGapSeconds: 1,
     /** How much quieter than the part's median note RMS the middle of a gap must be, in dB. */
@@ -54,8 +68,7 @@ const WAVE_FORMAT_EXTENSIBLE = 0xfffe;
  */
 export function parseWav(bytes: Uint8Array): Wav {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const ascii = (offset: number, length: number) =>
-        String.fromCharCode(...bytes.subarray(offset, offset + length));
+    const ascii = (offset: number, length: number) => String.fromCharCode(...bytes.subarray(offset, offset + length));
 
     if (bytes.byteLength < 12 || ascii(0, 4) !== "RIFF" || ascii(8, 4) !== "WAVE") {
         throw new Error("Not a WAV file: no RIFF/WAVE header");
@@ -118,7 +131,8 @@ function sampleReader({ audioFormat, bitsPerSample }: WavFormat): (view: DataVie
                 return (view, offset) => view.getInt16(offset, true) / 0x8000;
             case 24:
                 return (view, offset) => {
-                    const value = view.getUint8(offset) | (view.getUint8(offset + 1) << 8) | (view.getInt8(offset + 2) << 16);
+                    const value =
+                        view.getUint8(offset) | (view.getUint8(offset + 1) << 8) | (view.getInt8(offset + 2) << 16);
                     return value / 0x800000;
                 };
             case 32:
@@ -254,7 +268,8 @@ export interface Gap {
 
 /**
  * Sung notes of a part, from its JSON: each `noteOn` starts a note at the frequency last set, and the next `noteOff`
- * or `noteOn` after it ends the note.
+ * or `noteOn` after it ends the note. A frequency change while a note sounds (a melisma: one syllable over several
+ * pitches) ends it and starts the next at the new pitch, so each returned note has one pitch.
  */
 export function expectedNotes({ events }: { events: OddVoiceEventLike[] }): ExpectedNote[] {
     const notes: ExpectedNote[] = [];
@@ -267,6 +282,10 @@ export function expectedNotes({ events }: { events: OddVoiceEventLike[] }): Expe
     for (const event of events) {
         if (event.type === "setTargetFrequency" || event.type === "setFrequencyImmediate") {
             frequency = event.frequency;
+            if (open && event.frequency !== open.frequency) {
+                close(event.time);
+                open = { start: event.time, frequency };
+            }
         } else if (event.type === "noteOn") {
             close(event.time);
             open = { start: event.time, frequency };
@@ -289,4 +308,91 @@ export function gapsBetween(notes: ExpectedNote[], minSeconds: number = AUDIO_TH
         if (gap.end - gap.start >= minSeconds) gaps.push(gap);
     }
     return gaps;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The check the full lane runs on every generated part
+
+const median = (values: number[]) => {
+    const sorted = [...values].sort((a, b) => a - b);
+    return sorted.length ? sorted[Math.floor(sorted.length / 2)] : NaN;
+};
+
+/** The middle `fraction` of [start, end). */
+const core = ({ start, end }: { start: number; end: number }, fraction: number) => {
+    const margin = ((end - start) * (1 - fraction)) / 2;
+    return { start: start + margin, end: end - margin };
+};
+
+const at = (seconds: number) => `${seconds.toFixed(2)} s`;
+
+/**
+ * Judges a part's generated audio against its JSON (design decision 2) and returns the problems found, empty when it
+ * passes: length within tolerance; each note's core audible (median and floor); each note of at least
+ * `pitchMinNoteSeconds` at its pitch; the middle of each long gap well below the part's median note level.
+ */
+export function checkPartAudio(
+    wav: Wav,
+    json: { events: OddVoiceEventLike[] },
+    thresholds: typeof AUDIO_THRESHOLDS = AUDIO_THRESHOLDS
+): string[] {
+    const problems: string[] = [];
+    const length = expectedLength(json);
+    if (Math.abs(wav.duration - length) > length * thresholds.lengthTolerance) {
+        problems.push(`length ${at(wav.duration)}, expected ${at(length)} ± ${thresholds.lengthTolerance * 100}%`);
+    }
+
+    const windows = windowedRms(wav, thresholds.rmsWindowSeconds);
+    const notes = expectedNotes(json);
+    if (notes.length === 0) problems.push("no sung notes in the part's JSON (no noteOn events)");
+    const noteLevels: number[] = [];
+    for (const note of notes) {
+        const { start, end } = core(note, thresholds.noteCoreFraction);
+        const label = `note at ${at(note.start)}–${at(note.end)} (${note.frequency.toFixed(1)} Hz)`;
+        const levels = rmsBetween(windows, start, end, thresholds.rmsWindowSeconds).map((w) => w.dbfs);
+        if (levels.length === 0) {
+            problems.push(`${label}: no audio (the file ends at ${at(wav.duration)})`);
+            continue;
+        }
+        const level = median(levels);
+        noteLevels.push(level);
+        if (level < thresholds.noteMinDbfs) {
+            problems.push(`${label}: median level ${level.toFixed(1)} dBFS, expected ≥ ${thresholds.noteMinDbfs}`);
+        }
+        const quietest = Math.min(...levels);
+        if (quietest < thresholds.noteFloorDbfs) {
+            problems.push(`${label}: drops to ${quietest.toFixed(1)} dBFS, expected ≥ ${thresholds.noteFloorDbfs}`);
+        }
+        if (note.end - note.start >= thresholds.pitchMinNoteSeconds) {
+            const readings = Array.from({ length: thresholds.pitchReadings }, (_, i) => {
+                const time = start + ((i + 0.5) * (end - start)) / thresholds.pitchReadings;
+                return (
+                    pitchAt(wav, time, undefined, { threshold: thresholds.yinThreshold }) ??
+                    pitchAt(wav, time, undefined, { threshold: thresholds.yinFallbackThreshold })
+                );
+            }).filter((p): p is number => p !== undefined);
+            if (readings.length === 0) {
+                problems.push(`${label}: no pitch found`);
+            } else {
+                const cents = centsBetween(median(readings), note.frequency);
+                if (Math.abs(cents) > thresholds.pitchToleranceCents) {
+                    problems.push(
+                        `${label}: sung at ${median(readings).toFixed(1)} Hz (${cents > 0 ? "+" : ""}${Math.round(cents)} cents), expected ±${thresholds.pitchToleranceCents}`
+                    );
+                }
+            }
+        }
+    }
+
+    const partLevel = median(noteLevels);
+    for (const gap of gapsBetween(notes, thresholds.restMinGapSeconds)) {
+        const { start, end } = core(gap, thresholds.noteCoreFraction);
+        const loudest = Math.max(...rmsBetween(windows, start, end, thresholds.rmsWindowSeconds).map((w) => w.dbfs));
+        if (loudest > partLevel - thresholds.restBelowMedianDb) {
+            problems.push(
+                `rest at ${at(gap.start)}–${at(gap.end)}: reaches ${loudest.toFixed(1)} dBFS, expected ≥ ${thresholds.restBelowMedianDb} dB below the notes' ${partLevel.toFixed(1)}`
+            );
+        }
+    }
+    return problems;
 }

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import type { SplitParams } from "../../src/oddVoiceJSON";
@@ -20,6 +20,24 @@ export const FIXTURES = {
     /** One part whose chords split into three levels. */
     chordExample: fromHere("../../../test_music_sheets/chord-example.xml"),
 } as const;
+
+/**
+ * Every score the project tests conversion with, by file name: this folder's MusicXML, `test_music_sheets/` and
+ * the conversion fixtures in `src/oddVoiceJSON/tests/`. Read from disk, so a new fixture is included automatically.
+ * The full lane generates and checks the audio of each.
+ */
+export const ALL_SCORES: Record<string, string> = Object.fromEntries(
+    [
+        ["./", /\.musicxml$/],
+        ["../../../test_music_sheets/", /\.xml$/],
+        ["../../src/oddVoiceJSON/tests/", /\.musicxml$/],
+    ].flatMap(([folder, pattern]) =>
+        readdirSync(fromHere(folder as string))
+            .filter((name) => (pattern as RegExp).test(name))
+            .sort()
+            .map((name) => [name, fromHere(`${folder}${name}`)])
+    )
+);
 
 /** One part of a pinned conversion: what the app splits off and the JSON it synthesizes (and offers to download). */
 export interface PinnedPart {

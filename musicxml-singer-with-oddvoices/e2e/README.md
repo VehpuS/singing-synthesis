@@ -47,6 +47,26 @@ fast lane each part is one tone (`fakeToneForPart`), so a scenario checks which 
 players are `<audio>` elements, heard through `captureStream()`, which WebKit lacks: playback scenarios skip WebKit
 until `multitrack-web-audio-playback` moves playback to Web Audio, which the probe hears in every browser.
 
+## Audio checks (full lane)
+
+`generation-audio-matches-score.spec.ts` generates every score in `ALL_SCORES` (this folder, `test_music_sheets/`,
+`src/oddVoiceJSON/tests/`) and judges each part's WAV against its downloaded JSON with `checkPartAudio`
+(`helpers/audio-analysis.ts`). Notes come from the JSON: each `noteOn` to the next `noteOff`, split where the pitch
+changes mid-note (melismas). The thresholds are `AUDIO_THRESHOLDS`, tuned once (task 3.2) against oddvoices'
+`air` voice; change one only with a reason in the pull request.
+
+| Check | Threshold | Why |
+| ----- | --------- | --- |
+| Length | within 5% of the last event | measured exact (16.000 s for 16 s) |
+| Note level | median 20 ms RMS in the note's middle 60% ≥ −55 dBFS | short and high notes measured down to −46 (part medians −27 to −32); this catches silence |
+| Note dropout | no window in the middle 60% below −70 dBFS | consonants dip to about −55 |
+| Pitch | notes ≥ 0.3 s: median of 5 YIN readings within 50 cents | measured +2 to +27 cents (vibrato about ±15) |
+| YIN threshold | 0.15, falling back to 0.3 where 0.15 finds nothing | a quiet C♯6 needs 0.3; 0.3 everywhere let a glide pass as a short note's pitch |
+| Rest | middle 60% of gaps ≥ 1 s at least 30 dB below the part's median note level | rests measured as digital silence |
+| Distinct parts | parts with different notes must not have identical WAVs | |
+
+Scores that fail for a known product reason are listed in the scenario's `KNOWN_FAILURES` with their follow-up.
+
 ## Fixtures
 
 `fixtures/index.ts` lists them. `satb-short.musicxml` (4 parts, 16 s, Alto rest at 6–8 s) is the main one; its conversion
