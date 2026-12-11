@@ -40,7 +40,7 @@ test("every part starts at the same instant after play and after a seek", async 
         })
         .toBeGreaterThan(5);
 
-    // Seek while playing: the keyboard seek ends at 3 s, and every part restarts there together.
+    // Seek while playing to 3 s: every part restarts there together.
     await app.seek(3);
     const seekedAt = await pageNow(page);
     await expectOneStart(app, 3);
