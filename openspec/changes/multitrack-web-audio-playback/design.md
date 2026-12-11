@@ -16,7 +16,7 @@ See proposal.md (Why) for the failures. Current shape of the code that matters h
 
 - One clock for all parts; sample-accurate start, seek and end.
 - A gain stage per part that works on iOS.
-- Sound on the first tap on iOS and Android; survive silent switch, interruptions, screen lock.
+- Sound on the first tap on iOS and Android, including with the iOS silent switch on where `navigator.audioSession` exists.
 - Bounded memory for long, many-part scores.
 - A test seam: engine logic testable in Vitest, and the full flow testable in Playwright without voice files.
 
@@ -24,6 +24,8 @@ See proposal.md (Why) for the failures. Current shape of the code that matters h
 
 - Tempo change, pitch shift, looping a range, count-in or metronome (possible later on top of the same engine).
 - Offline/PWA install, persisting the mix between visits.
+- Phone calls and other operating-system interruptions: playback is a preview of the generated vocals, not a rehearsal player.
+- Background and lock-screen playback (Media Session, a media-stream `<audio>` sink): deferred to a later stage with the real-device silent-switch check (tasks, Follow-ups).
 - Changing how or when synthesis runs.
 
 ## Decisions
@@ -51,13 +53,12 @@ The engine parses the WAV header and keeps a view on the PCM bytes that `useGene
 
 The engine takes an injected `createContext()` so Vitest uses a fake context with a controllable clock; jsdom has no Web Audio.
 
-### 4. Unlock, silent switch, interruptions, background
+### 4. Unlock and output route
 
 - **Unlock:** the transport's play handler calls `context.resume()` synchronously in the event handler before any `await`; the context itself is created lazily on the first play (creating it earlier on iOS leaves it `suspended`). If `resume()` rejects, state becomes `blocked` and the transport shows "Tap play to start audio".
-- **Silent switch:** set `navigator.audioSession.type = "playback"` when the API exists (Safari 17+).
-- **Background and lock screen:** route the master gain into a `MediaStreamAudioDestinationNode` played by one hidden `<audio>` element, and set `navigator.mediaSession` metadata, `setPositionState` and `play` / `pause` / `stop` / `seekto` / `seekbackward` / `seekforward` handlers. On iOS a page keeps running with the screen locked only while a media element plays, and the lock-screen controls attach to media elements. This also covers the silent switch on iOS versions without `audioSession`.
-  - This path is verified first on a real iPhone (task 1.1). If it fails there (no sound, sound from the earpiece, or added latency over 150 ms), the fallback is direct output to `context.destination` with `audioSession` only, and lock-screen playback is recorded as unsupported on that platform in the spec.
-- **Interruptions:** listen to `context.onstatechange`; `interrupted` or an unexpected `suspended` while playing records the current position and moves the engine to `paused`. `visibilitychange` does not pause.
+- **Output:** the master gain connects directly to `context.destination`, and `navigator.audioSession.type = "playback"` is set before the first `resume()` when the API exists (Safari 17+), so the iOS silent switch does not mute the preview.
+  - *Alternative: master gain → `MediaStreamAudioDestinationNode` → one hidden `<audio>` element, with Media Session metadata and handlers.* Needed for playback with the screen locked and for lock-screen controls on iOS, and it would also cover the silent switch on iOS versions without `audioSession`, but it behaves differently across iOS versions and needs a real-device spike first. Deferred with that spike and the real-device silent-switch check (tasks, Follow-ups); the engine keeps the master gain as the single output node so the sink can be added later without changing the graph.
+- **Not handled:** phone calls and other interruptions (out of scope). If the operating system suspends the context, the transport does not try to recover beyond what the next play does.
 
 ### 5. Transport bar replaces `MediaControls`; per-part players go away
 
@@ -71,10 +72,11 @@ The Playwright suite, fake synthesis mode, output probe and page object come fro
 
 ## Risks / Trade-offs
 
-- [`MediaStreamAudioDestinationNode` → `<audio>` behaves differently across iOS versions] → real-device spike before building on it (task 1.1), with a defined fallback.
-- [Chunk scheduling starves if a hidden page's timers stop entirely] → 40 s lookahead; Playwright scenario throttles timers; manual lock-screen check over 2 minutes.
+- [Chunk scheduling starves if a hidden page's timers stop entirely] → 40 s lookahead; Playwright scenario throttles timers. Playback with the screen locked is deferred (tasks, Follow-ups).
 - [Context rejects the WAV sample rate] → full-buffer fallback path, covered by a unit test with a fake context that rejects the rate.
 - [Removing the per-part native players removes per-part independent listening] → solo covers that use; downloads remain for offline listening.
+
+- [Without `navigator.audioSession` (iOS before 17) the silent switch mutes the preview] → accepted for now; the deferred media-stream sink would cover it.
 
 ## Migration Plan
 

@@ -1,6 +1,6 @@
 ## Purpose
 
-Play every synthesized part of an uploaded score together, in sync, on phones and desktops, with a per-part mix, so a singer can rehearse with the whole choir or with their own part emphasized.
+Play every synthesized part of an uploaded score together, in sync, on phones and desktops, with a per-part mix, so the user can preview the generated vocals as a whole or with one part emphasized.
 
 ## ADDED Requirements
 
@@ -91,7 +91,7 @@ The system SHALL start audio output from inside the user's tap or key press on p
 - **THEN** the transport shows paused with the message "Tap play to start audio"
 - **AND** no unhandled error is raised
 
-### Requirement: Rehearsal audio is not silenced by the ring switch
+### Requirement: Playback is not silenced by the ring switch
 
 The system SHALL request media playback audio behavior where the browser supports it, so that on iPhone the ring/silent switch does not mute playback started by the user.
 
@@ -100,32 +100,6 @@ The system SHALL request media playback audio behavior where the browser support
 - **GIVEN** an iPhone with the ring/silent switch set to silent
 - **WHEN** the user taps play
 - **THEN** the parts are audible through the speaker
-
-### Requirement: Interruptions leave a consistent paused state
-
-The system SHALL, when the operating system interrupts or suspends audio (a call, Siri, another app's audio), show the transport paused at the position reached, and SHALL resume all parts together on the next play.
-
-#### Scenario: Phone call
-
-- **GIVEN** playback is running at 1:10
-- **WHEN** a call interrupts the audio and later ends
-- **THEN** the transport shows paused near 1:10
-- **AND** pressing play resumes all parts together from there
-
-### Requirement: Background and lock-screen control
-
-The system SHALL publish the score title, duration and position to the operating system's media controls and SHALL respond to their play, pause, seek and stop commands; playback started by the user SHALL continue when the screen locks or the tab is hidden where the browser allows media to play in the background.
-
-#### Scenario: Lock screen
-
-- **GIVEN** playback is running on a phone
-- **WHEN** the user locks the screen
-- **THEN** audio continues and the lock screen shows the score title with play/pause
-
-#### Scenario: Headset button
-
-- **WHEN** the user presses the headset play/pause button
-- **THEN** playback toggles as if the transport's play/pause were pressed
 
 ### Requirement: Memory stays within phone limits
 
