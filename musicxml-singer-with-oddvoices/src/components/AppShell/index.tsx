@@ -43,8 +43,8 @@ export const AppShell: React.FC<AppShellProps> = ({ layout, top, children, trans
                 paddingRight: inset("right"),
                 paddingLeft: inset("left"),
                 backgroundColor: "background.paper",
-                borderBottom: 1,
-                borderColor: "divider",
+                // Dividers drawn inside the bars, so they add no height (phone landscape needs every pixel).
+                boxShadow: (theme) => `inset 0 -1px 0 ${theme.palette.divider}`,
             }}
         >
             {top}
@@ -73,8 +73,7 @@ export const AppShell: React.FC<AppShellProps> = ({ layout, top, children, trans
                     paddingBottom: inset("bottom"),
                     paddingLeft: inset("left"),
                     backgroundColor: "background.paper",
-                    borderTop: 1,
-                    borderColor: "divider",
+                    boxShadow: (theme) => `inset 0 1px 0 ${theme.palette.divider}`,
                 }}
             >
                 <Box sx={{ maxWidth: 960, marginInline: "auto" }}>{transport}</Box>
