@@ -101,7 +101,8 @@ export const colors: Record<ColorScheme, ColorRoles> = {
 
 /** The score's page and ink per score appearance (light page or dark page), independent of the app scheme. */
 export const scoreColors: Record<ColorScheme, { scorePage: string; scoreInk: string }> = {
-    light: { scorePage: "#ffffff", scoreInk: neutralRamp[900] },
+    // Printed-score look: black notation on white.
+    light: { scorePage: "#ffffff", scoreInk: "#000000" },
     dark: { scorePage: neutralRamp[900], scoreInk: neutralRamp[100] },
 };
 

@@ -1,64 +1,108 @@
-import React, { Component } from "react";
+import React from "react";
+import { Box, Typography } from "@mui/material";
 import { OpenSheetMusicDisplay as OSMD } from "opensheetmusicdisplay";
 
+import type { ColorScheme } from "../../theme/tokens";
+import { scoreSurfaceSx } from "../../theme/scoreSurface";
+
 export interface OpenSheetMusicDisplayProps {
+    /** The MusicXML document (text) to show. */
     file: string;
-    autoResize?: boolean;
     drawTitle?: boolean;
+    /** The page colours: a light or a dark page (already resolved from the user's "Score appearance"). */
+    appearance?: ColorScheme;
 }
 
-export class OpenSheetMusicDisplay extends Component<OpenSheetMusicDisplayProps> {
-    osmd: OSMD | undefined;
-    divRef: React.RefObject<HTMLDivElement>;
+/** How long the container's width must stay still before the score is laid out again. */
+export const RESIZE_DEBOUNCE_MS = 150;
 
-    constructor(props: OpenSheetMusicDisplayProps) {
-        super(props);
-        this.state = { dataReady: false };
-        this.osmd = undefined;
-        this.divRef = React.createRef();
-    }
+/**
+ * The score, drawn by OpenSheetMusicDisplay. OSMD is created once per container and loads only when `file`
+ * changes. It lays the score out again only when the container's width changes (debounced; height changes never
+ * do), instead of OSMD's own window-resize handling. Memoized, so playback updates elsewhere never reach it.
+ * Changing `appearance` only restyles the drawn score (see `scoreSurfaceSx`).
+ */
+const ScoreView: React.FC<OpenSheetMusicDisplayProps> = ({ file, drawTitle = true, appearance = "light" }) => {
+    const containerRef = React.useRef<HTMLDivElement>(null);
+    const osmdRef = React.useRef<OSMD>();
+    /** The container width the score was last laid out for, or undefined while nothing is drawn. */
+    const renderedWidth = React.useRef<number>();
+    const [error, setError] = React.useState<string>();
 
-    async setupOsmd() {
-        await this.osmd?.load(this.props.file);
-        if (this.osmd?.IsReadyToRender()) {
-            this.osmd?.render();
-        } else {
-            console.error("OSMD not ready to render");
-        }
-    }
-
-    componentDidUpdate(prevProps: OpenSheetMusicDisplayProps) {
-        if (this.props.drawTitle !== prevProps.drawTitle) {
-            this.initOsmd();
-        }
-        if (this.props.file) {
-            this.osmd?.load(this.props.file).then(() => this.osmd?.render());
-        }
-    }
-
-    initOsmd() {
-        if (!this.divRef.current) {
-            return;
-        }
-        this.osmd = new OSMD(this.divRef.current, {
+    React.useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return;
+        const osmd = new OSMD(container, {
+            autoResize: false,
+            backend: "svg",
+            drawTitle,
             drawFromMeasureNumber: 0,
-            autoResize: this.props.autoResize !== undefined ? this.props.autoResize : true,
-            drawTitle: this.props.drawTitle !== undefined ? this.props.drawTitle : true,
             drawingParameters: "compacttight",
         });
-    }
+        osmdRef.current = osmd;
+        return () => {
+            osmd.clear();
+            osmdRef.current = undefined;
+            renderedWidth.current = undefined;
+        };
+    }, [drawTitle]);
 
-    // Called after render
-    componentDidMount() {
-        this.initOsmd();
-        if (this.props.file) {
-            this.osmd?.load(this.props.file).then(() => this.osmd?.render());
-        }
-    }
+    React.useEffect(() => {
+        const osmd = osmdRef.current;
+        const container = containerRef.current;
+        if (!osmd || !container || !file) return;
+        let current = true;
+        renderedWidth.current = undefined;
+        setError(undefined);
+        osmd.load(file).then(
+            () => {
+                if (!current) return;
+                osmd.render();
+                renderedWidth.current = container.clientWidth;
+            },
+            (reason: unknown) => {
+                if (!current) return;
+                console.error("OSMD could not load the score", reason);
+                setError("This score can't be displayed.");
+            }
+        );
+        return () => {
+            current = false;
+        };
+    }, [file, drawTitle]);
 
-    render() {
-        return <div ref={this.divRef} />;
-    }
-}
+    React.useEffect(() => {
+        const container = containerRef.current;
+        if (!container) return;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const observer = new ResizeObserver(() => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                const width = container.clientWidth;
+                if (renderedWidth.current === undefined || width === renderedWidth.current) return;
+                osmdRef.current?.render();
+                renderedWidth.current = width;
+            }, RESIZE_DEBOUNCE_MS);
+        });
+        observer.observe(container);
+        return () => {
+            clearTimeout(timer);
+            observer.disconnect();
+        };
+    }, []);
+
+    return (
+        <Box data-score-appearance={appearance} sx={scoreSurfaceSx(appearance)}>
+            {error && (
+                <Typography role="alert" color="error">
+                    {error}
+                </Typography>
+            )}
+            <div ref={containerRef} />
+        </Box>
+    );
+};
+
+export const OpenSheetMusicDisplay = React.memo(ScoreView);
 
 export default OpenSheetMusicDisplay;

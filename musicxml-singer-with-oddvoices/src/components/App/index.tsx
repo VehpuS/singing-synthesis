@@ -23,12 +23,15 @@ import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { useGenerateAudio } from "./useGenerateAudio";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
+import { useScoreAppearance } from "../../theme/useScoreAppearance";
 
 // The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
 const OpenSheetMusicDisplay = React.lazy(() => import("../OpenSheetMusicDisplay"));
 
 function App() {
     const [rawFile, setRawFile] = React.useState<string>("");
+    // The "Score appearance" control comes with the score pane (task 4.4); until then the score matches the theme.
+    const { resolved: scoreAppearance } = useScoreAppearance();
     const [oddVoiceOutputs, setOddVoiceOutputs] = React.useState<
         ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>
     >([]);
@@ -122,7 +125,7 @@ function App() {
                     <AccordionDetails sx={{ overflow: "auto", height: 300 }}>
                         {rawFile && (
                             <React.Suspense fallback={<CircularProgress size={16} />}>
-                                <OpenSheetMusicDisplay autoResize file={rawFile} />
+                                <OpenSheetMusicDisplay file={rawFile} appearance={scoreAppearance} />
                             </React.Suspense>
                         )}
                     </AccordionDetails>
