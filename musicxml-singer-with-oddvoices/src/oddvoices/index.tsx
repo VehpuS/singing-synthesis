@@ -71,11 +71,32 @@ export const useOddVoicesApp = () => {
         [trackVoice]
     );
 
+    /**
+     * Forget the voices that failed to load, and load the default voice again if it was one of them. Other voices
+     * load again when a part asks for them (re-request those parts after calling this).
+     */
+    const retryFailedVoices = React.useCallback(() => {
+        const client = clientRef.current;
+        setVoiceStatus((prev) => {
+            const next = { ...prev };
+            for (const [voice, status] of Object.entries(prev)) {
+                if (status === "error") delete next[voice as Voice];
+            }
+            return next;
+        });
+        if (client && voiceStatus[DEFAULT_VOICE] === "error") {
+            trackVoice(DEFAULT_VOICE, client.loadVoice(DEFAULT_VOICE)).catch(() => undefined);
+        }
+    }, [trackVoice, voiceStatus]);
+
     const statuses = values(voiceStatus);
     return {
         isLoadingApp,
         isLoadingVoice: some(statuses, (status) => status === "loading"),
         voiceLoadingFailed: some(statuses, (status) => status === "error"),
+        /** Voices whose last load failed. */
+        failedVoices: (Object.keys(voiceStatus) as Voice[]).filter((voice) => voiceStatus[voice] === "error"),
+        retryFailedVoices,
         generateVoiceFromOddVoiceJson,
     };
 };

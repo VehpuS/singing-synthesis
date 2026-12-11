@@ -17,9 +17,9 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
     - Part cards: chips and the voice select wrap onto two rows at 390 px and the select (56 px) does not line up with the chips; three accordions per part (Lyrics, Events, Debug Info) make four parts about 1,400 px of scrolling (card anatomy is `accessible-part-mixer-controls`' scope).
     - Licence footer: 12 px text; links `#646cff` on white are 4.09:1 (below 4.5:1).
     - Desktop: the 800 px card leaves 320 px empty on each side at 1440 px.
-- [ ] 1.2 Build `mockups/layouts.html` (static, tokens inlined) for the three layouts in empty, generating, ready and playing states, light and dark; get the user's approval of the arrangement table in `design.md` Decision 2 and record changes there
+- [x] 1.2 Build `mockups/layouts.html` (static, tokens inlined) for the three layouts in empty, generating, ready and playing states, light and dark; get the user's approval of the arrangement table in `design.md` Decision 2 and record changes there
   - Built: `mockups/layouts.html` (also published as a private page for review). Switches for state, scheme, score page (Match theme, Light page, Dark page) and score open or closed on phones; the three frames follow `design.md` Decision 2.
-  - One proposed change to the table: in phone portrait the score dialog covers everything except the transport, so playback stays controllable while reading. Waiting for the user's approval; tasks 2.1–2.4 (tokens, theme, lint) do not depend on the arrangement and go ahead meanwhile.
+  - One proposed change to the table: in phone portrait the score dialog covers everything except the transport, so playback stays controllable while reading. Approved by the user as shown ("Build it as shown", 2026-12-11), this change included; recorded in `design.md` Decision 2.
 
 ## 2. Tokens and theme
 
@@ -44,7 +44,13 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 - [x] 3.1 `useLayout()` with the two media queries; unit test of the size → layout table including 820 × 1180 and 667 × 375
   - `src/layout/useLayout.ts`: `useLayout()` from `LANDSCAPE_QUERY` (checked first) and `DESKTOP_QUERY` with `noSsr`, and `layoutForSize()`, the same rules as a pure function. `useLayout.test.ts` checks a 12-row size table (phones both ways, iPhone SE landscape 667 × 375, iPad Air 820 × 1180 → portrait and 1180 × 820 → desktop, desktop and the edges of each query) for both, and that rotation switches the layout.
-- [ ] 3.2 `AppShell` with grid areas, `100dvh`, safe-area padding, and the transport bar docked at the bottom (from `multitrack-web-audio-playback`); `App/index.tsx` reduced to state + composition; scenario `layout-no-horizontal-scroll.spec.ts` at 320 px to 1440 px with a 6-part score
+- [x] 3.2 `AppShell` with grid areas, `100dvh`, safe-area padding, and the transport bar docked at the bottom (from `multitrack-web-audio-playback`); `App/index.tsx` reduced to state + composition; scenario `layout-no-horizontal-scroll.spec.ts` at 320 px to 1440 px with a 6-part score
+  - `AppShell` (`src/components/AppShell/`): a grid `100vh` / `100dvh` tall with `header` (top bar), `main` (scrolls on its own) and the docked transport, which is left out until a score is loaded. The bars pad themselves out of the top, bottom and side safe areas and `main` out of the side ones, replacing the body padding from 2.3; the page itself no longer scrolls. In phone portrait the part list scrolls in `main` rather than the page (Decision 3's fixed-height grid); the bars stay put the same way in every layout.
+  - `useSinger()` (`App/useSinger.ts`) holds the app's state, generation and status; `App/index.tsx` only arranges it. A first `TopBar` holds the title ("Singer" in phone portrait), the status area and Upload; 3.3 adds the Score toggle and the About move. The score accordion stays in the content until 4.2.
+  - `e2e/layout-no-horizontal-scroll.spec.ts`: with the new six-part fixture (`e2e/fixtures/six-parts.musicxml`) and About and the phoneme table open, sweeps 320–820 px (portrait), 568–932 px (landscape) and 900–1440 px (desktop); checks the page's and `main`'s scroll width and lists any element past the right edge. It failed at 320 px on the phoneme table (F.2), now sized from the type scale with tight cells; About is full width (was 80%).
+  - The transport's empty status line no longer leaves a blank row (visually hidden while empty, still a live region).
+  - Page object: `controlsInEdges({pinnedOnly})` counts controls outside every scrolling region as pinned; `scrollToEnd()` scrolls `main` too. `transport-keyboard.spec.ts` tabs up to 300 times: the transport now follows the part list in focus order, as on screen (F.4).
+  - `AppShell.test.tsx`: landmarks, focus order of the docked transport, no transport row without a score.
 - [ ] 3.3 `TopBar` per layout (title, Score toggle, Upload) and move About / license per Decision 2; component tests for each layout
 - [ ] 3.4 Rotation keeps state: scenario `layout-rotate-keeps-state.spec.ts` (playing + lyrics draft survive portrait ↔ landscape)
 - [ ] 3.5 Phone landscape: part list scroll region and the ≥ 270 px content height; scenario at 844 × 390 and 667 × 375
@@ -65,7 +71,11 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 5. Status and empty state
 
-- [ ] 5.1 `StatusArea` (`role="status"`, errors `role="alert"` with Retry for voice load); component tests for each message in the spec
+- [x] 5.1 `StatusArea` (`role="status"`, errors `role="alert"` with Retry for voice load); component tests for each message in the spec
+  - `src/components/StatusArea/` (`appStatus` derives the message; 14 component tests cover each spec message and the Retry action). It sits under the score toggle until task 3.2 moves it into the top bar; the score toggle now only reads "View MusicXML" / "Upload a MusicXML file to view it here.".
+  - Retry calls `retryFailedVoices()` (clears the failed voices' errors, reloads the default voice if it failed) and asks again for every part; parts whose input is unchanged are skipped, so only failed parts are re-requested.
+  - The full-lane scenario "a voice that fails to load is reported…" now also checks the status error and its Retry.
+  - The transport still says "Audio is being generated…": `multitrack-web-audio-playback`'s "Nothing ready yet" scenario requires it, so it stays (F.3).
 - [ ] 5.2 `EmptyState` with primary upload, explanation, "Try a sample" (sample copied to `public/samples/`), and desktop drag-and-drop; component test for drop handling and scenario `empty-state.spec.ts`
 
 ## 6. Integration checks
@@ -91,5 +101,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 ## Workflow follow-up
 
 - Archive with `openspec archive responsive-layout-and-design-tokens` after review.
-- [ ] F.2 At 390 px wide the page is wider than the screen, so text that should wrap is cut off at the right edge: the upload error alert (`App`, e2e-browser-tests F.9) and the part's "no lyrics" note (`Part`, F.5) both lose their ends, and the transport row's time field runs off-screen. Seen in e2e-browser-tests F.9 (screenshot of `invalid-upload` at `chromium-phone-portrait`). Check with a no-horizontal-overflow assertion at 390 × 844 once the layout is reworked.
+- [x] F.2 At 390 px wide the page is wider than the screen, so text that should wrap is cut off at the right edge: the upload error alert (`App`, e2e-browser-tests F.9) and the part's "no lyrics" note (`Part`, F.5) both lose their ends, and the transport row's time field runs off-screen. Seen in e2e-browser-tests F.9 (screenshot of `invalid-upload` at `chromium-phone-portrait`). Check with a no-horizontal-overflow assertion at 390 × 844 once the layout is reworked.
   - After task 2.2 the page is laid out 465 px wide at 390 px (was 559): the rest comes from the About section's phoneme table (`PhonemeGuide`), which has no horizontal scroll wrapper. Task 3.2's `layout-no-horizontal-scroll.spec.ts` covers it.
+  - Fixed in task 3.2: the phoneme table fits at 320 px and the scenario checks every width from 320 to 1440 px.
+- [ ] F.3 Generation progress is shown twice: the status area ("Generating audio · N of M parts ready") and the transport's "Audio is being generated…" (kept because `multitrack-web-audio-playback`'s spec "Nothing ready yet" requires it). Once that change is archived, consider a delta that lets the transport defer to the status area. Also: an app load failure (`useOddVoicesApp` init) only logs to the console, so the status stays "Loading the singer…" forever; it should become a status error.
+- [ ] F.4 Keyboard users reach the docked transport only after every part's controls (focus order follows the screen; with six parts that is over 60 Tabs). Space plays and pauses from anywhere, but consider a "Skip to playback" link at the start of the page, or a landmark (`region` "Playback") that screen readers can jump to. Seen in task 3.2 (`transport-keyboard.spec.ts`).

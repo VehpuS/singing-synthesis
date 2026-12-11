@@ -72,5 +72,11 @@ test("a voice that fails to load is reported, and the part keeps its voice and a
     await expect.poll(() => app.voice(PART)).toBe("air");
     await app.waitReady(PART);
     expect(await app.playedAudioSha256(PART), "the part keeps its audio").toBe(before);
+
+    // The status area reports the voice too, and Retry clears it (the voice is fetched again when next chosen).
+    const statusError = page.getByRole("alert").filter({ hasText: "Couldn't load the “cicada” voice." });
+    await expect(statusError).toBeVisible();
+    await statusError.getByRole("button", { name: "Retry" }).click();
+    await expect(statusError).toHaveCount(0);
     expect(errors).toEqual([]);
 });

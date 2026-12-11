@@ -267,7 +267,8 @@ export class AppPage {
     /**
      * Visible controls (buttons, links, sliders, inputs) that reach into the given page edges, e.g. the safe-area
      * insets of a notched phone, as "role name" strings. Only controls wholly inside the viewport count; with `pinnedOnly`,
-     * only controls in a sticky or fixed container (those stay put while the page scrolls under them).
+     * only pinned controls: in a sticky or fixed container, or outside every scrolling region of a page that does not
+     * scroll itself (the shell's top and transport bars), so they stay put while content scrolls under them.
      */
     async controlsInEdges(
         edges: { top: number; right: number; bottom: number; left: number },
@@ -275,11 +276,15 @@ export class AppPage {
     ): Promise<string[]> {
         return this.page.evaluate(
             ({ edges: { top, right, bottom, left }, pinnedOnly }) => {
+                const scrolls = (node: HTMLElement) =>
+                    /(auto|scroll)/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight;
+                const pageScrolls = document.documentElement.scrollHeight > innerHeight;
                 const isPinned = (element: HTMLElement) => {
                     for (let node: HTMLElement | null = element; node; node = node.parentElement) {
                         if (["sticky", "fixed"].includes(getComputedStyle(node).position)) return true;
+                        if (node !== document.documentElement && scrolls(node)) return false;
                     }
-                    return false;
+                    return !pageScrolls;
                 };
                 const width = innerWidth;
                 const height = innerHeight;
@@ -304,9 +309,12 @@ export class AppPage {
         );
     }
 
-    /** Scroll the page to its end (to bring sticky and docked parts of the layout into play). */
+    /** Scroll the page and its content region to their ends (to bring sticky and docked parts of the layout into play). */
     async scrollToEnd() {
-        await this.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await this.page.evaluate(() => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            for (const region of document.querySelectorAll<HTMLElement>("main")) region.scrollTop = region.scrollHeight;
+        });
     }
 
     // --- Score --------------------------------------------------------------------------------

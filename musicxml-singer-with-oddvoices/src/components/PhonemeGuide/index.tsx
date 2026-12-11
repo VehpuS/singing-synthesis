@@ -60,13 +60,16 @@ export const PhonemeGuide: React.FC = () => {
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                 <Typography variant="subtitle1">Phoneme Guide</Typography>
             </AccordionSummary>
-            <AccordionDetails>
+            <AccordionDetails sx={{ paddingInline: 0 }}>
+                {/* Sized from the type scale with tight cells, so the table fits a 320 px screen (the comma lists wrap). */}
                 <Table
                     id="phoneme-guide"
                     stickyHeader
+                    size="small"
                     sx={{
-                        "& td": { fontSize: 18 },
-                        "& th": { fontSize: 24 },
+                        "& td, & th": { paddingInline: 1 },
+                        "& td": { fontSize: "1.125rem" },
+                        "& th": { fontSize: "1rem", fontWeight: 600 },
                     }}
                 >
                     <TableHead>

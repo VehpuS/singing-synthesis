@@ -43,7 +43,9 @@ test("every transport control can be reached with Tab and has a name", async ({ 
 
     const reached = new Set<string>();
     const wanted = ["Back 5 seconds", "Play", "Forward 5 seconds", "Stop", "Position"];
-    for (let i = 0; i < 40 && reached.size < wanted.length; i++) {
+    // The transport is docked below the part list and comes after it in focus order, as it does on screen
+    // (responsive-layout-and-design-tokens 3.2), so Tab passes every part's controls first.
+    for (let i = 0; i < 300 && reached.size < wanted.length; i++) {
         await page.keyboard.press("Tab");
         const name = await page.evaluate(() => {
             const element = document.activeElement as HTMLElement | null;

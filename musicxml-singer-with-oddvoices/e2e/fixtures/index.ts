@@ -15,6 +15,8 @@ export const FIXTURES = {
      * Its conversion is pinned in `satb-short.oddvoices.json` (by `src/oddVoiceJSON/tests/satbShort.test.ts`).
      */
     satbShort: fromHere("satb-short.musicxml"),
+    /** satbShort plus copies of its Soprano and Bass ("Soprano 2", "Bass 2"): six parts, for layout checks. */
+    sixParts: fromHere("six-parts.musicxml"),
     /** One part, "Women", with two voices on one staff (4 s; voice 1 starts on C5, voice 2 on A4). */
     twoVoices: fromHere("two-voices.musicxml"),
     /** Well-formed XML that is not a MusicXML score. */

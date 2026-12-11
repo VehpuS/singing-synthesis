@@ -36,18 +36,6 @@ export const createAppTheme = (scheme: ColorScheme): Theme => {
         spacing: spacingUnit,
         shape: { borderRadius: radii.sm },
         components: {
-            MuiCssBaseline: {
-                styleOverrides: {
-                    // index.html sets viewport-fit=cover, so the page reaches under the notch and home indicator;
-                    // keep content out of those areas.
-                    body: {
-                        paddingTop: "env(safe-area-inset-top, 0px)",
-                        paddingRight: "env(safe-area-inset-right, 0px)",
-                        paddingBottom: "env(safe-area-inset-bottom, 0px)",
-                        paddingLeft: "env(safe-area-inset-left, 0px)",
-                    },
-                },
-            },
             MuiButtonBase: {
                 styleOverrides: { root: { "&.Mui-focusVisible": focusRing } },
             },
