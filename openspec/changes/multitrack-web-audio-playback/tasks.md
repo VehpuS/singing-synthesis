@@ -4,9 +4,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 1. Real-device spike
 
-The browser-test harness (fake synthesis, Playwright, output probe, page object, CI lanes) comes from `e2e-browser-tests`, which must be done first.
-
-- [ ] 1.1 Real-device spike (throwaway page under `e2e/spikes/`, not shipped): 4 tones via Web Audio, routed (a) to `destination` with `navigator.audioSession.type = "playback"`, (b) through `MediaStreamAudioDestinationNode` → `<audio>` with Media Session. On an iPhone (silent switch on, screen lock for 2 min, a call) and an Android phone, record sound/no sound, output route, latency and lock-screen controls in `design.md` Decision 4; confirm or switch to the fallback with the user
+Deferred: see Follow-ups (D.1). The engine plays directly to `context.destination` with `audioSession.type = "playback"` (design Decision 4), which needs no spike.
 
 ## 2. Engine core
 
@@ -18,10 +16,9 @@ The browser-test harness (fake synthesis, Playwright, output probe, page object,
 
 ## 3. Mobile audio behavior
 
-- [ ] 3.1 Lazy context creation and synchronous `resume()` in the play handler; `blocked` state with "Tap play to start audio"; unit test with a fake context whose `resume()` rejects (no unhandled rejection)
-- [ ] 3.2 Audio session and output route per the outcome of 1.1 (`audioSession.type`, media-stream `<audio>` sink); unit test that the sink is set up once and torn down on unload
-- [ ] 3.3 Interruption handling via `statechange` (`interrupted`/`suspended` → paused at position); unit test with a fake context that changes state mid-play
-- [ ] 3.4 Media Session metadata (score title from the MusicXML work title, else file name), `setPositionState`, and action handlers; unit test with a stubbed `navigator.mediaSession`
+3.2 (media-stream sink) and 3.4 (Media Session) are deferred to D.1; 3.3 (interruptions) is out of scope.
+
+- [ ] 3.1 Lazy context creation and synchronous `resume()` in the play handler, with `navigator.audioSession.type = "playback"` set first where the API exists; `blocked` state with "Tap play to start audio"; unit tests with a fake context whose `resume()` rejects (no unhandled rejection) and with a stubbed `navigator.audioSession`
 
 ## 4. React integration and transport bar
 
@@ -38,12 +35,20 @@ The browser-test harness (fake synthesis, Playwright, output probe, page object,
 
 ## 6. Manual device checks
 
-- [ ] 6.1 iPhone (Safari, and added to the Home Screen) and Android (Chrome), real synthesis, a 4-part score: first tap plays; silent switch on; solo/mute/volume; seek while playing; lock screen 2 minutes then lock-screen pause/play; headset button; a call mid-play; rotate during playback
+- [ ] 6.1 iPhone (Safari, and added to the Home Screen) and Android (Chrome), real synthesis, a 4-part score: first tap plays; solo/mute/volume; seek while playing; rotate during playback (silent switch, lock screen and headset button are in D.1; calls are out of scope)
 - [ ] 6.2 Memory: an 8-part, ~5-minute score on the oldest available iPhone, played to the end without a reload; record the measured memory in `design.md` and tune chunk sizes if needed
 
 ## Follow-ups
 
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
+
+- [ ] D.1 Deferred to a later stage (user, 2026-12-11): real-device checks and background playback.
+  - Former 1.1: the real-device spike comparing direct output with `audioSession.type = "playback"` against `MediaStreamAudioDestinationNode` → `<audio>` with Media Session, on an iPhone (silent switch on, screen lock for 2 min) and an Android phone, recording sound, output route, latency and lock-screen controls. A spike page was built in PR 14 (closed unmerged): `public/spikes/audio-route.html` on branch `claude/multitrack-spike-1797003963`.
+  - The real-device silent-switch check (the "Silent mode on" scenario) from 6.1.
+  - Former 3.2: the media-stream `<audio>` sink, set up once and torn down on unload.
+  - Former 3.4: Media Session metadata (score title from the MusicXML work title, else file name), `setPositionState` and action handlers.
+  - From 6.1: lock screen 2 minutes then lock-screen pause/play; headset button.
+  - When picked up, add the background and lock-screen requirement back to the `multitrack-playback` spec.
 
 ## Workflow follow-up
 
