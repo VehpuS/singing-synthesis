@@ -75,3 +75,5 @@ jobs:
                   # cmudict must be the real dictionary (~3.7 MB), not a Git LFS pointer.
                   test "$(stat -c %s src/oddvoices/js/oddvoices_wasm.data)" -gt 1000000
                   ls dist/assets/*.wasm dist/assets/*.data dist/assets/oddvoices.worker-*.js
+            - name: Verify the browser tests' fake synthesizer is not in the production build
+              run: npm run check:no-fake-client

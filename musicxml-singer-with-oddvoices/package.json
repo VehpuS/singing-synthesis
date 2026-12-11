@@ -10,6 +10,7 @@
     "test": "vitest",
     "build": "tsc && npm run build-oddvoices && vite build",
     "build-github-pages": "tsc && npm run build-oddvoices && vite build --base /singing-synthesis/",
+    "check:no-fake-client": "node scripts/check-no-fake-client.mjs dist",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
   },
