@@ -187,32 +187,8 @@ jobs:
               with:
                   name: oddvoices-wasm
                   path: musicxml-singer-with-oddvoices/src/oddvoices/js
-            - name: Find the voices and their Git LFS object ids
-              id: voices
-              # air always; cicada too at night. -I matches from the repository root. Fail rather than cache under an
-              # empty key.
-              run: |
-                  voices="air${E2E_NIGHTLY:+ cicada}"
-                  paths="" ; oids=""
-                  for voice in $voices; do
-                    path="musicxml-singer-with-oddvoices/public/voices/$voice.voice"
-                    oid=$(git lfs ls-files -l -I "$path" | cut -d' ' -f1)
-                    test -n "$oid"
-                    paths="$paths${paths:+,}$path" ; oids="$oids-$voice-${oid:0:16}"
-                  done
-                  echo "paths=$paths" >> "$GITHUB_OUTPUT"
-                  echo "key=voices$oids" >> "$GITHUB_OUTPUT"
-                  { echo "files<<EOF"; tr ',' '\n' <<< "$paths"; echo "EOF"; } >> "$GITHUB_OUTPUT"
-            - name: Restore the voices from the cache
-              id: voice-cache
-              uses: actions/cache@v4
-              with:
-                  # The cache action resolves paths from the workspace root.
-                  path: ${{ steps.voices.outputs.files }}
-                  key: ${{ steps.voices.outputs.key }}
-            - name: Fetch the voices from Git LFS (cache miss only)
-              if: steps.voice-cache.outputs.cache-hit != 'true'
-              run: git lfs pull --include "${{ steps.voices.outputs.paths }}"
+            # The voices are plain files in the repository (public/voices, not Git LFS), so the checkout has them;
+            # npm run e2e:full checks them first (scripts/check-full-lane.mjs).
             - name: Cache Playwright browsers
               id: playwright-cache
               uses: actions/cache@v4

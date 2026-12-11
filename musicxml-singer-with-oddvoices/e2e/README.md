@@ -48,7 +48,7 @@ The cloud development environment has Chromium only; the WebKit projects run in 
 | Job | Runs | When |
 | --- | ---- | ---- |
 | `e2e-fast` | `npm run e2e` (Chromium and WebKit) | every pull request touching the app, pushes to `main` |
-| `e2e-full` | `npm run e2e:full` with the module from `build-wasm` and `air.voice` from a cache keyed by its Git LFS id | pull requests touching synthesis, conversion, playback, `e2e/`, the build or the workflow; pushes to `main`; manual runs |
+| `e2e-full` | `npm run e2e:full` with the module from `build-wasm` (the voices come with the checkout) | pull requests touching synthesis, conversion, playback, `e2e/`, the build or the workflow; pushes to `main`; manual runs |
 | `e2e-full` nightly | the same with `E2E_NIGHTLY=1` (`air` and `cicada`) | daily at 02:17 UTC, or a manual run with `nightly` checked |
 | deploy gate | `npm run e2e:deploy` on `dist_no_links/` | in the deploy workflow, before the Pages upload |
 
@@ -62,11 +62,10 @@ Reports and traces are uploaded as artifacts when a job fails.
 2. The oddvoices submodule and its dictionary: `git submodule update --init --recursive`, then
    `git -C src/oddvoices/cpp/oddvoices lfs pull --include cmudict-0.7b`.
 3. The module: `npm run build-oddvoices` (writes `src/oddvoices/js/`).
-4. The voice (Git LFS), from the repository root:
-   `git lfs pull --include "musicxml-singer-with-oddvoices/public/voices/air.voice"` (and `cicada.voice` for
-   `E2E_NIGHTLY=1`).
+4. The voices, `public/voices/air.voice` (and `cicada.voice` for `E2E_NIGHTLY=1`): plain files in git, so any
+   checkout has them.
 
-Builds go to `dist-e2e/` and `dist-e2e-base/` (git-ignored); the tracked `dist/` is left alone.
+Builds go to `dist-e2e/` and `dist-e2e-base/` (git-ignored), so they never overwrite `dist/`.
 
 ## Adding a scenario
 

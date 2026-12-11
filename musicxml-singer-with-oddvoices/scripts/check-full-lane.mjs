@@ -38,15 +38,16 @@ if (missingModule.length) {
     );
 }
 
-// Voice files, served from public/voices (Git LFS).
+// Voice files, served from public/voices. They are plain files in git now; a pointer means a checkout from before
+// they left Git LFS.
 for (const voice of voices) {
     const path = `public/voices/${voice}.voice`;
     if (!existsSync(path)) {
         problems.push(`Voice file ${path} is missing.`);
     } else if (isLfsPointer(path)) {
         problems.push(
-            `Voice file ${path} is a Git LFS pointer, not the voice. Fetch it (from the repository root):\n` +
-                `    git lfs pull --include "musicxml-singer-with-oddvoices/${path}"`
+            `Voice file ${path} is a Git LFS pointer, not the voice (a checkout from before the voices left Git LFS). ` +
+                `Update the checkout from main: the voices are plain files in git.`
         );
     }
 }
