@@ -10,7 +10,6 @@ on:
             - "musicxml-singer-with-oddvoices/package.json"
             - "musicxml-singer-with-oddvoices/package-lock.json"
             - "musicxml-singer-with-oddvoices/public/**"
-            - "musicxml-singer-with-oddvoices/voices/**"
             - "musicxml-singer-with-oddvoices/.env.production"
             - "musicxml-singer-with-oddvoices/tsconfig.json"
             - "musicxml-singer-with-oddvoices/tsconfig.node.json"
@@ -40,9 +39,6 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v4
-              with:
-                  # The .voice files are stored in Git LFS.
-                  lfs: true
             - name: Set up Node
               uses: actions/setup-node@v3
               with:
@@ -60,10 +56,10 @@ jobs:
                   git lfs install
                   git submodule update --init --recursive
                   git -C src/oddvoices/cpp/oddvoices lfs pull --include cmudict-0.7b
-            - name: Verify Git LFS files are real files, not pointers
+            - name: Verify voice files and dictionary are real files, not Git LFS pointers
               working-directory: ./musicxml-singer-with-oddvoices
               run: |
-                  for f in voices/*.voice src/oddvoices/cpp/oddvoices/cmudict-0.7b; do
+                  for f in public/voices/*.voice src/oddvoices/cpp/oddvoices/cmudict-0.7b; do
                     size=$(stat -c %s "$f")
                     echo "$f: $size bytes"
                     if [ "$size" -lt 1000000 ]; then
