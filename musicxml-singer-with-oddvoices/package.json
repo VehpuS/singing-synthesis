@@ -15,6 +15,7 @@
     "preview": "vite preview",
     "e2e": "playwright test -c e2e/playwright.config.ts",
     "e2e:full": "node scripts/check-full-lane.mjs && vite build --outDir dist-e2e --emptyOutDir && vite build --base /singing-synthesis/ --outDir dist-e2e-base --emptyOutDir && playwright test -c e2e/playwright.full.config.ts",
+    "e2e:deploy": "node scripts/check-full-lane.mjs && E2E_DEPLOY_DIR=${E2E_DEPLOY_DIR:-dist} playwright test -c e2e/playwright.full.config.ts --grep @deploy",
     "typecheck:e2e": "tsc -p e2e/tsconfig.json",
     "check:full-lane": "node scripts/check-full-lane.mjs"
   },

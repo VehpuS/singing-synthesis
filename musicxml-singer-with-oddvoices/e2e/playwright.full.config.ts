@@ -13,7 +13,13 @@ const BASE_PATH_PORT = 4175;
 const BASE_PATH = "/singing-synthesis/";
 const VIEWPORT_NAMES = ["desktop", "phone-portrait"] as const;
 
-const projects: Project[] = [
+/**
+ * Deploy mode (`npm run e2e:deploy`): test an existing GitHub Pages build in this folder, served under the base
+ * path as Pages does, with only the base-path project and no build of our own.
+ */
+const DEPLOY_DIR = process.env.E2E_DEPLOY_DIR;
+
+const allProjects: Project[] = [
     ...VIEWPORT_NAMES.map((viewport): Project => {
         const { width, height, isMobile, hasTouch } = VIEWPORTS[viewport];
         return {
@@ -60,22 +66,17 @@ export default defineConfig({
         // generation pass their own timeouts.
         actionTimeout: 15_000,
     },
-    projects,
+    projects: DEPLOY_DIR ? allProjects.filter((project) => project.name === "full-chromium-base-path") : allProjects,
     // Playwright runs these from the config's folder; Vite must run from the app root.
     webServer: [
-        {
-            command: `npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
-            url: `http://localhost:${PORT}`,
-            cwd: "..",
-            reuseExistingServer: !process.env.CI,
-            timeout: 120_000,
-        },
-        {
-            command: `npx vite preview --outDir dist-e2e-base --base ${BASE_PATH} --port ${BASE_PATH_PORT} --strictPort`,
-            url: `http://localhost:${BASE_PATH_PORT}${BASE_PATH}`,
-            cwd: "..",
-            reuseExistingServer: !process.env.CI,
-            timeout: 120_000,
-        },
-    ],
+        ...(DEPLOY_DIR ? [] : [{ dir: "dist-e2e", base: "/", port: PORT }]),
+        { dir: DEPLOY_DIR ?? "dist-e2e-base", base: BASE_PATH, port: BASE_PATH_PORT },
+    ].map(({ dir, base, port }) => ({
+        command: `npx vite preview --outDir ${dir} --base ${base} --port ${port} --strictPort`,
+        url: `http://localhost:${port}${base}`,
+        cwd: "..",
+        // A deploy check must test the folder it was given, never a server left running.
+        reuseExistingServer: !process.env.CI && !DEPLOY_DIR,
+        timeout: 120_000,
+    })),
 });

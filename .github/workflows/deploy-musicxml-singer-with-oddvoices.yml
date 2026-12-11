@@ -40,9 +40,10 @@ jobs:
             - name: Checkout
               uses: actions/checkout@v4
             - name: Set up Node
-              uses: actions/setup-node@v3
+              uses: actions/setup-node@v4
               with:
-                  node-version: 18
+                  # 20: the browser tests' deploy gate (Playwright) needs Node 20 or newer.
+                  node-version: 20
                   cache: "npm"
                   cache-dependency-path: "musicxml-singer-with-oddvoices/package-lock.json"
             - name: Setup Emscripten toolchain
@@ -120,6 +121,22 @@ jobs:
                     echo "Directory size is within limit."
                   fi
                   du -sh dist_no_links
+            - name: Install Chromium for the browser tests
+              working-directory: ./musicxml-singer-with-oddvoices
+              run: npx playwright install --with-deps chromium
+            - name: Browser-test the Pages build before uploading it (deploy gate)
+              working-directory: ./musicxml-singer-with-oddvoices
+              # Serves dist_no_links under /singing-synthesis/ as Pages does and runs the @deploy scenarios.
+              run: E2E_DEPLOY_DIR=dist_no_links npm run e2e:deploy
+            - name: Upload the browser-test report
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: e2e-deploy-report
+                  path: |
+                      musicxml-singer-with-oddvoices/playwright-report
+                      musicxml-singer-with-oddvoices/test-results
+                  retention-days: 14
             - name: Setup Pages
               uses: actions/configure-pages@v3
             - name: Upload dist_no_links as artifact
