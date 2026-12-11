@@ -32,3 +32,8 @@ Skills live in `.agents/skills/` with one symlink each in `.claude/skills/`. Bes
 ## UI rules
 
 Every UI change must work at phone portrait (390 × 844), phone landscape (844 × 390) and desktop (1440 × 900), and meet WCAG 2.2 AA (contrast, 44 × 44 px targets, keyboard operation, accessible names). Things emulation cannot show (iOS silent switch, lock screen, interruptions, memory limits) go in the change's manual device checks.
+
+- **Layout.** Pick the arrangement with `useLayout()` (`portrait | landscape | desktop`, by viewport size, never by device). The page never scrolls; the part list and the score scroll on their own, and the top bar and transport stay docked. Rotating must not remount parts, the score or the playback engine.
+- **Tokens.** Colours, type, spacing, radii and target sizes come from `src/theme/tokens.ts` through the MUI theme. Lint refuses colour literals outside `src/theme/`. A new colour pairing gets a contrast test.
+- **Motion and scheme.** Follow the system's colour scheme and reduced-motion setting. Use theme transitions (they turn off with reduced motion), not hand-written CSS animations.
+- **Checks.** Run `e2e/a11y-axe.spec.ts` (axe in every state, both schemes, three viewports) and the `layout-*` scenarios after layout changes. See "How the layout and theme work" in `musicxml-singer-with-oddvoices/README.md`.
