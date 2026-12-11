@@ -95,8 +95,7 @@ Fast-lane actions time out after 10 s and full-lane actions after 15 s, so a blo
 Install it before `open()` with `installOutputProbe(page, { frequencies })`, then `readProbe`, `firstSound`, `hasTone`.
 In the fast lane each part is one tone (`fakeToneForPart`), so a scenario tells parts apart by their tones. Today's
 players are `<audio>` elements, heard through `captureStream()`, which WebKit lacks: playback scenarios skip WebKit
-until `multitrack-web-audio-playback` moves playback to Web Audio, which the probe hears in every browser. On the
-media-element path the probe also hears muted players (follow-up F.6).
+until `multitrack-web-audio-playback` moves playback to Web Audio, which the probe hears in every browser.
 
 ### Audio checks (full lane)
 

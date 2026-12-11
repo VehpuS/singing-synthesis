@@ -6,8 +6,8 @@ import type { Page } from "@playwright/test";
 // 50 ms, the RMS and the level at each target frequency (Goertzel, Hann window), stamped with the page's
 // `performance.now()`:
 // - media elements: `HTMLMediaElement.prototype.play` is wrapped so each playing element's `captureStream()` feeds
-//   one probe AudioContext (Chromium and Firefox; WebKit has no `captureStream` on media elements). The capture is
-//   taken before the element's `muted` and `volume` apply, so this path hears a muted player (follow-up F.6);
+//   one probe AudioContext (Chromium and Firefox; WebKit has no `captureStream` on media elements), through a gain
+//   node that follows the element's `muted` and `volume` (the capture is taken before they apply);
 // - Web Audio: `AudioNode.prototype.connect` is wrapped so a connection to an `AudioDestinationNode` is also made to
 //   that context's bus, and disconnecting it from the destination also disconnects it from the bus.
 // Playback itself is unchanged: the probe only listens.
@@ -176,7 +176,7 @@ function probeScript({ frequencies, frameMs }: ProbeOptions & { frameMs: number 
 
     // Media element path.
     let mediaContext: AudioContext | undefined;
-    const tapped = new WeakMap<HTMLMediaElement, { trackId: string; source: AudioNode }>();
+    const tapped = new WeakMap<HTMLMediaElement, { trackId: string; source: AudioNode; follow: () => void }>();
     const tap = (element: HTMLMediaElement) => {
         const capture = (element as HTMLMediaElement & { captureStream?: () => MediaStream }).captureStream;
         if (!capture || !mediaContext) return;
@@ -185,8 +185,14 @@ function probeScript({ frequencies, frameMs }: ProbeOptions & { frameMs: number 
         if (!track || tapped.get(element)?.trackId === track.id) return;
         tapped.get(element)?.source.disconnect();
         const source = mediaContext.createMediaStreamSource(new MediaStream([track]));
-        originalConnect.call(source, busFor(mediaContext, "media"));
-        tapped.set(element, { trackId: track.id, source });
+        // The capture is taken before the element's muted and volume apply, so a gain node applies them.
+        const level = mediaContext.createGain();
+        const follow = () => (level.gain.value = element.muted ? 0 : element.volume);
+        follow();
+        if (!tapped.has(element)) element.addEventListener("volumechange", () => tapped.get(element)?.follow());
+        originalConnect.call(source, level);
+        originalConnect.call(level, busFor(mediaContext, "media"));
+        tapped.set(element, { trackId: track.id, source, follow });
     };
     const originalPlay = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {

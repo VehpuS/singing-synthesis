@@ -78,11 +78,14 @@ for (const path of ["media", "webaudio"] as const) {
         expect(firstSound(frames)!.time - clickedAt, "ms from click to sound").toBeLessThan(300);
         // Level: amplitude 0.3, as the median (frames where the sound starts or stops are partly filled).
         const levels = sounding.map((f) => f.tones[played]).sort((a, b) => a - b);
-        expect(levels[Math.floor(levels.length / 2)]).toBeCloseTo(20 * Math.log10(0.3 / Math.SQRT2), 0);
-        // Absence, as scenarios judge it (hasTone, −40 dBFS). Steady frames read the other tone near −68 dBFS; the
-        // first and last frames' abrupt edges and the media path's occasional capture glitches spread energy up to
-        // about −48 dBFS, so the first and last frames are skipped and the check is hasTone's, not a ratio.
-        for (const frame of sounding.slice(1, -1)) {
+        const median = levels[Math.floor(levels.length / 2)];
+        expect(median).toBeCloseTo(20 * Math.log10(0.3 / Math.SQRT2), 0);
+        // Absence, as scenarios judge it (hasTone, −40 dBFS), in steady frames. Steady frames read the other tone near
+        // −68 dBFS. Edge frames (the first and last, and the media path's ramp-in over one or two frames, more than
+        // 3 dB from the median level) and occasional media-capture glitches spread energy up to about −37 dBFS.
+        const steady = sounding.slice(1, -1).filter((f) => Math.abs(f.tones[played] - median) < 3);
+        expect(steady.length).toBeGreaterThan(sounding.length / 2);
+        for (const frame of steady) {
             expect(
                 hasTone(frame, other),
                 `${other} Hz must be absent; ${describe(sounding, clickedAt, played, other)}`
@@ -100,3 +103,37 @@ for (const path of ["media", "webaudio"] as const) {
         ).toBeLessThan(-60);
     });
 }
+
+test("does not hear a media player while it is muted or at volume 0", async ({ page, browserName }) => {
+    test.skip(browserName === "webkit", "WebKit has no captureStream() on media elements");
+    const audio = page.locator("#audio");
+    const clickedAt = await pageNow(page);
+    await page.getByRole("button", { name: "Play media" }).click();
+    await expect
+        .poll(async () => (await readProbe(page, clickedAt)).filter((f) => hasTone(f, MEDIA_TONE)).length)
+        .toBeGreaterThan(3);
+
+    for (const silence of ["muted", "volume"] as const) {
+        await audio.evaluate((element: HTMLAudioElement, how) => {
+            if (how === "muted") element.muted = true;
+            else element.volume = 0;
+        }, silence);
+        const silencedAt = await pageNow(page);
+        await page.waitForTimeout(500);
+        const frames = await readProbe(page, silencedAt + 150);
+        expect(frames.length, `frames while ${silence}`).toBeGreaterThan(3);
+        expect(
+            frames.filter((f) => hasTone(f, MEDIA_TONE)),
+            `heard while ${silence}`
+        ).toEqual([]);
+
+        await audio.evaluate((element: HTMLAudioElement) => {
+            element.muted = false;
+            element.volume = 1;
+        });
+        const restoredAt = await pageNow(page);
+        await expect
+            .poll(async () => (await readProbe(page, restoredAt)).filter((f) => hasTone(f, MEDIA_TONE)).length)
+            .toBeGreaterThan(3);
+    }
+});
