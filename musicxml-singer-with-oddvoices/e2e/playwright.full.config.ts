@@ -8,15 +8,37 @@ import { VIEWPORTS } from "./viewports";
 // slow on CI runners, so tests get a generous timeout.
 
 const PORT = 4174;
+/** Second build, with the GitHub Pages base path, for base-path.spec.ts (tagged @deploy). */
+const BASE_PATH_PORT = 4175;
+const BASE_PATH = "/singing-synthesis/";
 const VIEWPORT_NAMES = ["desktop", "phone-portrait"] as const;
 
-const projects: Project[] = VIEWPORT_NAMES.map((viewport) => {
-    const { width, height, isMobile, hasTouch } = VIEWPORTS[viewport];
-    return {
-        name: `full-chromium-${viewport}`,
-        use: { ...devices["Desktop Chrome"], viewport: { width, height }, isMobile, hasTouch, deviceScaleFactor: 1 },
-    };
-});
+const projects: Project[] = [
+    ...VIEWPORT_NAMES.map((viewport): Project => {
+        const { width, height, isMobile, hasTouch } = VIEWPORTS[viewport];
+        return {
+            name: `full-chromium-${viewport}`,
+            testIgnore: "base-path.spec.ts",
+            use: {
+                ...devices["Desktop Chrome"],
+                viewport: { width, height },
+                isMobile,
+                hasTouch,
+                deviceScaleFactor: 1,
+            },
+        };
+    }),
+    {
+        name: "full-chromium-base-path",
+        testMatch: "base-path.spec.ts",
+        use: {
+            ...devices["Desktop Chrome"],
+            viewport: VIEWPORTS.desktop,
+            deviceScaleFactor: 1,
+            baseURL: `http://localhost:${BASE_PATH_PORT}${BASE_PATH}`,
+        },
+    },
+];
 
 export default defineConfig({
     testDir: ".",
@@ -39,12 +61,21 @@ export default defineConfig({
         actionTimeout: 15_000,
     },
     projects,
-    webServer: {
-        command: `npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
-        url: `http://localhost:${PORT}`,
-        // Playwright runs this from the config's folder; Vite must run from the app root.
-        cwd: "..",
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-    },
+    // Playwright runs these from the config's folder; Vite must run from the app root.
+    webServer: [
+        {
+            command: `npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
+            url: `http://localhost:${PORT}`,
+            cwd: "..",
+            reuseExistingServer: !process.env.CI,
+            timeout: 120_000,
+        },
+        {
+            command: `npx vite preview --outDir dist-e2e-base --base ${BASE_PATH} --port ${BASE_PATH_PORT} --strictPort`,
+            url: `http://localhost:${BASE_PATH_PORT}${BASE_PATH}`,
+            cwd: "..",
+            reuseExistingServer: !process.env.CI,
+            timeout: 120_000,
+        },
+    ],
 });

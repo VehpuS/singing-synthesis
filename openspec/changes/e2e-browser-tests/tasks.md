@@ -63,7 +63,10 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - A part counts as regenerated when `playedAudioSha256` changes (polled), so a stale "ready" cannot pass. Lyrics: Soprano's first word changed → new audio, JSON `lyrics` equals the edit, 16 s and not silent. Voice (`@full @nightly`): Soprano → `cicada` → new audio, 16 s, not silent; marked `test.fail` on phone portrait (responsive F.1).
   - `@nightly` is skipped unless `E2E_NIGHTLY` is set; then `check-full-lane.mjs` also requires `public/voices/cicada.voice`. Full config gained `actionTimeout: 15_000` (as the fast lane) so the known-blocked click fails as an error.
   - Passes on both full-lane projects with `E2E_NIGHTLY=1 npm run e2e:full` (cicada fetched here with Git LFS). A stale `dist-e2e/` served cicada's LFS pointer and the voice test failed as it should: nothing regenerated (F.8).
-- [ ] 3.6 `base-path.spec.ts` `@full @deploy`: build with `--base /singing-synthesis`, serve under that path, generate `satb-short`; verify voice and wasm requests resolve under the base path
+- [x] 3.6 `base-path.spec.ts` `@full @deploy`: build with `--base /singing-synthesis`, serve under that path, generate `satb-short`; verify voice and wasm requests resolve under the base path
+  - `npm run e2e:full` also builds `dist-e2e-base/` with `--base /singing-synthesis/` (git-ignored); the full config serves it on port 4175 under that path, and a `full-chromium-base-path` project (desktop) runs only this file, which the other full-lane projects ignore. `AppPage.open()` now goes to `./` (relative to the project's base URL).
+  - Asserts all four parts generate, no same-origin request outside `/singing-synthesis/` (blob: audio excluded), `air.voice` and the module's `.wasm`/`.data` loaded under the base path, no page errors. A build without `--base` fails it (the app does not load).
+  - Whole full lane: 41 passed (both builds, 3 projects); fast lane on Chromium: 30 passed.
 - [ ] 3.7 `invalid-upload.spec.ts`: upload `not-musicxml.xml`; record today's behavior; if it crashes or hangs, record a follow-up with the observed behavior instead of fixing it here
 
 ## 4. CI

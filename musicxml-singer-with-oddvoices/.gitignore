@@ -32,5 +32,6 @@ src/oddvoices/js/
 
 # Playwright
 dist-e2e/
+dist-e2e-base/
 test-results/
 playwright-report/

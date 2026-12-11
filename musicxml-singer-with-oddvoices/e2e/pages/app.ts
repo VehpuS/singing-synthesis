@@ -12,7 +12,8 @@ export class AppPage {
     constructor(readonly page: Page) {}
 
     async open() {
-        await this.page.goto("/");
+        // Relative to the project's baseURL, which may include a base path (/singing-synthesis/ in base-path.spec.ts).
+        await this.page.goto("./");
         await expect(this.uploadInput).toBeAttached();
     }
 
