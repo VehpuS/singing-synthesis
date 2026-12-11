@@ -9,6 +9,6 @@ test("the app loads and offers to upload a score", async ({ page }) => {
     await page.goto("/");
 
     await expect(page).toHaveTitle("MusicXML Singer with Odd Voices (Browser tests)");
-    await expect(page.getByRole("button", { name: "Upload" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Upload MusicXML", exact: true })).toBeVisible();
     expect(errors).toEqual([]);
 });

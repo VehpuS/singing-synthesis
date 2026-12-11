@@ -71,7 +71,7 @@ The "Score appearance" control is a three-option toggle in the score pane's head
 
 ### 7. Status area and empty state
 
-`StatusArea` derives one message from `isLoadingApp`, voice status, parts ready / total, and errors, rendered in a `role="status"` region (errors in `role="alert"` with Retry). `EmptyState` holds the primary upload button, the explanation, and "Try a sample" (loads `test_music_sheets/chord-example.xml`, copied to `public/samples/` at build). Desktop drag-and-drop is a `dragover`/`drop` listener on the shell that reuses the upload's file handler.
+`StatusArea` derives one message from `isLoadingApp`, voice status, parts ready / total, and errors, rendered in a `role="status"` region (errors in `role="alert"` with Retry). `EmptyState` holds the primary upload button, the explanation, and "Try a sample" (loads `public/samples/satb-short.musicxml`, a copy of the e2e fixture; *changed in task 5.2* from `test_music_sheets/chord-example.xml`, a one-part piano exercise, because a four-part choir score shows what the app is for). Desktop drag-and-drop is a `dragover`/`drop` listener on the shell that reuses the upload's file handler.
 
 ### 8. Mockup first
 

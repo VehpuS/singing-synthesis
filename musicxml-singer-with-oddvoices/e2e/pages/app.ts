@@ -26,7 +26,7 @@ export class AppPage {
 
     /** The file input behind the "Upload" button (hidden, so set files directly). */
     private get uploadInput(): Locator {
-        return this.page.locator('input[type="file"]');
+        return this.page.locator('input[type="file"]').first();
     }
 
     async upload(filePath: string) {

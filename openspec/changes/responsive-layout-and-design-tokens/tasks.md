@@ -93,7 +93,12 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - Retry calls `retryFailedVoices()` (clears the failed voices' errors, reloads the default voice if it failed) and asks again for every part; parts whose input is unchanged are skipped, so only failed parts are re-requested.
   - The full-lane scenario "a voice that fails to load is reported…" now also checks the status error and its Retry.
   - The transport still says "Audio is being generated…": `multitrack-web-audio-playback`'s "Nothing ready yet" scenario requires it, so it stays (F.3).
-- [ ] 5.2 `EmptyState` with primary upload, explanation, "Try a sample" (sample copied to `public/samples/`), and desktop drag-and-drop; component test for drop handling and scenario `empty-state.spec.ts`
+- [x] 5.2 `EmptyState` with primary upload, explanation, "Try a sample" (sample copied to `public/samples/`), and desktop drag-and-drop; component test for drop handling and scenario `empty-state.spec.ts`
+  - `EmptyState`: heading "Hear every part of your choir score", what the app does, one line on what MusicXML is (and where to export it), the primary large "Upload MusicXML" and "Try a sample score"; on desktop a dashed box that says a file can be dropped anywhere. On phones About and the licences follow it.
+  - The sample is `public/samples/satb-short.musicxml` (the four-part e2e fixture, not `chord-example.xml`; `design.md` Decision 7), fetched from `BASE_URL`; a failed fetch shows "Couldn't load the sample score…".
+  - Loading moved out of `UploadButton` into `useSinger().loadScore(name, text)` / `loadFile(file)` (with `readScore()`, which converts a file or says why it can't), so Upload, the sample and a dropped file share one path. `UploadButton` is now `onFile` plus `disabled` (no input while the app loads, so the page object still waits for the app).
+  - `useFileDrop(enabled, onFile)` (desktop only): window `dragenter` / `dragover` / `drop`, files only, counts nested enters and leaves; while a file is dragged an overlay says "Drop the MusicXML file to load it".
+  - Tests: `EmptyState.test.tsx` (3), `useFileDrop.test.ts` (3: drop hands on the file and prevents the browser's default, nested leave, disabled and non-file drags), `readScore.test.ts` (2, moved from the upload button), `UploadButton.test.tsx` (3). `e2e/empty-state.spec.ts`: first visit has "Upload MusicXML" as the only filled button and no action larger, plus the MusicXML line; "Try a sample score" loads Soprano, Alto, Tenor, Bass; on desktop a file dropped on the top bar shows the overlay and loads like an upload. Page object: `upload()` uses the first file input (top bar and empty state each have one).
 
 ## 6. Integration checks
 
