@@ -6,7 +6,8 @@ import type { Page } from "@playwright/test";
 // 50 ms, the RMS and the level at each target frequency (Goertzel, Hann window), stamped with the page's
 // `performance.now()`:
 // - media elements: `HTMLMediaElement.prototype.play` is wrapped so each playing element's `captureStream()` feeds
-//   one probe AudioContext (Chromium and Firefox; WebKit has no `captureStream` on media elements);
+//   one probe AudioContext (Chromium and Firefox; WebKit has no `captureStream` on media elements). The capture is
+//   taken before the element's `muted` and `volume` apply, so this path hears a muted player (follow-up F.6);
 // - Web Audio: `AudioNode.prototype.connect` is wrapped so a connection to an `AudioDestinationNode` is also made to
 //   that context's bus, and disconnecting it from the destination also disconnects it from the bus.
 // Playback itself is unchanged: the probe only listens.
