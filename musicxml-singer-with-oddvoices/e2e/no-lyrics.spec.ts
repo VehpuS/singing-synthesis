@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 import { FIXTURES } from "./fixtures/index";
@@ -17,7 +19,9 @@ test("a part without lyrics is sung on 'ah' and says so @both", async ({ page })
     await app.waitAllReady(150_000);
     for (const part of parts) {
         await expect(app.noLyricsNote(part)).toBeVisible();
-        expect(await app.lyrics(part)).toMatch(/^ah( ah)+$/);
+        const json = JSON.parse(await readFile((await (await app.downloadJson(part)).path())!, "utf8"));
+        expect(json.lyrics, `${part}: generated lyrics`).toMatch(/^ah( ah)+$/);
+        expect(await app.lyrics(part), `${part}: lyrics shown`).toBe(json.lyrics);
     }
     expect(errors).toEqual([]);
 });

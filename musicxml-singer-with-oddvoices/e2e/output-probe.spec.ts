@@ -81,9 +81,11 @@ for (const path of ["media", "webaudio"] as const) {
         const median = levels[Math.floor(levels.length / 2)];
         expect(median).toBeCloseTo(20 * Math.log10(0.3 / Math.SQRT2), 0);
         // Absence, as scenarios judge it (hasTone, −40 dBFS), in steady frames. Steady frames read the other tone near
-        // −68 dBFS. Edge frames (the first and last, and the media path's ramp-in over one or two frames, more than
-        // 3 dB from the median level) and occasional media-capture glitches spread energy up to about −37 dBFS.
-        const steady = sounding.slice(1, -1).filter((f) => Math.abs(f.tones[played] - median) < 3);
+        // −68 dBFS. Edge frames (the first and last, and the media path's ramp-in over one or two frames) and frames
+        // with a dropout spread energy up to about −34 dBFS. On CI runners Chromium's Web Audio output drops short
+        // stretches: those frames read the played tone 2–4 dB below the median and the other tone at −34 to −38 dBFS
+        // (PR 12, run 48769588901). So a steady frame is within 1 dB of the median level.
+        const steady = sounding.slice(1, -1).filter((f) => Math.abs(f.tones[played] - median) < 1);
         expect(steady.length).toBeGreaterThan(sounding.length / 2);
         for (const frame of steady) {
             expect(
