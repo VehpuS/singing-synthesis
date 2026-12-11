@@ -8,6 +8,7 @@ import Forward5Icon from "@mui/icons-material/Forward5";
 
 import { usePlayback, usePlaybackPosition } from "../../playback/usePlayback";
 import { formatTime } from "../../playback/time";
+import { useTransportKeys } from "./useTransportKeys";
 
 export const SKIP_SECONDS = 5;
 
@@ -25,6 +26,7 @@ export const TransportBar: React.FC = () => {
     const ready = duration > 0;
     const playing = state === "playing";
     const shown = dragging ?? position;
+    useTransportKeys(engine, ready, SKIP_SECONDS);
     const valueText = (seconds: number) => `${formatTime(seconds)} of ${formatTime(duration)}`;
 
     return (
