@@ -41,6 +41,7 @@ interface ProbeApi {
 declare global {
     interface Window {
         __outputProbe?: ProbeApi;
+        __nextClickAt?: number;
     }
 }
 
@@ -64,6 +65,26 @@ export async function readProbe(page: Page, since = -Infinity): Promise<ProbeFra
 
 /** The page's current time (`performance.now()`, ms), to compare with frame times. */
 export const pageNow = (page: Page) => page.evaluate(() => performance.now());
+
+/**
+ * Records the page time of the next click anywhere in the page and returns a reader for it. Time a response from the
+ * click itself, not from before a Playwright action: the action's own checks and input dispatch can take a few hundred
+ * milliseconds on a busy machine (WebKit in CI especially), which would count against the app.
+ */
+export async function recordNextClick(page: Page): Promise<() => Promise<number>> {
+    await page.evaluate(() => {
+        window.__nextClickAt = undefined;
+        document.addEventListener("click", () => (window.__nextClickAt = performance.now()), {
+            capture: true,
+            once: true,
+        });
+    });
+    return async () => {
+        const clickedAt = await page.evaluate(() => window.__nextClickAt);
+        if (clickedAt === undefined) throw new Error("No click was recorded in the page.");
+        return clickedAt;
+    };
+}
 
 /** Drops the frames recorded so far. */
 export const clearProbe = (page: Page) => page.evaluate(() => window.__outputProbe?.clear());
