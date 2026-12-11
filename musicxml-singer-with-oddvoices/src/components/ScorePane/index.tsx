@@ -5,6 +5,7 @@ import CloseFullscreenIcon from "@mui/icons-material/CloseFullscreen";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 
 import type { Layout } from "../../layout/useLayout";
+import { colors, focusRingWidth } from "../../theme";
 
 export interface ScorePaneProps {
     layout: Layout;
@@ -93,7 +94,21 @@ export const ScorePane: React.FC<ScorePaneProps> = ({
                     </IconButton>
                 )}
             </Box>
-            <Box data-score-scroll sx={{ overflow: "auto", minHeight: 0 }}>
+            {/* Focusable so keyboard users can scroll the score (WCAG 2.1.1); the ring sits inside the pane's edge. */}
+            <Box
+                data-score-scroll
+                tabIndex={0}
+                role="group"
+                aria-label="Score pages"
+                sx={(theme) => ({
+                    overflow: "auto",
+                    minHeight: 0,
+                    "&:focus-visible": {
+                        outline: `${focusRingWidth}px solid ${colors[theme.palette.mode].focusRing}`,
+                        outlineOffset: -focusRingWidth,
+                    },
+                })}
+            >
                 {children}
             </Box>
         </Box>

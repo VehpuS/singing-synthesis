@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { EventType, createdOddVoiceJSONEvent } from "../oddVoiceJSON/oddVoiceHelpers";
 import { Voice } from "./oddvoicesUtils";
-import { FAKE_SAMPLE_RATE, OddVoicesClient, createToneWav, fakeToneForPart } from "./fakeOddvoicesClient";
+import {
+    FAKE_SAMPLE_RATE,
+    HOLD_SYNTHESIS,
+    OddVoicesClient,
+    createToneWav,
+    fakeToneForPart,
+} from "./fakeOddvoicesClient";
 
 const readAscii = (bytes: Uint8Array, offset: number, length: number) =>
     String.fromCharCode(...bytes.slice(offset, offset + length));
@@ -66,5 +72,23 @@ describe("fake oddvoices client", () => {
         const pending = client.sing(part(440, 1), Voice.air);
         client.terminate();
         await expect(pending).rejects.toThrow("terminated");
+    });
+
+    it("holds every answer while a test sets the hold promise", async () => {
+        let release: () => void = () => {};
+        const hold = globalThis as { [HOLD_SYNTHESIS]?: Promise<void> };
+        hold[HOLD_SYNTHESIS] = new Promise<void>((resolve) => (release = resolve));
+        try {
+            const client = new OddVoicesClient();
+            let done = false;
+            const pending = client.sing(part(440, 1), Voice.air).then(() => (done = true));
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(done).toBe(false);
+            release();
+            await pending;
+            expect(done).toBe(true);
+        } finally {
+            delete hold[HOLD_SYNTHESIS];
+        }
     });
 });

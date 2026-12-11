@@ -12,6 +12,12 @@ import type { SynthesisClient } from "./synthesisClient";
 export const FAKE_SYNTHESIS_MARKER = "__fake_oddvoices_synthesis__";
 
 export const FAKE_SAMPLE_RATE = 22050;
+
+/**
+ * While `globalThis[HOLD_SYNTHESIS]` holds a promise, `sing()` waits for it: browser tests hold generation this way
+ * (e.g. to scan the generating state; see `e2e/a11y-axe.spec.ts`).
+ */
+export const HOLD_SYNTHESIS = "__holdFakeSynthesis";
 const DEFAULT_FREQUENCY = 440;
 const AMPLITUDE = 0.3;
 
@@ -76,8 +82,10 @@ export class OddVoicesClient implements SynthesisClient {
         return this.settle(() => undefined);
     }
 
-    sing(oddVoiceJson: OddVoiceJSON, voice: Voice): Promise<Uint8Array> {
+    async sing(oddVoiceJson: OddVoiceJSON, voice: Voice): Promise<Uint8Array> {
         void voice;
+        // A browser test can hold every part mid-generation (to check the generating state) by setting this.
+        await (globalThis as { [HOLD_SYNTHESIS]?: Promise<void> })[HOLD_SYNTHESIS];
         return this.settle(() => {
             const { frequency, seconds } = fakeToneForPart(oddVoiceJson);
             return createToneWav(frequency, seconds);

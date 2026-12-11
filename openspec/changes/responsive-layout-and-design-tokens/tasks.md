@@ -102,8 +102,13 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 6. Integration checks
 
-- [ ] 6.0 Update the e2e page object for the new shell (top bar Upload, Score toggle, status area); verify every fast- and full-lane pipeline scenario still passes unchanged otherwise
-- [ ] 6.1 Axe scans (both schemes) on empty, generating, ready, playing and score-open states at the three viewports; verify no violations
+- [x] 6.0 Update the e2e page object for the new shell (top bar Upload, Score toggle, status area); verify every fast- and full-lane pipeline scenario still passes unchanged otherwise
+  - The page object was updated with each slice: `upload()` (first of two hidden inputs), `open()` (20 s for the app to load), `openScore()` / `scorePane()` / `scoreToggle()` / `chooseScoreAppearance()`, `openAbout()`, `scrollToEnd()` and pinned controls in `controlsInEdges()`. `e2e/README.md` describes the shell in the page object, the layout scenarios and the new fixture.
+  - Verified on the current code: Chromium fast lane 156 passed, 21 skipped (scenarios bound to another viewport); full lane 51 passed (all real-synthesis pipeline scenarios, phone portrait, desktop and the base path). The pipeline scenarios needed no change apart from `transport-keyboard.spec.ts`'s Tab limit (3.2) and the smoke test's button name (3.3, 5.2). WebKit runs in CI.
+- [x] 6.1 Axe scans (both schemes) on empty, generating, ready, playing and score-open states at the three viewports; verify no violations
+  - `e2e/a11y-axe.spec.ts` (fast lane, every project, WCAG 2.2 A/AA tags). The fake client gained a `HOLD_SYNTHESIS` hook so the generating state holds still (`page.clock` also paused axe).
+  - Fixed what it found: the parts' spinners are `aria-hidden` (aria-progressbar-name; the status area announces progress); each Copy button moved out of its accordion summary into the details, named "Copy lyrics", "Copy events", "Copy debug info" (nested-interactive); the voice select is named "Voice for <part>" (aria-input-field-name); the score's scroll box is focusable, a group named "Score pages", with an inset focus ring (scrollable-region-focusable). Two naming gaps in `e2e/README.md` are closed by this.
+  - `@axe-core/playwright` brought a second `playwright-core`; `playwright-core` is pinned to the installed Playwright's version as a dev dependency so the types match.
 - [ ] 6.2 Emulated `iPhone 15`, `iPhone SE`, `Pixel 7` in both orientations: screenshots attached to the checkpoint; reduced-motion and 200% zoom scenario
 - [ ] 6.3 Update `musicxml-singer-with-oddvoices/README.md` (layouts and theme tokens) and `CLAUDE.md` design rules; verify links resolve
 

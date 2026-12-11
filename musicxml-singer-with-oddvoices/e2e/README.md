@@ -128,7 +128,18 @@ The helpers have their own unit tests (`helpers/audio-analysis.test.ts`, run by 
 `fixtures/index.ts` lists them. `satb-short.musicxml` (Soprano, Alto, Tenor, Bass; 16 s; Alto rest at 6–8 s; parts
 start on C5, E4, G3, C3) is the main one. Its conversion is pinned in `satb-short.oddvoices.json` by
 `src/oddVoiceJSON/tests/satbShort.test.ts`. After an intended conversion change, run `npx vitest run -u` and review
-that file's diff. `two-voices.musicxml` has one part with two voices. `not-musicxml.xml` is well-formed XML that is not a score.
+that file's diff. `two-voices.musicxml` has one part with two voices. `six-parts.musicxml` is `satb-short` plus copies of its Soprano and Bass ("Soprano 2", "Bass 2"), for layout checks. `not-musicxml.xml` is well-formed XML that is not a score. The empty state's "Try a sample score" loads a copy of `satb-short.musicxml` from `public/samples/`.
+
+## The app shell in the page object
+
+The app is a fixed-height shell (`AppShell`): a top bar (`banner`), the part list (`main`, which scrolls on its own; the page does not), the score pane and the docked transport (`group` "Playback"). Layout-dependent steps go through the page object:
+
+- `upload()` sets the first file input (the top bar and the empty state each have one; both are hidden).
+- `openScore()` presses the top bar's "Score" toggle (the score is shown by default on desktop); `scorePane()` is the pane (a `dialog` in phone portrait, a `region` elsewhere); `chooseScoreAppearance()` picks Match theme, Light page or Dark page in its header.
+- `openAbout()` opens About below the parts on phones, or from the top bar's "More" menu on desktop.
+- `scrollToEnd()` scrolls `main` as well as the window; `controlsInEdges({ pinnedOnly })` treats controls outside every scrolling region as pinned (the bars).
+
+Layout scenarios: `layout-no-horizontal-scroll`, `layout-safe-areas`, `layout-phone-landscape`, `layout-rotate-keeps-state`, `score-placement`, `score-dark-mode`, `empty-state`. `a11y-axe` scans every state (empty, generating, ready, playing, score open) in both colour schemes with axe (WCAG 2.2 A and AA rules); generating is held with the fake client's `HOLD_SYNTHESIS` hook.
 
 ## Naming gaps in today's UI
 
@@ -137,9 +148,9 @@ The page object works around these until the UI changes fix them. Each fix only 
 | Control | Today | Fixed by |
 | ------- | ----- | -------- |
 | Part | no container landmark; name is a level-6 heading after a "Part N" heading | `accessible-part-mixer-controls` (part card, F.1) |
-| Voice | combobox with no accessible name | `accessible-part-mixer-controls` |
-| Lyrics / Events / Debug Info | accordion buttons containing a nested "Copy" button | `accessible-part-mixer-controls` |
 | Lyrics text area | no label | `accessible-part-mixer-controls` (lyrics dialog) |
+
+Fixed by `responsive-layout-and-design-tokens` 6.1 (axe): the voice select is named "Voice for <part>", and each Copy button sits beside its content ("Copy lyrics", "Copy events", "Copy debug info") instead of inside the accordion button.
 
 ## Known failures marked in scenarios
 

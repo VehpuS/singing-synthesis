@@ -206,7 +206,7 @@ export class AppPage {
     /** Open a part's lyrics editor without changing anything; returns its text area. */
     async openLyricsEditor(name: string): Promise<Locator> {
         const part = this.part(name);
-        // Open the "Lyrics" accordion by its heading: its summary button also holds a nested Copy button.
+        // Open the "Lyrics" accordion by its heading.
         await part.getByRole("heading", { name: "Lyrics", exact: true }).click();
         await part.getByRole("button", { name: "Edit", exact: true }).click();
         // The lyrics text area has no label; TextareaAutosize's hidden twin is not a textbox.
@@ -239,13 +239,12 @@ export class AppPage {
 
     /** Change a part's voice; the part then regenerates. */
     async setVoice(name: string, voice: string) {
-        // The voice select has no accessible name; it is the part's only combobox.
-        await this.part(name).getByRole("combobox").click();
+        await this.part(name).getByRole("combobox", { name: /^Voice for / }).click();
         await this.page.getByRole("option", { name: voice, exact: true }).click();
     }
 
     async voice(name: string): Promise<string> {
-        return (await this.part(name).getByRole("combobox").innerText()).trim();
+        return (await this.part(name).getByRole("combobox", { name: /^Voice for / }).innerText()).trim();
     }
 
     // --- Page frame ---------------------------------------------------------------------------

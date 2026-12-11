@@ -56,6 +56,9 @@ export const Part: React.FC<PartProps> = ({
     setOddVoiceOutputs,
 }) => {
     const jsonStyle = useTheme().palette.mode === "dark" ? darkStyles : defaultStyles;
+    const partLabel = `${splitParams.partName}${splitParams.numVoices > 1 ? ` (voice ${splitParams.voice})` : ""}${
+        splitParams.largestChordLvl > 1 ? ` - chord level ${splitParams.chordLevel}/${splitParams.largestChordLvl}` : ""
+    }`;
     return (
         <Grid item container direction="column">
             <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={2} pb={1}>
@@ -64,11 +67,7 @@ export const Part: React.FC<PartProps> = ({
                 </Grid>
                 <Grid item>
                     <Typography variant="h6" color="primary">
-                        {splitParams.partName}
-                        {splitParams.numVoices > 1 ? ` (voice ${splitParams.voice})` : ""}
-                        {splitParams.largestChordLvl > 1
-                            ? ` - chord level ${splitParams.chordLevel}/${splitParams.largestChordLvl}`
-                            : ""}
+                        {partLabel}
                     </Typography>
                 </Grid>
             </Grid>
@@ -92,25 +91,24 @@ export const Part: React.FC<PartProps> = ({
                         <VoiceSelect
                             customVoiceForPart={customVoiceForPart}
                             splitIndex={splitIndex}
+                            partLabel={partLabel}
                             setCustomVoicePerPart={setCustomVoicePerPart}
                         />
                     </Grid>
                 </Grid>
             ) : generationError ? null : (
                 <Grid item container direction="row" justifyContent="flex-start" alignItems="center" p={1} gap={3}>
-                    <CircularProgress size={20} />
+                    <CircularProgress size={20} aria-hidden="true" />
                     <Typography variant="subtitle1">Generating audio output...</Typography>
                 </Grid>
             )}
             <PartLyrics output={output} splitIndex={splitIndex} setOddVoiceOutputs={setOddVoiceOutputs} />
             <Accordion>
                 <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Grid container direction="row" justifyContent="flex-start" alignItems="center" gap={1}>
-                        <CopyIconButton text={JSON.stringify(output.events, null, 2)} />
-                        <Typography variant="subtitle2">Events</Typography>
-                    </Grid>
+                    <Typography variant="subtitle2">Events</Typography>
                 </AccordionSummary>
                 <AccordionDetails>
+                    <CopyIconButton text={JSON.stringify(output.events, null, 2)} label="Copy events" />
                     <Grid item justifyContent="flex-start">
                         <JsonView data={output.events} style={jsonStyle} shouldExpandNode={collapseAllNested} />
                     </Grid>
@@ -119,12 +117,10 @@ export const Part: React.FC<PartProps> = ({
             {debugInfo && (
                 <Accordion>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Grid container direction="row" justifyContent="flex-start" alignItems="center" gap={1}>
-                            <CopyIconButton text={JSON.stringify(debugInfo, null, 2)} />
-                            <Typography variant="subtitle2">Debug Info</Typography>
-                        </Grid>
+                        <Typography variant="subtitle2">Debug Info</Typography>
                     </AccordionSummary>
                     <AccordionDetails>
+                        <CopyIconButton text={JSON.stringify(debugInfo, null, 2)} label="Copy debug info" />
                         <Grid item justifyContent="flex-start">
                             <JsonView data={debugInfo} style={jsonStyle} shouldExpandNode={collapseAllNested} />
                         </Grid>
