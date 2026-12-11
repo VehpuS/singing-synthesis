@@ -9,10 +9,15 @@ The main product is `musicxml-singer-with-oddvoices/`: a static Vite + React 18 
 ```sh
 npm install
 npm run dev:skip-oddvoices   # Vite only; `npm run dev` also builds the wasm (needs emcc)
-npm test                     # Vitest + Testing Library (jsdom)
+npm test                     # Vitest + Testing Library (jsdom), incl. e2e helper unit tests
 npm run lint
 npx tsc --noEmit
+npm run typecheck:e2e
+npm run e2e                  # Playwright fast lane: fake synthesis, Chromium + WebKit, 3 viewports
+npm run e2e:full             # Playwright full lane: real synthesis (needs emcc build + air voice; checks first)
 ```
+
+Browser-test lanes, tags (`@full`, `@both`, `@nightly`, `@deploy`), page object and known failures: `musicxml-singer-with-oddvoices/e2e/README.md`.
 
 ## OpenSpec process
 
