@@ -6,10 +6,8 @@ import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
 import TWO_VOICES from "../../../e2e/fixtures/two-voices.musicxml?raw";
 
 // Browser-test fixture with two voices in one part (e2e/fixtures/two-voices.musicxml): the browser tests rely on it
-// splitting into one part per voice. A test marked it.fails is expected to fail today, so Vitest reports it once it
-// passes; then turn it into a plain `it`:
-// - voice 2 loses the space between words at the bar line ("low anddeep seas"): follow-up F.12 in
-//   openspec/changes/e2e-browser-tests/tasks.md.
+// splitting into one part per voice (F.11) and on each voice keeping its own words (F.12, see
+// openspec/changes/e2e-browser-tests/tasks.md).
 
 describe("two-voices browser-test fixture", () => {
     const outputs = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(TWO_VOICES));
@@ -21,7 +19,7 @@ describe("two-voices browser-test fixture", () => {
         ]);
     });
 
-    it.fails("gives each voice its own words, notes and pitch (F.12)", () => {
+    it("gives each voice its own words, notes and pitch (F.12)", () => {
         const [upper, lower] = outputs.map((o) => o.output);
         expect(upper.lyrics).toBe("high and bright skies");
         expect(lower.lyrics).toBe("low and deep seas");

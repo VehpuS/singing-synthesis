@@ -377,7 +377,7 @@ export const musicXMLToEvents = (
                         // Extract lyrics
                         const latestVoiceLyricStartIndex = findLastIndex(
                             lyricsEvents,
-                            (e) => !e.continuesPrevious && e.partIdx === partIdx && e.voice === measureIdx
+                            (e) => !e.continuesPrevious && e.partIdx === partIdx && e.voice === currentVoice
                         );
                         const hasVoiceLyric = latestVoiceLyricStartIndex !== -1;
 
