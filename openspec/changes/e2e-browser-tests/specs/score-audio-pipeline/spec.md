@@ -48,8 +48,8 @@ The system SHALL produce, for each part, a WAV whose length is within 5% of the 
 
 #### Scenario: Rest is silent
 
-- **GIVEN** a part with a whole-bar rest from 4 s to 6 s
-- **THEN** its audio between 4.2 s and 5.8 s is at least 30 dB quieter than its sung notes
+- **GIVEN** a part with a whole-bar rest from 6 s to 8 s (the Alto of `satb-short`)
+- **THEN** its audio between 6.2 s and 7.8 s is at least 30 dB quieter than its sung notes
 
 #### Scenario: Pitch
 

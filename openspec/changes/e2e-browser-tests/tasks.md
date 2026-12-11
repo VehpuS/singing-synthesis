@@ -28,7 +28,10 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 2. Audio helpers
 
-- [ ] 2.1 `e2e/helpers/audio-analysis.ts`: WAV parsing, windowed RMS, YIN pitch, expected note windows from an oddvoices JSON; unit tests (run by Vitest) with generated WAVs: a 440 Hz tone reads 440 ± 1 Hz, silence reads below −90 dBFS, truncated WAV rejects
+- [x] 2.1 `e2e/helpers/audio-analysis.ts`: WAV parsing, windowed RMS, YIN pitch, expected note windows from an oddvoices JSON; unit tests (run by Vitest) with generated WAVs: a 440 Hz tone reads 440 ± 1 Hz, silence reads below −90 dBFS, truncated WAV rejects
+  - `parseWav` (8/16/24/32-bit PCM, 32-bit float, WAVE_FORMAT_EXTENSIBLE; mixes to mono; rejects truncated and non-WAV files), `rmsDbfs`/`windowedRms`/`rmsBetween`, `yinPitch`/`pitchAt` (parabolic interpolation), `centsBetween`, `expectedNotes`/`expectedLength`/`gapsBetween` from a part's JSON, and `AUDIO_THRESHOLDS` (design decision 2 values, the one place to tune them in 3.2).
+  - `e2e/helpers/audio-analysis.test.ts`, 16 tests: also 24-bit and float stereo files, five pitches within 5 cents, a harmonic-rich tone reads its fundamental, noise and silence give no pitch, satb-short's Alto rest found at 6–8 s. Removing YIN's interpolation fails 3 of them.
+  - `e2e/tsconfig.json`: `jsx` and `resolveJsonModule`, as the test imports the fake synthesizer's WAV writer and the pinned JSON.
 - [ ] 2.2 `e2e/helpers/output-probe.ts`: media-element (`captureStream`) and Web Audio (`connect` tap) paths, per-window RMS and Goertzel energy at given frequencies; self-test scenario with a page that plays a known tone through each path and reads it back
 - [ ] 2.3 Fast-lane scenario `playback-all-parts-sound.spec.ts`: play `satb-short`; energy at all four part tones in the same windows within 300 ms of pressing play; pause stops output; Chromium only for the media-element path, documented
 
