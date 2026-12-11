@@ -6,11 +6,18 @@ import { Voice, allVoices } from "../../oddvoices/oddvoicesUtils";
 
 export interface VoiceSelectProps {
     splitIndex: number;
+    /** The part's name as shown on its card, for the select's accessible name "Voice for <part>". */
+    partLabel: string;
     customVoiceForPart?: Voice;
     setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
 }
 
-export const VoiceSelect: React.FC<VoiceSelectProps> = ({ customVoiceForPart, splitIndex, setCustomVoicePerPart }) => {
+export const VoiceSelect: React.FC<VoiceSelectProps> = ({
+    customVoiceForPart,
+    splitIndex,
+    partLabel,
+    setCustomVoicePerPart,
+}) => {
     const setCustomVoiceForPart = React.useCallback(
         (voice: Voice) =>
             setCustomVoicePerPart((prev) => {
@@ -23,6 +30,7 @@ export const VoiceSelect: React.FC<VoiceSelectProps> = ({ customVoiceForPart, sp
     return (
         <Select
             value={customVoiceForPart ?? Voice.air}
+            inputProps={{ "aria-label": `Voice for ${partLabel}` }}
             onChange={(e) => setCustomVoiceForPart?.(e.target.value as Voice)}
         >
             {map(allVoices, (voice) => (

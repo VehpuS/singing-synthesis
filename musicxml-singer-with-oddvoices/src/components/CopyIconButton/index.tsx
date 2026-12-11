@@ -5,15 +5,18 @@ import CheckIcon from "@mui/icons-material/Check";
 
 export const CopyIconButton: React.FC<{
     text: string;
+    /** The button's accessible name, e.g. "Copy lyrics" (default "Copy"). */
+    label?: string;
     successDuration?: number;
-}> = ({ text, successDuration = 1000 }) => {
+}> = ({ text, label = "Copy", successDuration = 1000 }) => {
     const [isCopied, copy] = useClipboard(text, {
         successDuration,
     });
 
     return (
-        <Tooltip title={isCopied ? "Copied!" : "Copy"} placement="top">
+        <Tooltip title={isCopied ? "Copied!" : label} placement="top">
             <IconButton
+                aria-label={label}
                 size="small"
                 onClick={(e) => {
                     e.stopPropagation();

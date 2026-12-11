@@ -46,6 +46,13 @@ describe("ScorePane", () => {
         expect(props.onClose).not.toHaveBeenCalled();
     });
 
+    it("lets the keyboard reach the score's scroll box, a group named Score pages", () => {
+        setUp("desktop");
+        const pages = screen.getByRole("group", { name: "Score pages" });
+        expect(pages).toHaveTextContent("notes");
+        expect(pages).toHaveAttribute("tabindex", "0");
+    });
+
     it("has no Expand or Close on desktop (the top bar shows and hides it)", () => {
         setUp("desktop");
         expect(screen.getByRole("region", { name: "Score" })).toBeInTheDocument();

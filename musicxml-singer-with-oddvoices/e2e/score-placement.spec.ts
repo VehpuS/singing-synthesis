@@ -166,3 +166,33 @@ test("turning the phone with the score open keeps the same score and re-flows it
     await expect.poll(drawingWidth, { message: "the score re-flows to the side pane" }).not.toBeCloseTo(before, 0);
     expect(await drawingWidth()).toBeLessThanOrEqual(paneWidth);
 });
+
+test("the score pane's header stays one row on small phones, keeping the pane's name", async ({ page }, testInfo) => {
+    test.skip(!project(testInfo.project.name).startsWith("phone"), "phones only");
+    const app = new AppPage(page);
+    await app.open();
+    await app.upload(FIXTURES.satbShort);
+    await app.waitAllReady();
+    // iPhone SE in each orientation, then a larger phone. Whether "Score" fits at 320 px depends on the font, so it is
+    // only checked where the answer does not: hidden in the 310 px side pane at 568 × 320, shown again at 734 × 343.
+    for (const [width, height, titleShown] of [
+        [320, 568, undefined],
+        [568, 320, false],
+        [734, 343, true],
+    ] as const) {
+        await page.setViewportSize({ width, height });
+        if ((await app.scoreToggle().getAttribute("aria-pressed")) !== "true") await app.openScore();
+        const title = page.locator("#score-pane-title");
+        const header = title.locator("xpath=..");
+        const at = `at ${width} × ${height}`;
+        // One row, as tall as its 44 px controls plus padding, and nothing sticking out of it.
+        await expect.poll(async () => (await box(header)).height, { message: `header height ${at}` }).toBeLessThan(60);
+        expect(await header.evaluate((row) => row.scrollWidth - row.clientWidth), `header overflow ${at}`).toBe(0);
+        if (titleShown !== undefined) {
+            await expect
+                .poll(async () => (await box(title)).width > 1, { message: `title shown ${at}` })
+                .toBe(titleShown);
+        }
+        await expect(app.scorePane(), `pane still named Score ${at}`).toHaveAccessibleName("Score");
+    }
+});

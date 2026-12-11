@@ -125,7 +125,11 @@ function App() {
                                 />
                             }
                         >
-                            <React.Suspense fallback={<CircularProgress size={16} sx={{ margin: 2 }} />}>
+                            <React.Suspense
+                                fallback={
+                                    <CircularProgress size={16} aria-label="Loading the score" sx={{ margin: 2 }} />
+                                }
+                            >
                                 <OpenSheetMusicDisplay file={rawFile} appearance={scoreAppearance} />
                             </React.Suspense>
                         </ScorePane>

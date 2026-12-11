@@ -54,10 +54,8 @@ export const PartLyrics: React.FC<PartLyricsProps> = ({ output, splitIndex, setO
     return (
         <Accordion>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                <Grid container direction="row" justifyContent="flex-start" alignItems="center" gap={1}>
-                    <CopyIconButton text={output?.lyrics} />
-                    <Typography variant="subtitle2">Lyrics</Typography>
-                </Grid>
+                {/* Copy lives in the details: a button inside the summary's button is nested interactive content. */}
+                <Typography variant="subtitle2">Lyrics</Typography>
             </AccordionSummary>
             <AccordionDetails>
                 {
@@ -112,6 +110,7 @@ export const PartLyrics: React.FC<PartLyricsProps> = ({ output, splitIndex, setO
                                     <Button variant="contained" onClick={() => setIsEditingLyrics(true)}>
                                         Edit
                                     </Button>
+                                    <CopyIconButton text={output?.lyrics} label="Copy lyrics" />
                                     <Button
                                         variant="contained"
                                         onClick={() => {
