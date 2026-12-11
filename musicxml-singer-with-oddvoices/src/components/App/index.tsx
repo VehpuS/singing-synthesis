@@ -122,7 +122,7 @@ function App() {
                     <AccordionDetails sx={{ overflow: "auto", height: 300 }}>
                         {rawFile && (
                             <React.Suspense fallback={<CircularProgress size={16} />}>
-                                <OpenSheetMusicDisplay autoResize file={rawFile} />
+                                <OpenSheetMusicDisplay file={rawFile} />
                             </React.Suspense>
                         )}
                     </AccordionDetails>
