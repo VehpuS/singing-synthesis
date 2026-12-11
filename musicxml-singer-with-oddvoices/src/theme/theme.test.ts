@@ -39,3 +39,22 @@ describe.each<ColorScheme>(["light", "dark"])("createAppTheme(%s)", (scheme) => 
         expect(baseline.a.color).toBe(colors[scheme].accent);
     });
 });
+
+describe("createAppTheme with reduced motion", () => {
+    it("animates as usual by default", () => {
+        const theme = createAppTheme("light");
+        expect(theme.transitions.create("opacity")).toContain("opacity");
+        expect(theme.transitions.duration.enteringScreen).toBeGreaterThan(0);
+        expect(theme.components?.MuiButtonBase?.defaultProps?.disableRipple).toBe(false);
+    });
+
+    it("replaces every transition with an instant change", () => {
+        const theme = createAppTheme("dark", { reducedMotion: true });
+        expect(theme.transitions.create("opacity")).toBe("none");
+        expect(theme.transitions.create(["height", "transform"], { duration: 300 })).toBe("none");
+        expect(Object.values(theme.transitions.duration)).toEqual(Array(7).fill(0));
+        expect(theme.transitions.getAutoHeightDuration(500)).toBe(0);
+        expect(theme.components?.MuiButtonBase?.defaultProps?.disableRipple).toBe(true);
+        expect(theme.components?.MuiButtonBase?.styleOverrides?.root).toBeDefined();
+    });
+});

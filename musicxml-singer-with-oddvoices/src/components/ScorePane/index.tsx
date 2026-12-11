@@ -7,6 +7,22 @@ import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import type { Layout } from "../../layout/useLayout";
 import { colors, focusRingWidth } from "../../theme";
 
+/**
+ * Below this header content width (inside its padding) the title, the appearance control and the buttons do not fit
+ * on one row: Expand and Close in phone landscape, Close alone in phone portrait.
+ */
+const narrowHeader = (layout: Layout) => (layout === "landscape" ? 330 : 280);
+
+/** Shown to screen readers only. */
+const visuallyHidden = {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+} as const;
+
 export interface ScorePaneProps {
     layout: Layout;
     /** Phone landscape: the score takes the whole width (the part list is hidden, not closed). */
@@ -71,9 +87,20 @@ export const ScorePane: React.FC<ScorePaneProps> = ({
                     paddingBlock: 0.5,
                     paddingInline: 2,
                     boxShadow: (theme) => `inset 0 -1px 0 ${theme.palette.divider}`,
+                    containerType: "inline-size",
                 }}
             >
-                <Typography id="score-pane-title" component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>
+                <Typography
+                    id="score-pane-title"
+                    component="h2"
+                    variant="subtitle1"
+                    sx={{
+                        fontWeight: 600,
+                        // A narrow pane (iPhone SE landscape: about 280 px inside the padding) keeps its controls on
+                        // one row by showing the title only to screen readers; it still names the pane.
+                        [`@container (max-width: ${narrowHeader(layout) - 0.02}px)`]: visuallyHidden,
+                    }}
+                >
                     Score
                 </Typography>
                 <Box sx={{ flexGrow: 1 }} />

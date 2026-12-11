@@ -139,7 +139,7 @@ The app is a fixed-height shell (`AppShell`): a top bar (`banner`), the part lis
 - `openAbout()` opens About below the parts on phones, or from the top bar's "More" menu on desktop.
 - `scrollToEnd()` scrolls `main` as well as the window; `controlsInEdges({ pinnedOnly })` treats controls outside every scrolling region as pinned (the bars).
 
-Layout scenarios: `layout-no-horizontal-scroll`, `layout-safe-areas`, `layout-phone-landscape`, `layout-rotate-keeps-state`, `score-placement`, `score-dark-mode`, `empty-state`. `a11y-axe` scans every state (empty, generating, ready, playing, score open) in both colour schemes with axe (WCAG 2.2 A and AA rules); generating is held with the fake client's `HOLD_SYNTHESIS` hook.
+Layout scenarios: `layout-no-horizontal-scroll`, `layout-safe-areas`, `layout-phone-landscape`, `layout-rotate-keeps-state`, `score-placement`, `score-dark-mode`, `empty-state`. `theme-reduced-motion` and `layout-zoom-200` cover the motion setting and 200% zoom (task 6.2). `a11y-axe` scans every state (empty, generating, ready, playing, score open) in both colour schemes with axe (WCAG 2.2 A and AA rules); generating is held with the fake client's `HOLD_SYNTHESIS` hook.
 
 ## Naming gaps in today's UI
 

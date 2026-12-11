@@ -14,8 +14,33 @@ import {
 
 export * from "./tokens";
 
-/** The MUI theme for one colour scheme, built only from tokens. */
-export const createAppTheme = (scheme: ColorScheme): Theme => {
+/** The query for the system's "reduce motion" setting. */
+export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
+/**
+ * MUI's transition durations, all 0, and no CSS transitions: dialogs, menus and accordions change at once. Ripples
+ * are turned off in `components` (`MuiButtonBase`).
+ */
+const noMotion = {
+    create: () => "none",
+    // Collapse (accordions) times "auto" heights with this, not with the durations below.
+    getAutoHeightDuration: () => 0,
+    duration: {
+        shortest: 0,
+        shorter: 0,
+        short: 0,
+        standard: 0,
+        complex: 0,
+        enteringScreen: 0,
+        leavingScreen: 0,
+    },
+};
+
+/**
+ * The MUI theme for one colour scheme, built only from tokens. With `reducedMotion`, expanding, sliding and fading
+ * transitions are replaced by instant changes.
+ */
+export const createAppTheme = (scheme: ColorScheme, { reducedMotion = false } = {}): Theme => {
     const c = colors[scheme];
     const focusRing = {
         outline: `${focusRingWidth}px solid ${c.focusRing}`,
@@ -35,12 +60,15 @@ export const createAppTheme = (scheme: ColorScheme): Theme => {
         typography: { fontFamily, ...typeScale },
         spacing: spacingUnit,
         shape: { borderRadius: radii.sm },
+        ...(reducedMotion ? { transitions: noMotion } : {}),
         components: {
             MuiCssBaseline: {
                 // Plain links (About, licences) take the accent too; the browser's default blue fails on the dark page.
                 styleOverrides: { a: { color: c.accent, "&:focus-visible": focusRing } },
             },
             MuiButtonBase: {
+                // No ripple (the expanding circle on press) when the system asks for reduced motion.
+                defaultProps: { disableRipple: reducedMotion },
                 styleOverrides: { root: { "&.Mui-focusVisible": focusRing } },
             },
             MuiButton: {

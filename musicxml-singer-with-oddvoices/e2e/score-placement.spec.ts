@@ -166,3 +166,26 @@ test("turning the phone with the score open keeps the same score and re-flows it
     await expect.poll(drawingWidth, { message: "the score re-flows to the side pane" }).not.toBeCloseTo(before, 0);
     expect(await drawingWidth()).toBeLessThanOrEqual(paneWidth);
 });
+
+test("the score pane's header stays one row on small phones, keeping the pane's name", async ({ page }, testInfo) => {
+    test.skip(!project(testInfo.project.name).startsWith("phone"), "phones only");
+    const app = new AppPage(page);
+    await app.open();
+    await app.upload(FIXTURES.satbShort);
+    await app.waitAllReady();
+    // iPhone SE in each orientation, then a larger phone, where the "Score" title fits and is shown.
+    for (const [width, height, titleShown] of [
+        [320, 568, true],
+        [568, 320, false],
+        [734, 343, true],
+    ] as const) {
+        await page.setViewportSize({ width, height });
+        if ((await app.scoreToggle().getAttribute("aria-pressed")) !== "true") await app.openScore();
+        const header = page.locator("#score-pane-title").locator("xpath=..");
+        const at = `at ${width} × ${height}`;
+        // One row: as tall as its 44 px controls plus padding, not two rows.
+        expect((await box(header)).height, `header height ${at}`).toBeLessThan(60);
+        expect((await box(page.locator("#score-pane-title"))).width > 1, `title shown ${at}`).toBe(titleShown);
+        await expect(app.scorePane(), `pane still named Score ${at}`).toHaveAccessibleName("Score");
+    }
+});
