@@ -21,4 +21,9 @@ Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-sy
 
 ## How to test the App
 
-Run `npm test`. It will run both frontend rendering test and the conversion test suite using `vite-test`.
+Run `npm test`. It runs the component tests, the conversion test suite and the browser-test helpers' unit tests with Vitest.
+
+Browser tests (Playwright, in `e2e/`; see `e2e/README.md`):
+
+- `npm run e2e`: the fast lane, with fake synthesis (no voices or WebAssembly needed), in Chromium and WebKit at phone portrait, phone landscape and desktop sizes. Install the browsers once with `npx playwright install --with-deps chromium webkit`.
+- `npm run e2e:full`: the full lane, with real synthesis on a production build. Needs the compiled module and the `air` voice; it checks for them first and says how to get what is missing.

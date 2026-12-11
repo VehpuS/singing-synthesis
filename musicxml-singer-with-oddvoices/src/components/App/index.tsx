@@ -4,6 +4,7 @@ import {
     Accordion,
     AccordionDetails,
     AccordionSummary,
+    Alert,
     CircularProgress,
     Divider,
     Grid,
@@ -33,8 +34,17 @@ function App() {
         ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>
     >([]);
 
-    const { audioOutputs, isLoadingApp, isLoadingVoice, voiceLoadingFailed, resetAudioOutputs, generateAudioForPart } =
-        useGenerateAudio();
+    const {
+        audioOutputs,
+        partErrors,
+        isLoadingApp,
+        isLoadingVoice,
+        voiceLoadingFailed,
+        resetAudioOutputs,
+        generateAudioForPart,
+    } = useGenerateAudio();
+
+    const [uploadError, setUploadError] = React.useState<string | null>(null);
 
     const [customVoicePerPart, setCustomVoicePerPart] = React.useState<Array<Voice | undefined>>([]);
 
@@ -43,7 +53,19 @@ function App() {
         forEach(oddVoiceOutputs, (oddVoiceOutput, i) => {
             const oddVoiceJson = oddVoiceOutput?.output;
             if (oddVoiceJson) {
-                generateAudioForPart(oddVoiceJson, i, customVoicePerPart?.[i] ?? Voice.air);
+                const voice = customVoicePerPart?.[i] ?? Voice.air;
+                void generateAudioForPart(oddVoiceJson, i, voice).then((result) => {
+                    // The voice failed: show the voice the part's audio still uses, not the one that failed.
+                    const voiceInUse = result.ok === false ? result.error.voiceInUse : undefined;
+                    if (voiceInUse && voiceInUse !== voice) {
+                        setCustomVoicePerPart((prev) => {
+                            if ((prev[i] ?? Voice.air) !== voice) return prev;
+                            const next = [...prev];
+                            next[i] = voiceInUse;
+                            return next;
+                        });
+                    }
+                });
             }
         });
     }, [generateAudioForPart, customVoicePerPart, oddVoiceOutputs]);
@@ -119,10 +141,16 @@ function App() {
                                 setOddVoiceOutputs={setOddVoiceOutputs}
                                 resetAudioOutputs={resetAudioOutputs}
                                 setRawFile={setRawFile}
+                                onUploadError={setUploadError}
                             />
                             {audioOutputs.length > 0 && <MediaControls />}
                         </Paper>
                     </Grid>
+                    {uploadError && (
+                        <Alert severity="error" sx={{ marginBlockStart: 1 }}>
+                            {uploadError}
+                        </Alert>
+                    )}
                     <Divider />
                     <Grid container direction="column" gap={3} alignItems="center" paddingBlock={2}>
                         <Grid item container direction="column" gap={3} alignItems="center" alignSelf="center">
@@ -132,9 +160,11 @@ function App() {
                                     splitIndex={i}
                                     output={oddVoiceOutput.output}
                                     splitParams={oddVoiceOutput.splitParams}
+                                    hasNoLyrics={oddVoiceOutput.hasNoLyrics}
                                     debugInfo={oddVoiceOutput?.unparsedPartEvents}
                                     lyricsEvents={oddVoiceOutput?.unparsedPartEvents?.lyricsEvents}
                                     audioOutput={audioOutputs[i]}
+                                    generationError={partErrors[i]}
                                     customVoiceForPart={customVoicePerPart?.[i] ?? Voice.air}
                                     setCustomVoicePerPart={setCustomVoicePerPart}
                                     setOddVoiceOutputs={setOddVoiceOutputs}

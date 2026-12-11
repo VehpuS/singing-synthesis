@@ -377,7 +377,7 @@ export const musicXMLToEvents = (
                         // Extract lyrics
                         const latestVoiceLyricStartIndex = findLastIndex(
                             lyricsEvents,
-                            (e) => !e.continuesPrevious && e.partIdx === partIdx && e.voice === measureIdx
+                            (e) => !e.continuesPrevious && e.partIdx === partIdx && e.voice === currentVoice
                         );
                         const hasVoiceLyric = latestVoiceLyricStartIndex !== -1;
 
@@ -695,6 +695,15 @@ export const musicXMLToEvents = (
     };
 };
 
+/** The syllable sung on every note of a part that has no words. */
+export const NO_LYRICS_SYLLABLE = "ah";
+
+/** True when the part has notes but none of them carries words. */
+export const splitHasNoLyrics = (splitNoteEvents: MusicXmlNoteEvent[]): boolean => {
+    const notes = reject(splitNoteEvents, "isRest");
+    return notes.length > 0 && notes.every((e) => !e.lyrics?.trim());
+};
+
 export const generateOddVoiceJsonForSplit = ({
     splitParams,
     noteEvents,
@@ -704,13 +713,17 @@ export const generateOddVoiceJsonForSplit = ({
 }): OddVoiceJSON => {
     const partJson: OddVoiceJSON = { lyrics: "", events: [] };
 
-    const splitNoteEvents = filter(
+    const scoreNoteEvents = filter(
         noteEvents,
         (e) =>
             e.partIdx === splitParams.partIdx &&
             e.voice === splitParams.voice &&
             e.chordLevel === splitParams.chordLevel
     );
+    // A part with no words at all is sung on "ah", one syllable per note, instead of staying silent.
+    const splitNoteEvents = splitHasNoLyrics(scoreNoteEvents)
+        ? map(scoreNoteEvents, (e) => (e.isRest ? e : { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}`, lyricsChanged: true }))
+        : scoreNoteEvents;
 
     partJson.lyrics = modifyLyricsForOddvoices(
         map(reject(splitNoteEvents, "isRest"), (e) => e.lyrics ?? "")
@@ -803,6 +816,8 @@ export const createSplitOddVoiceJsonInputsFromMusicXml = (
 ): Array<{
     output: OddVoiceJSON;
     splitParams: SplitParams;
+    /** The score gives this part no words, so it is sung on {@link NO_LYRICS_SYLLABLE}. */
+    hasNoLyrics: boolean;
     unparsedPartEvents: {
         lyricsEvents: MusicXmlLyricsEvent[];
         tempoEvents: MusicXmlTempoEvent[];
@@ -826,25 +841,29 @@ export const createSplitOddVoiceJsonInputsFromMusicXml = (
     );
 
     const parsedEvents = musicXMLToEvents(parsedMusicXml);
-    return map(splitsToGenerate, (splitParams: SplitParams) => ({
-        splitParams,
-        output: generateOddVoiceJsonForSplit({ splitParams, ...parsedEvents }),
-        unparsedPartEvents: {
-            tempoEvents: parsedEvents?.tempoEvents,
-            noteEvents: filter(
-                parsedEvents?.noteEvents,
-                (e) =>
-                    e.partIdx === splitParams.partIdx &&
-                    e.voice === splitParams.voice &&
-                    e.chordLevel === splitParams.chordLevel
-            ),
-            lyricsEvents: filter(
-                parsedEvents?.lyricsEvents,
-                (e) =>
-                    e.partIdx === splitParams.partIdx &&
-                    e.voice === splitParams.voice &&
-                    e.chordLevel === splitParams.chordLevel
-            ),
-        },
-    }));
+    return map(splitsToGenerate, (splitParams: SplitParams) => {
+        const splitNoteEvents = filter(
+            parsedEvents?.noteEvents,
+            (e) =>
+                e.partIdx === splitParams.partIdx &&
+                e.voice === splitParams.voice &&
+                e.chordLevel === splitParams.chordLevel
+        );
+        return {
+            splitParams,
+            output: generateOddVoiceJsonForSplit({ splitParams, ...parsedEvents }),
+            hasNoLyrics: splitHasNoLyrics(splitNoteEvents),
+            unparsedPartEvents: {
+                tempoEvents: parsedEvents?.tempoEvents,
+                noteEvents: splitNoteEvents,
+                lyricsEvents: filter(
+                    parsedEvents?.lyricsEvents,
+                    (e) =>
+                        e.partIdx === splitParams.partIdx &&
+                        e.voice === splitParams.voice &&
+                        e.chordLevel === splitParams.chordLevel
+                ),
+            },
+        };
+    });
 };

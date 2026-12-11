@@ -1,0 +1,31 @@
+schema: spec-driven
+
+context: |
+  The product is `musicxml-singer-with-oddvoices`: a static, backend-free Vite + React 18 + MUI 5 web app,
+  deployed to GitHub Pages, that turns a MusicXML choir score into one synthesized voice per part
+  (oddvoices compiled to WebAssembly, running in a web worker) for singers to rehearse with.
+  Users are choir singers and arrangers; many open it on a phone, in portrait or landscape, often on iOS Safari.
+  Every UI change must work at phone portrait (390 x 844), phone landscape (844 x 390) and desktop (1440 x 900),
+  and meet WCAG 2.2 AA (contrast, 44 x 44 px targets, keyboard operation, accessible names, text zoom).
+  The Python packages and the NNSVS proof of concept in this repo are out of scope unless a change says otherwise.
+  Design skills (adapted from VehpuS/choir-lms): design-audit, laws-of-ux, ui-consistency, music-ui-iconography,
+  apple-hig-ios, modern-web-guidance; runtime and test skills: mobile-web-runtime-debugging, browser-test-coverage.
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - Name the design skills consulted and the findings that motivate the change.
+  design:
+    - Record each decision with the alternatives considered and why they lost.
+    - Cover phone portrait, phone landscape and desktop explicitly for any UI change.
+    - List what emulation cannot verify and must be checked on a real iPhone and Android phone.
+  tasks:
+    - Number tasks as N.M; each subtask is one reviewable slice with its own tests.
+    - Add a failing browser scenario or unit test before each behavior fix where practical.
+    - End with a manual device check section and a Follow-ups section.
+
+operations:
+  apply:
+    guidance:
+      - Follow openspec/changes/CLAUDE.md (one subtask at a time, checkpoint after each).
+      - Validate with npm test, npm run lint, npx tsc --noEmit and the Playwright scenarios in musicxml-singer-with-oddvoices.

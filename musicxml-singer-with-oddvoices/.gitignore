@@ -29,3 +29,9 @@ dist-ssr
 public/oddvoices_wasm.data
 public/oddvoices_wasm.wasm
 src/oddvoices/js/
+
+# Playwright
+dist-e2e/
+dist-e2e-base/
+test-results/
+playwright-report/

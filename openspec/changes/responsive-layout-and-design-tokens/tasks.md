@@ -1,0 +1,59 @@
+# Tasks
+
+All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/CLAUDE.md`: one subtask per slice, then checkpoint. Use the `design-audit`, `laws-of-ux` and `modern-web-guidance` skills for each UI slice.
+
+## 1. Baseline and approval
+
+- [ ] 1.1 Capture the current app (e2e mode) at 390 × 844, 844 × 390, 1440 × 900 in light and dark, empty / generating / ready / score-open states, into `openspec/changes/responsive-layout-and-design-tokens/baseline/`; verify the screenshots exist and list the visible problems in this task
+- [ ] 1.2 Build `mockups/layouts.html` (static, tokens inlined) for the three layouts in empty, generating, ready and playing states, light and dark; get the user's approval of the arrangement table in `design.md` Decision 2 and record changes there
+
+## 2. Tokens and theme
+
+- [ ] 2.1 `src/theme/tokens.ts` and `src/theme/index.ts` (palette per scheme, typography in rem, spacing, radii, component defaults incl. 44 px `IconButton`, focus-visible ring); unit test that every text/background token pair meets 4.5:1 and icon/border pairs 3:1 in both schemes
+- [ ] 2.2 `ThemeProvider` + `CssBaseline enableColorScheme` in `main.tsx` following `prefers-color-scheme`; delete `src/index.css` rules and `App/App.css`; JSON views take the scheme's style; verify `npm test` and a dark-mode screenshot
+- [ ] 2.3 `index.html`: `viewport-fit=cover`, `theme-color` metas per scheme, app icon in `public/`, title fallback; html/body background; verify with a WebKit/Chromium safe-area emulation scenario (`layout-safe-areas.spec.ts`)
+- [ ] 2.4 Lint rule against color literals in `sx` outside `src/theme/`; fix the existing ones (e.g. `PartDownloads` hover hack); verify `npm run lint`
+
+## 3. Shell and layouts
+
+- [ ] 3.1 `useLayout()` with the two media queries; unit test of the size → layout table including 820 × 1180 and 667 × 375
+- [ ] 3.2 `AppShell` with grid areas, `100dvh`, safe-area padding, and the transport bar docked at the bottom (from `multitrack-web-audio-playback`); `App/index.tsx` reduced to state + composition; scenario `layout-no-horizontal-scroll.spec.ts` at 320 px to 1440 px with a 6-part score
+- [ ] 3.3 `TopBar` per layout (title, Score toggle, Upload) and move About / license per Decision 2; component tests for each layout
+- [ ] 3.4 Rotation keeps state: scenario `layout-rotate-keeps-state.spec.ts` (playing + lyrics draft survive portrait ↔ landscape)
+- [ ] 3.5 Phone landscape: part list scroll region and the ≥ 270 px content height; scenario at 844 × 390 and 667 × 375
+
+## 4. Score viewer
+
+- [ ] 4.1 Rewrite `OpenSheetMusicDisplay` as a memoized function component with `ResizeObserver` (width-only, debounced) and load-on-file-change; component test with a mocked OSMD that counts `render()` calls (no render on unrelated prop changes)
+- [ ] 4.2 Score placement per layout (portrait full-screen dialog, landscape side pane with expand, desktop main column) ; scenarios for each layout including "Playback does not re-render the score"
+
+- [ ] 4.3 Score dark mode: resolve `match | light | dark` with the stored choice (`scoreAppearance`), map to `scorePage`/`scoreInk` tokens, apply through OSMD colour options (check whether the installed OSMD supports `darkMode`) and re-render without reloading or losing scroll; unit tests for resolution and persistence, component test that changing appearance calls `render()` but not `load()`; scenario `score-dark-mode.spec.ts` renders every fixture in dark mode and fails on any SVG `fill`/`stroke` below 4.5:1 against the page
+- [ ] 4.4 "Score appearance" control (Match theme, Light page, Dark page) in the score pane header and the portrait score dialog; component test for names and selection; scenarios for the spec's "Light page in a dark app", "Choice remembered" and "Scheme changes while the score is open"
+
+## 5. Status and empty state
+
+- [ ] 5.1 `StatusArea` (`role="status"`, errors `role="alert"` with Retry for voice load); component tests for each message in the spec
+- [ ] 5.2 `EmptyState` with primary upload, explanation, "Try a sample" (sample copied to `public/samples/`), and desktop drag-and-drop; component test for drop handling and scenario `empty-state.spec.ts`
+
+## 6. Integration checks
+
+- [ ] 6.0 Update the e2e page object for the new shell (top bar Upload, Score toggle, status area); verify every fast- and full-lane pipeline scenario still passes unchanged otherwise
+- [ ] 6.1 Axe scans (both schemes) on empty, generating, ready, playing and score-open states at the three viewports; verify no violations
+- [ ] 6.2 Emulated `iPhone 15`, `iPhone SE`, `Pixel 7` in both orientations: screenshots attached to the checkpoint; reduced-motion and 200% zoom scenario
+- [ ] 6.3 Update `musicxml-singer-with-oddvoices/README.md` (layouts and theme tokens) and `CLAUDE.md` design rules; verify links resolve
+
+## 7. Manual device checks
+
+- [ ] 7.1 iPhone (Safari and Home Screen) and Android: both orientations, notch/safe areas, rotation while playing, on-screen keyboard while editing lyrics, dark and light, the dark score in a dim room and in sunlight, largest text size
+
+## Follow-ups
+
+<!-- Park unrelated findings here (one line each: what, where seen, repro). -->
+
+- [ ] F.1 At 390 px wide the part's voice select is half off-screen (x 340–404) and the download-chip row's grid covers it, so it cannot be tapped. Seen in e2e-browser-tests task 1.3; repro: `e2e/page-object.spec.ts` "page object changes a part's voice" on `chromium-phone-portrait`, which is marked `test.fail` until this is fixed (remove the mark when it passes). Expected to be fixed by tasks 3.2 / 3.5 here and by the part card in `accessible-part-mixer-controls`.
+  - First CI run with WebKit (PR 12): WebKit's emulated tap at 390 px does reach the select, so only `chromium-phone-portrait` is marked `test.fail`; check the layout on a real iPhone too.
+
+## Workflow follow-up
+
+- Archive with `openspec archive responsive-layout-and-design-tokens` after review.
+- [ ] F.2 At 390 px wide the page is wider than the screen, so text that should wrap is cut off at the right edge: the upload error alert (`App`, e2e-browser-tests F.9) and the part's "no lyrics" note (`Part`, F.5) both lose their ends, and the transport row's time field runs off-screen. Seen in e2e-browser-tests F.9 (screenshot of `invalid-upload` at `chromium-phone-portrait`). Check with a no-horizontal-overflow assertion at 390 × 844 once the layout is reworked.

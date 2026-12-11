@@ -1,0 +1,90 @@
+// Fake synthesizer for the browser tests' fast lane (`vite --mode e2e`). vite.config.ts swaps it in
+// for oddvoicesClient.ts in that mode only, so no voice files, WebAssembly or worker are needed.
+// Each part sings one sine tone at its first target frequency, lasting until its last event, so
+// tests can tell parts apart by frequency. Never included in production builds (checked by
+// scripts/check-no-fake-client.mjs).
+
+import { OddVoiceJSON, EventType } from "../oddVoiceJSON/oddVoiceHelpers";
+import { Voice } from "./oddvoicesUtils";
+import type { SynthesisClient } from "./synthesisClient";
+
+/** Marker string the production build check looks for. Keep it in this file only. */
+export const FAKE_SYNTHESIS_MARKER = "__fake_oddvoices_synthesis__";
+
+export const FAKE_SAMPLE_RATE = 22050;
+const DEFAULT_FREQUENCY = 440;
+const AMPLITUDE = 0.3;
+
+/** The tone a part is faked with: its first target frequency, lasting until its last event. */
+export const fakeToneForPart = (oddVoiceJson: OddVoiceJSON): { frequency: number; seconds: number } => {
+    const firstPitch = oddVoiceJson.events.find(
+        (event) =>
+            (event.type === EventType.SetTargetFrequency || event.type === EventType.SetFrequencyImmediate) &&
+            event.frequency > 0
+    );
+    const seconds = oddVoiceJson.events.reduce((latest, event) => Math.max(latest, event.time), 0);
+    return { frequency: firstPitch?.frequency ?? DEFAULT_FREQUENCY, seconds };
+};
+
+/** A mono 16-bit PCM WAV file holding a sine tone. */
+export const createToneWav = (frequency: number, seconds: number, sampleRate = FAKE_SAMPLE_RATE): Uint8Array => {
+    const frames = Math.max(1, Math.round(seconds * sampleRate));
+    const dataBytes = frames * 2;
+    const buffer = new ArrayBuffer(44 + dataBytes);
+    const view = new DataView(buffer);
+    const writeAscii = (offset: number, text: string) => {
+        for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
+    };
+    writeAscii(0, "RIFF");
+    view.setUint32(4, 36 + dataBytes, true);
+    writeAscii(8, "WAVE");
+    writeAscii(12, "fmt ");
+    view.setUint32(16, 16, true); // fmt chunk size
+    view.setUint16(20, 1, true); // PCM
+    view.setUint16(22, 1, true); // mono
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true); // byte rate
+    view.setUint16(32, 2, true); // block align
+    view.setUint16(34, 16, true); // bits per sample
+    writeAscii(36, "data");
+    view.setUint32(40, dataBytes, true);
+    for (let i = 0; i < frames; i++) {
+        const sample = Math.sin((2 * Math.PI * frequency * i) / sampleRate) * AMPLITUDE;
+        view.setInt16(44 + i * 2, Math.round(sample * 0x7fff), true);
+    }
+    return new Uint8Array(buffer);
+};
+
+/** Drop-in replacement for the real `OddVoicesClient` (same export name, so the build alias can swap it). */
+export class OddVoicesClient implements SynthesisClient {
+    private terminated = false;
+    readonly marker = FAKE_SYNTHESIS_MARKER;
+
+    private settle<T>(value: () => T): Promise<T> {
+        // Resolve asynchronously, like the real worker, so loading states still render.
+        return new Promise((resolve, reject) =>
+            setTimeout(() => (this.terminated ? reject(new Error("OddVoices worker terminated")) : resolve(value())), 0)
+        );
+    }
+
+    init(): Promise<void> {
+        return this.settle(() => undefined);
+    }
+
+    loadVoice(voice: Voice): Promise<void> {
+        void voice;
+        return this.settle(() => undefined);
+    }
+
+    sing(oddVoiceJson: OddVoiceJSON, voice: Voice): Promise<Uint8Array> {
+        void voice;
+        return this.settle(() => {
+            const { frequency, seconds } = fakeToneForPart(oddVoiceJson);
+            return createToneWav(frequency, seconds);
+        });
+    }
+
+    terminate() {
+        this.terminated = true;
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "source": "https://github.com/VehpuS/choir-lms/tree/main/.github/skills/design-audit",
+  "date": "December 2026",
+  "abstract": "Workspace skill for auditing and improving the MusicXML Singer web app UI with a structured, approval-gated design review flow across phone portrait, phone landscape and desktop. Adapted from the choir-lms design-audit skill.",
+  "references": [
+    "https://developer.apple.com/design/human-interface-guidelines/",
+    "https://www.w3.org/WAI/WCAG22/quickref/",
+    "https://www.interaction-design.org/literature/article/dieter-rams-10-timeless-commandments-for-good-design"
+  ]
+}
