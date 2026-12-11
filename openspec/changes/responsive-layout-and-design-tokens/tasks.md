@@ -23,7 +23,10 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 2. Tokens and theme
 
-- [ ] 2.1 `src/theme/tokens.ts` and `src/theme/index.ts` (palette per scheme, typography in rem, spacing, radii, component defaults incl. 44 px `IconButton`, focus-visible ring); unit test that every text/background token pair meets 4.5:1 and icon/border pairs 3:1 in both schemes
+- [x] 2.1 `src/theme/tokens.ts` and `src/theme/index.ts` (palette per scheme, typography in rem, spacing, radii, component defaults incl. 44 px `IconButton`, focus-visible ring); unit test that every text/background token pair meets 4.5:1 and icon/border pairs 3:1 in both schemes
+  - `tokens.ts`: the Nocturne neutral and accent ramps unchanged, semantic roles per scheme (`bg`, `surface`, `surfaceRaised`, `text`, `textSecondary`, `accent`, `onAccent`, `accentSoft`, `border`, `divider`, `danger`, `success`, `focusRing`), `scoreColors` per score appearance, a rem type scale (nothing below 13 px, buttons in sentence case), 8 px spacing, radii 8 / 12 / 16, `minTarget` 44 and the focus ring width. The light accent is `#5b4fa8` (between Nocturne accent 600 and 700) for 6.7:1 on white.
+  - `index.ts`: `createAppTheme(scheme)`; 44 px minimum on `Button`, `IconButton`, `ToggleButton`; a 44 px slider thumb hit area; a 3 px focus-visible ring; underlined links; control borders in `border`; no dark-mode paper overlay. Not used by the app until 2.2.
+  - Tests: `tokens.test.ts` checks every text role on every ground at 4.5:1, borders, focus ring and accent at 3:1, `onAccent` on `accent`, `text` on `accentSoft`, and score ink on page (checked to fail when a role is set too dim); `theme.test.ts` checks the theme reads the tokens.
 - [ ] 2.2 `ThemeProvider` + `CssBaseline enableColorScheme` in `main.tsx` following `prefers-color-scheme`; delete `src/index.css` rules and `App/App.css`; JSON views take the scheme's style; verify `npm test` and a dark-mode screenshot
 - [ ] 2.3 `index.html`: `viewport-fit=cover`, `theme-color` metas per scheme, app icon in `public/`, title fallback; html/body background; verify with a WebKit/Chromium safe-area emulation scenario (`layout-safe-areas.spec.ts`)
 - [ ] 2.4 Lint rule against color literals in `sx` outside `src/theme/`; fix the existing ones (e.g. `PartDownloads` hover hack); verify `npm run lint`
