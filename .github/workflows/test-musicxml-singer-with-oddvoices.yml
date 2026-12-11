@@ -40,6 +40,8 @@ jobs:
               run: npm ci
             - name: Type check
               run: npx tsc
+            - name: Type check browser tests
+              run: npm run typecheck:e2e
             - name: Lint
               run: npm run lint
             - name: Unit tests
@@ -77,3 +79,133 @@ jobs:
                   ls dist/assets/*.wasm dist/assets/*.data dist/assets/oddvoices.worker-*.js
             - name: Verify the browser tests' fake synthesizer is not in the production build
               run: npm run check:no-fake-client
+            - name: Upload the WebAssembly module for the browser tests
+              uses: actions/upload-artifact@v4
+              with:
+                  name: oddvoices-wasm
+                  path: musicxml-singer-with-oddvoices/src/oddvoices/js
+                  retention-days: 7
+
+    changes:
+        name: Detect changes that need real synthesis
+        runs-on: ubuntu-latest
+        outputs:
+            synthesis: ${{ steps.filter.outputs.synthesis }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Filter paths
+              id: filter
+              uses: dorny/paths-filter@v3
+              with:
+                  filters: |
+                      synthesis:
+                          - ".github/workflows/test-musicxml-singer-with-oddvoices.yml"
+                          - "musicxml-singer-with-oddvoices/src/oddvoices/**"
+                          - "musicxml-singer-with-oddvoices/src/oddVoiceJSON/**"
+                          - "musicxml-singer-with-oddvoices/src/musicXmlParsing/**"
+                          - "musicxml-singer-with-oddvoices/src/components/MediaControls/**"
+                          - "musicxml-singer-with-oddvoices/src/components/Part/**"
+                          - "musicxml-singer-with-oddvoices/e2e/**"
+                          - "musicxml-singer-with-oddvoices/scripts/check-full-lane.mjs"
+                          - "musicxml-singer-with-oddvoices/vite.config.ts"
+                          - "musicxml-singer-with-oddvoices/package.json"
+                          - "musicxml-singer-with-oddvoices/package-lock.json"
+
+    e2e-fast:
+        name: Browser tests, fast lane (fake synthesis, Chromium and WebKit)
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: "npm"
+                  cache-dependency-path: "musicxml-singer-with-oddvoices/package-lock.json"
+            - name: Install dependencies
+              run: npm ci
+            - name: Cache Playwright browsers
+              id: playwright-cache
+              uses: actions/cache@v4
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ hashFiles('musicxml-singer-with-oddvoices/package-lock.json') }}
+            - name: Install Playwright browsers
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
+              run: npx playwright install chromium webkit
+            - name: Install the browsers' system dependencies
+              run: npx playwright install-deps chromium webkit
+            - name: Browser tests
+              run: npm run e2e
+            - name: Upload report and traces
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: e2e-fast-report
+                  path: |
+                      musicxml-singer-with-oddvoices/playwright-report
+                      musicxml-singer-with-oddvoices/test-results
+                  retention-days: 14
+
+    e2e-full:
+        name: Browser tests, full lane (real synthesis, Chromium)
+        needs: [build-wasm, changes]
+        # Pull requests run it only when synthesis, conversion, playback, the tests or the build change.
+        if: github.event_name != 'pull_request' || needs.changes.outputs.synthesis == 'true'
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: "npm"
+                  cache-dependency-path: "musicxml-singer-with-oddvoices/package-lock.json"
+            - name: Install dependencies
+              run: npm ci
+            - name: Download the WebAssembly module
+              uses: actions/download-artifact@v4
+              with:
+                  name: oddvoices-wasm
+                  path: musicxml-singer-with-oddvoices/src/oddvoices/js
+            - name: Find the voice's Git LFS object id
+              id: voice
+              # -I matches from the repository root. Fail rather than cache under an empty key.
+              run: |
+                  oid=$(git lfs ls-files -l -I "musicxml-singer-with-oddvoices/public/voices/air.voice" | cut -d' ' -f1)
+                  test -n "$oid"
+                  echo "oid=$oid" >> "$GITHUB_OUTPUT"
+            - name: Restore the voice from the cache
+              id: voice-cache
+              uses: actions/cache@v4
+              with:
+                  path: musicxml-singer-with-oddvoices/public/voices/air.voice
+                  key: voice-air-${{ steps.voice.outputs.oid }}
+            - name: Fetch the voice from Git LFS (cache miss only)
+              if: steps.voice-cache.outputs.cache-hit != 'true'
+              run: git lfs pull --include "musicxml-singer-with-oddvoices/public/voices/air.voice"
+            - name: Cache Playwright browsers
+              id: playwright-cache
+              uses: actions/cache@v4
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-chromium-${{ runner.os }}-${{ hashFiles('musicxml-singer-with-oddvoices/package-lock.json') }}
+            - name: Install Chromium
+              if: steps.playwright-cache.outputs.cache-hit != 'true'
+              run: npx playwright install chromium
+            - name: Install Chromium's system dependencies
+              run: npx playwright install-deps chromium
+            - name: Browser tests
+              run: npm run e2e:full
+            - name: Upload report and traces
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: e2e-full-report
+                  path: |
+                      musicxml-singer-with-oddvoices/playwright-report
+                      musicxml-singer-with-oddvoices/test-results
+                  retention-days: 14
