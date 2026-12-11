@@ -15,7 +15,7 @@ import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ErrorIcon from "@mui/icons-material/Error";
 
 import { AboutSection } from "../AboutSection";
-import { MediaControls } from "../MediaControls";
+import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
 import { LicenseFooter } from "../LicenseFooter";
 import { Part } from "../Part";
@@ -153,7 +153,7 @@ function App() {
                                     setRawFile={setRawFile}
                                     onUploadError={setUploadError}
                                 />
-                                {audioOutputs.length > 0 && <MediaControls />}
+                                {oddVoiceOutputs.length > 0 && <TransportBar />}
                             </Paper>
                         </Grid>
                         {uploadError && (

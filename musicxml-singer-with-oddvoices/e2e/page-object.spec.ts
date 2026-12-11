@@ -19,15 +19,27 @@ test("page object drives every control in today's UI", async ({ page }) => {
 
     await app.play();
     await expect.poll(() => app.isPlaying()).toBe(true);
-    await expect.poll(async () => Math.min(...(await app.partPositions()))).toBeGreaterThan(0.2);
+    await expect.poll(() => app.position()).toBeGreaterThan(0.2);
     await app.pause();
     await expect.poll(() => app.isPlaying()).toBe(false);
     await app.seek(1);
-    await expect.poll(() => app.partPositions()).toEqual([1, 1, 1]);
+    await expect.poll(() => app.position()).toBe(1);
+    await expect(app.positionSlider).toHaveAttribute("aria-valuetext", /^0:01 of \d+:\d\d$/);
+    await app.skipBack();
+    await expect.poll(() => app.position()).toBe(0);
+    await app.skipForward();
+    const scoreLength = await app.duration(); // about 2 s: forward stops at the end
+    await expect.poll(() => app.position()).toBe(Math.min(5, scoreLength));
     await app.stop();
-    await expect.poll(() => app.partPositions()).toEqual([0, 0, 0]);
+    await expect.poll(() => app.position()).toBe(0);
 
-    await expect(app.solo(PARTS[0])).rejects.toThrow("not in this UI yet");
+    await app.solo(PARTS[0]);
+    expect(await app.isPressed(PARTS[0], "Solo")).toBe(true);
+    expect(await app.partGain(PARTS[1])).toBe(0);
+    await app.mute(PARTS[0]);
+    expect(await app.isPressed(PARTS[0], "Mute")).toBe(true);
+    expect(await app.partGain(PARTS[0])).toBe(0);
+    expect(await app.currentLyric(PARTS[0])).toBe(""); // stopped: no current lyric shown
 
     expect((await app.downloadAudio(PARTS[0])).suggestedFilename()).toBe("Piano_chord-level_1-3.wav");
     expect((await app.downloadJson(PARTS[0])).suggestedFilename()).toBe("Piano_chord-level_1-3.json");

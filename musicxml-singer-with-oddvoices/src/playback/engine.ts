@@ -45,6 +45,8 @@ export interface PlaybackEngineOptions {
 }
 
 interface Part {
+    /** The WAV as loaded (not copied): `wav.samples` is a view on it. */
+    bytes: Uint8Array;
     wav: WavPcm;
     gain: EngineGainNode | null;
     /** Frames per chunk; the whole part when its rate differs from the context's (no resampling seams). */
@@ -131,7 +133,15 @@ export class PlaybackEngine<Id = string> {
     load(id: Id, wavBytes: Uint8Array) {
         const wav = readWav(wavBytes);
         this.unloadPart(id);
-        const part: Part = { wav, gain: null, chunkFrames: 0, nextChunk: 0, appliedGain: 1, sources: new Set() };
+        const part: Part = {
+            bytes: wavBytes,
+            wav,
+            gain: null,
+            chunkFrames: 0,
+            nextChunk: 0,
+            appliedGain: 1,
+            sources: new Set(),
+        };
         this.parts.set(id, part);
         if (this.context) this.connectPart(part);
         this.updateDuration();
@@ -176,6 +186,26 @@ export class PlaybackEngine<Id = string> {
 
     has(id: Id) {
         return this.parts.has(id);
+    }
+
+    /** Ids of the loaded parts, in load order. */
+    partIds(): Id[] {
+        return [...this.parts.keys()];
+    }
+
+    /** The WAV bytes a part plays, as loaded. */
+    loadedBytes(id: Id): Uint8Array | undefined {
+        return this.parts.get(id)?.bytes;
+    }
+
+    /** The gain a part plays at now, after mute and solo. */
+    effectiveGain(id: Id): number | undefined {
+        return this.parts.get(id)?.appliedGain;
+    }
+
+    /** The audio context's state, or undefined before the first play. */
+    get contextState(): string | undefined {
+        return this.context?.state;
     }
 
     // --- Transport ---------------------------------------------------------------------------------------------

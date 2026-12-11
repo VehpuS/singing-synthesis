@@ -1,5 +1,6 @@
 import React from "react";
 
+import { installPlaybackDiagnostics } from "./diagnostics";
 import { PlaybackEngine } from "./engine";
 import { PlaybackContext } from "./usePlayback";
 
@@ -56,13 +57,15 @@ export function PlaybackProvider({
         }
     }, [engine, audioOutputs, regeneratingParts, scoreVersion]);
 
-    React.useEffect(
-        () => () => {
+    React.useEffect(() => {
+        const uninstall = installPlaybackDiagnostics(engine);
+        const loadedParts = loaded.current;
+        return () => {
+            uninstall();
             engine.dispose();
-            loaded.current.clear();
-        },
-        [engine]
-    );
+            loadedParts.clear();
+        };
+    }, [engine]);
 
     return <PlaybackContext.Provider value={engine}>{children}</PlaybackContext.Provider>;
 }
