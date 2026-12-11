@@ -152,6 +152,33 @@ describe("OpenSheetMusicDisplay", () => {
         expect(osmd.render).not.toHaveBeenCalled();
     });
 
+    it("changes appearance by restyling only: no load, no render, same OSMD", async () => {
+        const { container, rerender } = render(<OpenSheetMusicDisplay file="<score-a/>" appearance="light" />);
+        await loaded();
+        const surface = container.querySelector<HTMLElement>("[data-score-appearance]")!;
+        expect(getComputedStyle(surface).backgroundColor).toBe("rgb(255, 255, 255)");
+
+        rerender(<OpenSheetMusicDisplay file="<score-a/>" appearance="dark" />);
+        await loaded();
+        expect(surface.dataset.scoreAppearance).toBe("dark");
+        expect(getComputedStyle(surface).backgroundColor).toBe("rgb(22, 24, 38)");
+        expect(getComputedStyle(surface).color).toBe("rgb(233, 233, 237)");
+        expect(osmd.instances).toHaveLength(1);
+        expect(osmd.load).toHaveBeenCalledTimes(1);
+        expect(osmd.render).toHaveBeenCalledTimes(1);
+    });
+
+    it("draws OSMD's default black in the ink colour and leaves other colours alone", async () => {
+        const { container } = render(<OpenSheetMusicDisplay file="<score-a/>" appearance="dark" />);
+        await loaded();
+        const drawing = container.querySelector("[data-score-appearance] > div:last-child")!;
+        drawing.innerHTML =
+            '<svg><path data-testid="ink" fill="#000000" stroke="#000000"/><path data-testid="red" fill="#ff0000"/></svg>';
+        expect(getComputedStyle(screen.getByTestId("ink")).fill).toBe("currentColor");
+        expect(getComputedStyle(screen.getByTestId("ink")).stroke).toBe("currentColor");
+        expect(getComputedStyle(screen.getByTestId("red")).fill).not.toBe("currentColor");
+    });
+
     it("clears OSMD when it unmounts", async () => {
         const { unmount } = render(<OpenSheetMusicDisplay file="<score-a/>" />);
         await loaded();

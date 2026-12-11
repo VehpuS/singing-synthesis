@@ -308,4 +308,58 @@ export class AppPage {
     async scrollToEnd() {
         await this.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     }
+
+    // --- Score --------------------------------------------------------------------------------
+
+    /** Show the score (today: expand the "View MusicXML" accordion) and wait until OSMD has drawn it. */
+    async openScore() {
+        const toggle = this.page.getByRole("button", { name: "View MusicXML" });
+        if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+            await toggle.click();
+        }
+        await expect(this.scoreDrawing.locator("path").first()).toBeAttached({ timeout: 20_000 });
+    }
+
+    /** OSMD's drawing of the score (its first page). */
+    private get scoreDrawing(): Locator {
+        return this.page.locator('[data-score-appearance] svg[id^="osmdSvgPage"]');
+    }
+
+    /**
+     * The score page's colour and every distinct colour the drawing paints with (computed fill and stroke of each
+     * shape and text element, "currentColor" resolved), as CSS rgb() strings.
+     */
+    async scoreColors(): Promise<{ appearance: string; page: string; paints: string[] }> {
+        return this.page.evaluate(() => {
+            const surface = document.querySelector<HTMLElement>("[data-score-appearance]")!;
+            const paints = new Set<string>();
+            // Elements that paint; groups only pass colours on.
+            const painting = "path, rect, line, polyline, polygon, circle, ellipse, text, tspan";
+            const drawn = surface.querySelectorAll<SVGElement>(`svg[id^="osmdSvgPage"] :is(${painting})`);
+            for (const element of drawn) {
+                const style = getComputedStyle(element);
+                for (const paint of [style.fill, style.stroke]) {
+                    if (!paint || paint === "none" || /rgba\(.*,\s*0\)$/.test(paint)) continue;
+                    paints.add(/^currentcolor$/i.test(paint) ? style.color : paint);
+                }
+            }
+            return {
+                appearance: surface.dataset.scoreAppearance ?? "",
+                page: getComputedStyle(surface).backgroundColor,
+                paints: [...paints],
+            };
+        });
+    }
+
+    /**
+     * Marks the score's current drawing, so a later `isSameScoreDrawing()` tells whether OSMD loaded or laid out the
+     * score again in between (either replaces the SVG).
+     */
+    async markScoreDrawing() {
+        await this.scoreDrawing.evaluate((svg) => svg.setAttribute("data-e2e-mark", "1"));
+    }
+
+    async isSameScoreDrawing(): Promise<boolean> {
+        return (await this.scoreDrawing.getAttribute("data-e2e-mark")) === "1";
+    }
 }
