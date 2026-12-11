@@ -22,7 +22,9 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - `satb-short.musicxml`: Soprano/Alto/Tenor/Bass, one word per half note, Alto rests in bar 4 (6–8 s); parts start on C5, E4, G3, C3 (the fake synthesizer's tones, distinct for the Goertzel checks in 2.3). `not-musicxml.xml`: well-formed XML, not a score.
   - `src/oddVoiceJSON/tests/satbShort.test.ts` asserts part split, lyrics, note-on times, length and first pitches, and pins the whole conversion in `e2e/fixtures/satb-short.oddvoices.json` (`toMatchFileSnapshot`; same shape as the per-part JSON download, for 3.4). Changing one word fails it.
   - `e2e/fixtures.ts` moved to `e2e/fixtures/index.ts` (`FIXTURES.satbShort`, `notMusicXml`, `chordExample`).
-- [ ] 1.5 Fast-lane scenario `upload-generates-parts.spec.ts`: upload `satb-short` and a chord fixture; expected part names (incl. chord levels) appear and become ready; no console errors; verify it passes on all fast-lane projects
+- [x] 1.5 Fast-lane scenario `upload-generates-parts.spec.ts`: upload `satb-short` and a chord fixture; expected part names (incl. chord levels) appear and become ready; no console errors; verify it passes on all fast-lane projects
+  - Passes on the 3 Chromium projects (×3 repeats, no flakes); WebKit runs in CI (4.1).
+  - `e2e/helpers/page-errors.ts` collects page errors, console errors, failed requests and HTTP ≥ 400 (the spec's "no request fails"); smoke test uses it. Ignores media loads Chromium aborts after reading metadata (`ERR_ABORTED` on the 16 s WAVs; the URLs stay valid, checked).
 
 ## 2. Audio helpers
 
