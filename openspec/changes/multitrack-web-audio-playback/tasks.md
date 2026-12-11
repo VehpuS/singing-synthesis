@@ -31,7 +31,10 @@ Deferred: see Follow-ups (D.1). The engine plays directly to `context.destinatio
 
 ## 4. React integration and transport bar
 
-- [ ] 4.1 `PlaybackProvider` / `usePlayback()` wired to `audioOutputs` in `App`; position via `requestAnimationFrame` only while playing; component test that loading/unloading follows `audioOutputs`
+- [x] 4.1 `PlaybackProvider` / `usePlayback()` wired to `audioOutputs` in `App`; position via `requestAnimationFrame` only while playing; component test that loading/unloading follows `audioOutputs`
+  - `PlaybackProvider` (`src/playback/PlaybackProvider.tsx`) takes `audioOutputs`, `regeneratingParts` and `scoreVersion`: it loads each part that has audio (part index as id), reloads only parts whose bytes changed, unloads parts that are gone or regenerating (silent until the new audio arrives), resets the engine when `scoreVersion` changes, warns and leaves out bytes it can't read, and disposes the engine on unmount. `usePlayback()` (`useSyncExternalStore` on the engine) and `usePlaybackPosition()` (animation frames only while playing; engine changes otherwise) in `usePlayback.ts`.
+  - `useGenerateAudio` now reports `regeneratingParts` (a part that has audio and is generating new audio; cleared on success or failure). `App` wraps everything in the provider and bumps `scoreVersion` on each upload. The old media controls still drive the per-part players until 4.2/4.4.
+  - Tests: 8 in `PlaybackProvider.test.tsx`, 2 more in `useGenerateAudio.test.tsx`. Fast lane in Chromium unchanged (48 passed).
 - [ ] 4.2 `TransportBar` component (play/pause toggle, stop, back/forward 5 s, position slider with `aria-valuetext`, elapsed/total) replacing `MediaControls` in the toolbar; rewrite `MediaControls.test.tsx` as `TransportBar.test.tsx` covering names, toggle state, disabled-before-ready
 - [ ] 4.3 Keyboard shortcuts (Space, Left, Right) that ignore inputs, textareas, sliders, buttons; component test for the "Typing lyrics" scenario
 - [ ] 4.4 Remove the per-part `<audio controls>`; add `PartCurrentLyric` (binary search over `lyricsEvents`, unit-tested) and a minimal Mute / Solo pair per part with `aria-pressed`; update `PartAudio.test.tsx` / `Part.test.tsx`

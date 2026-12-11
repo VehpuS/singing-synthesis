@@ -31,6 +31,16 @@ export const useGenerateAudio = () => {
     // The request whose audio each part currently has.
     const shownRequests = React.useRef<Array<PartRequest | undefined>>([]);
     const [partErrors, setPartErrors] = React.useState<Array<PartGenerationError | undefined>>([]);
+    // Parts that have audio and are generating new audio for it (lyrics edited or voice changed).
+    const [regeneratingParts, setRegeneratingParts] = React.useState<boolean[]>([]);
+    const setRegenerating = React.useCallback((splitIndex: number, regenerating: boolean) => {
+        setRegeneratingParts((prev) => {
+            if (!!prev[splitIndex] === regenerating) return prev;
+            const next = [...prev];
+            next[splitIndex] = regenerating;
+            return next;
+        });
+    }, []);
     const setPartError = React.useCallback((splitIndex: number, error: PartGenerationError | undefined) => {
         setPartErrors((prev) => {
             if (prev[splitIndex] === error) return prev;
@@ -56,6 +66,7 @@ export const useGenerateAudio = () => {
             }
             const request: PartRequest = { oddVoiceJson, voice };
             latestRequests.current[splitIndex] = request;
+            if (shownRequests.current[splitIndex]) setRegenerating(splitIndex, true);
 
             let outputAudio: Uint8Array;
             try {
@@ -72,6 +83,7 @@ export const useGenerateAudio = () => {
                 latestRequests.current[splitIndex] = shown;
                 const error: PartGenerationError = { voice, voiceInUse: shown?.voice, message };
                 setPartError(splitIndex, error);
+                setRegenerating(splitIndex, false);
                 return { ok: false, error };
             }
             if (latestRequests.current[splitIndex] !== request) {
@@ -79,6 +91,7 @@ export const useGenerateAudio = () => {
             }
             shownRequests.current[splitIndex] = request;
             setPartError(splitIndex, undefined);
+            setRegenerating(splitIndex, false);
             setAudioOutputs((prev) => {
                 const next = [...prev];
                 next[splitIndex] = outputAudio;
@@ -86,7 +99,7 @@ export const useGenerateAudio = () => {
             });
             return { ok: true };
         },
-        [generateVoiceFromOddVoiceJson, setPartError]
+        [generateVoiceFromOddVoiceJson, setPartError, setRegenerating]
     );
 
     const resetAudioOutputs = React.useCallback(() => {
@@ -94,10 +107,12 @@ export const useGenerateAudio = () => {
         shownRequests.current = [];
         setAudioOutputs([]);
         setPartErrors([]);
+        setRegeneratingParts([]);
     }, []);
 
     return {
         audioOutputs,
+        regeneratingParts,
         partErrors,
         isLoadingApp,
         isLoadingVoice,
