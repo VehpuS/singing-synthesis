@@ -396,6 +396,141 @@ describe("PlaybackEngine", () => {
         });
     });
 
+    describe("starting audio on phones", () => {
+        it("sets the audio session to playback before the context starts", () => {
+            const order: string[] = [];
+            const session = {
+                get type() {
+                    return "auto";
+                },
+                set type(value: string) {
+                    order.push(`session=${value}`);
+                },
+            };
+            const created = fakeContextFactory();
+            engine = new PlaybackEngine<string>({
+                createContext: (options) => {
+                    order.push("createContext");
+                    const context = created.create(options);
+                    const resume = context.resume.bind(context);
+                    context.resume = () => {
+                        order.push("resume");
+                        return resume();
+                    };
+                    return context;
+                },
+                audioSession: () => session,
+                startTimer: manualTimer().start,
+            });
+            engine.load("soprano", wav(10));
+
+            engine.play();
+
+            expect(order).toEqual(["session=playback", "createContext", "resume"]);
+        });
+
+        it("leaves a session already set to playback alone, and plays without the API", () => {
+            const set = vi.fn();
+            const session = {
+                get type() {
+                    return "playback";
+                },
+                set type(value: string) {
+                    set(value);
+                },
+            };
+            engine = new PlaybackEngine<string>({
+                createContext: fakeContextFactory().create,
+                audioSession: () => session,
+                startTimer: manualTimer().start,
+            });
+            engine.load("soprano", wav(10));
+            engine.play();
+            expect(set).not.toHaveBeenCalled();
+
+            ({ engine } = setUp()); // no navigator.audioSession in jsdom
+            engine.load("soprano", wav(10));
+            engine.play();
+            expect(engine.state).toBe("playing");
+        });
+
+        it("keeps playing when setting the session type throws", () => {
+            const session = {
+                get type() {
+                    return "auto";
+                },
+                set type(_value: string) {
+                    throw new TypeError("unsupported type");
+                },
+            };
+            engine = new PlaybackEngine<string>({
+                createContext: fakeContextFactory().create,
+                audioSession: () => session,
+                startTimer: manualTimer().start,
+            });
+            engine.load("soprano", wav(10));
+
+            engine.play();
+
+            expect(engine.state).toBe("playing");
+        });
+
+        it("calls resume() synchronously inside play()", () => {
+            engine.load("soprano", wav(10));
+
+            engine.play();
+
+            expect(factory.context.resumeCalls).toBe(1); // no await between the tap and resume()
+        });
+
+        it("shows blocked, keeps the place and raises no unhandled error when the browser refuses (spec: Browser refuses to start)", async () => {
+            const refusing = fakeContextFactory({ rejectResume: true });
+            const refusingTimer = manualTimer();
+            engine = new PlaybackEngine<string>({ createContext: refusing.create, startTimer: refusingTimer.start });
+            engine.load("soprano", wav(30));
+            engine.seek(12);
+            const unhandled = vi.fn();
+            process.on("unhandledRejection", unhandled);
+
+            engine.play();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            process.off("unhandledRejection", unhandled);
+            expect(unhandled).not.toHaveBeenCalled();
+            expect(engine.state).toBe("blocked");
+            expect(engine.getPosition()).toBe(12);
+            expect(refusing.context.playingSources).toHaveLength(0);
+            expect(refusingTimer.running).toBe(0);
+        });
+
+        it("tries again on the next play after being blocked", async () => {
+            const refusing = fakeContextFactory({ rejectResume: true });
+            engine = new PlaybackEngine<string>({ createContext: refusing.create, startTimer: manualTimer().start });
+            engine.load("soprano", wav(30));
+            engine.play();
+            await Promise.resolve();
+            await Promise.resolve();
+            expect(engine.state).toBe("blocked");
+
+            engine.play();
+
+            expect(refusing.context.resumeCalls).toBe(2);
+            expect(engine.state).toBe("playing");
+        });
+
+        it("ignores a refusal that arrives after the user paused", async () => {
+            const refusing = fakeContextFactory({ rejectResume: true });
+            engine = new PlaybackEngine<string>({ createContext: refusing.create, startTimer: manualTimer().start });
+            engine.load("soprano", wav(30));
+
+            engine.play();
+            engine.pause();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+
+            expect(engine.state).toBe("paused");
+        });
+    });
+
     it("releases every part and closes the context on dispose", () => {
         engine.load("soprano", wav(10));
         engine.play();

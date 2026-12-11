@@ -49,6 +49,15 @@ export interface EngineContext {
 /** Creates the context on first play. Throws if the browser rejects the requested sample rate. */
 export type CreateContext = (options: { sampleRate?: number }) => EngineContext;
 
+/** The Audio Session API (Safari 17+): `type = "playback"` keeps the iOS silent switch from muting the page. */
+export interface EngineAudioSession {
+    type: string;
+}
+
+/** The browser's audio session, where it has one. */
+export const browserAudioSession = (): EngineAudioSession | undefined =>
+    (globalThis.navigator as (Navigator & { audioSession?: EngineAudioSession }) | undefined)?.audioSession;
+
 /** Starts a repeating timer and returns a function that cancels it. */
 export type StartTimer = (callback: () => void, intervalMs: number) => () => void;
 

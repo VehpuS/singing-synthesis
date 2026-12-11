@@ -1,9 +1,11 @@
 import {
     type CreateContext,
+    type EngineAudioSession,
     type EngineContext,
     type EngineGainNode,
     type EngineSourceNode,
     type StartTimer,
+    browserAudioSession,
     browserContext,
     browserTimer,
 } from "./engineTypes";
@@ -18,6 +20,7 @@ import { type WavPcm, pcmToFloat32, readWav, wavDuration } from "./wav";
  * end together. Framework-free: React reads it through `subscribe` / `getSnapshot`.
  */
 
+/** `blocked`: the browser refused to start audio; the next play (a new tap) tries again from the same position. */
 export type PlaybackState = "stopped" | "playing" | "paused" | "blocked";
 
 export interface PlaybackSnapshot<Id = string> {
@@ -30,6 +33,8 @@ export interface PlaybackSnapshot<Id = string> {
 
 export interface PlaybackEngineOptions {
     createContext?: CreateContext;
+    /** The audio session to set to "playback" before audio starts; defaults to `navigator.audioSession`. */
+    audioSession?: () => EngineAudioSession | undefined;
     startTimer?: StartTimer;
     chunkSeconds?: number;
     lookaheadSeconds?: number;
@@ -60,6 +65,7 @@ export const GAIN_TIME_CONSTANT_SECONDS = 0.015;
 
 export class PlaybackEngine<Id = string> {
     private readonly createContext: CreateContext;
+    private readonly audioSession: () => EngineAudioSession | undefined;
     private readonly startTimer: StartTimer;
     private readonly chunkSeconds: number;
     private readonly lookaheadSeconds: number;
@@ -72,6 +78,8 @@ export class PlaybackEngine<Id = string> {
     private master: EngineGainNode | null = null;
     private stopTimer: (() => void) | null = null;
 
+    /** Counts plays, so a late refusal of an earlier play's resume() is ignored. */
+    private playAttempt = 0;
     private snapshot: PlaybackSnapshot<Id> = { state: "stopped", duration: 0, mix: new Map() };
     /** Score position at `startTime` while playing; the position itself while stopped or paused. */
     private offset = 0;
@@ -80,6 +88,7 @@ export class PlaybackEngine<Id = string> {
 
     constructor(options: PlaybackEngineOptions = {}) {
         this.createContext = options.createContext ?? browserContext;
+        this.audioSession = options.audioSession ?? browserAudioSession;
         this.startTimer = options.startTimer ?? browserTimer;
         this.chunkSeconds = options.chunkSeconds ?? DEFAULT_CHUNK_SECONDS;
         this.lookaheadSeconds = options.lookaheadSeconds ?? DEFAULT_LOOKAHEAD_SECONDS;
@@ -171,12 +180,22 @@ export class PlaybackEngine<Id = string> {
 
     // --- Transport ---------------------------------------------------------------------------------------------
 
+    /**
+     * Starts every part from the current position. Call it directly from the tap or key handler: the audio session
+     * is set and `resume()` is called synchronously, before anything is awaited, as iOS requires.
+     */
     play() {
         if (this.snapshot.state === "playing" || this.parts.size === 0) return;
+        this.requestPlaybackSession();
         const context = this.ensureContext();
-        context.resume().catch(() => {
-            // Task 3.1 turns a refused resume() into the "blocked" state.
-        });
+        const attempt = ++this.playAttempt;
+        context.resume().then(
+            () => undefined,
+            () => {
+                // Refused (no user gesture, or the device would not start audio): show it, keep the place.
+                if (attempt === this.playAttempt && this.snapshot.state === "playing") this.block();
+            }
+        );
         if (this.offset >= this.snapshot.duration) this.offset = 0;
         this.startAll(this.offset);
         this.stopTimer = this.startTimer(() => this.tick(), this.tickMs);
@@ -184,6 +203,10 @@ export class PlaybackEngine<Id = string> {
     }
 
     pause() {
+        if (this.snapshot.state === "blocked") {
+            this.setState("paused");
+            return;
+        }
         if (this.snapshot.state !== "playing") return;
         this.offset = this.getPosition();
         this.halt();
@@ -217,6 +240,22 @@ export class PlaybackEngine<Id = string> {
     }
 
     // --- Internals ---------------------------------------------------------------------------------------------
+
+    private requestPlaybackSession() {
+        const session = this.audioSession();
+        if (!session || session.type === "playback") return;
+        try {
+            session.type = "playback";
+        } catch {
+            // An unknown type throws in some versions; the page then plays with the default session.
+        }
+    }
+
+    private block() {
+        this.offset = this.getPosition();
+        this.halt();
+        this.setState("blocked");
+    }
 
     private ensureContext(): EngineContext {
         if (this.context) return this.context;

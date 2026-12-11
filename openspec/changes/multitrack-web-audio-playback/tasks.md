@@ -26,7 +26,8 @@ Deferred: see Follow-ups (D.1). The engine plays directly to `context.destinatio
 
 3.2 (media-stream sink) and 3.4 (Media Session) are deferred to D.1; 3.3 (interruptions) is out of scope.
 
-- [ ] 3.1 Lazy context creation and synchronous `resume()` in the play handler, with `navigator.audioSession.type = "playback"` set first where the API exists; `blocked` state with "Tap play to start audio"; unit tests with a fake context whose `resume()` rejects (no unhandled rejection) and with a stubbed `navigator.audioSession`
+- [x] 3.1 Lazy context creation and synchronous `resume()` in the play handler, with `navigator.audioSession.type = "playback"` set first where the API exists; `blocked` state with "Tap play to start audio"; unit tests with a fake context whose `resume()` rejects (no unhandled rejection) and with a stubbed `navigator.audioSession`
+  - `play()` sets `audioSession.type = "playback"` (injected `audioSession`, default `navigator.audioSession`; left alone if already set, ignored if missing or if setting throws), creates the context on first use and calls `resume()` synchronously. A refused `resume()` moves a still-playing engine to `blocked` at the position it started from (sources and timer stopped, no unhandled rejection); the next `play()` tries again; a refusal after a pause is ignored. The "Tap play to start audio" text belongs to the transport bar (4.2). 7 unit tests.
 
 ## 4. React integration and transport bar
 
