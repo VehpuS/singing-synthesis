@@ -122,7 +122,7 @@ The helpers have their own unit tests (`helpers/audio-analysis.test.ts`, run by 
 `fixtures/index.ts` lists them. `satb-short.musicxml` (Soprano, Alto, Tenor, Bass; 16 s; Alto rest at 6–8 s; parts
 start on C5, E4, G3, C3) is the main one. Its conversion is pinned in `satb-short.oddvoices.json` by
 `src/oddVoiceJSON/tests/satbShort.test.ts`. After an intended conversion change, run `npx vitest run -u` and review
-that file's diff. `not-musicxml.xml` is well-formed XML that is not a score.
+that file's diff. `two-voices.musicxml` has one part with two voices. `not-musicxml.xml` is well-formed XML that is not a score.
 
 ## Naming gaps in today's UI
 
@@ -146,5 +146,6 @@ The page object works around these until the UI changes fix them. Each fix only 
 | `edits-regenerate.spec.ts` › changing a part's voice | `full-chromium-phone-portrait` | same | `responsive-layout-and-design-tokens` F.1 |
 | `generation-audio-matches-score.spec.ts` | `chord-example-2.xml`, `tempo-example.xml` (`KNOWN_FAILURES`) | no lyrics, so every part is silent | `e2e-browser-tests` F.5 |
 | `invalid-upload.spec.ts` › is reported to the user | all | the error is uncaught and nothing is shown | `e2e-browser-tests` F.9 |
+| `generation-audio-matches-score.spec.ts`, `src/oddVoiceJSON/tests/twoVoices.test.ts` (`it.fails`) | `two-voices.musicxml` | each voice listed twice; voice 2's words run together | `e2e-browser-tests` F.11, F.12 |
 
 A `test.fail` mark makes Playwright report the scenario once it starts passing; remove the mark then.
