@@ -245,4 +245,67 @@ export class AppPage {
     async voice(name: string): Promise<string> {
         return (await this.part(name).getByRole("combobox").innerText()).trim();
     }
+
+    // --- Page frame ---------------------------------------------------------------------------
+
+    /** What the page shows before and around the app: colours, browser bar colour, title. */
+    async frame() {
+        return this.page.evaluate(() => {
+            const scheme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+            const themeColor = document
+                .querySelector(`meta[name="theme-color"][media="(prefers-color-scheme: ${scheme})"]`)
+                ?.getAttribute("content");
+            return {
+                htmlBackground: getComputedStyle(document.documentElement).backgroundColor,
+                bodyBackground: getComputedStyle(document.body).backgroundColor,
+                themeColor,
+                title: document.title,
+            };
+        });
+    }
+
+    /**
+     * Visible controls (buttons, links, sliders, inputs) that reach into the given page edges, e.g. the safe-area
+     * insets of a notched phone, as "role name" strings. Only controls wholly inside the viewport count; with `pinnedOnly`,
+     * only controls in a sticky or fixed container (those stay put while the page scrolls under them).
+     */
+    async controlsInEdges(
+        edges: { top: number; right: number; bottom: number; left: number },
+        { pinnedOnly = false } = {}
+    ): Promise<string[]> {
+        return this.page.evaluate(
+            ({ edges: { top, right, bottom, left }, pinnedOnly }) => {
+                const isPinned = (element: HTMLElement) => {
+                    for (let node: HTMLElement | null = element; node; node = node.parentElement) {
+                        if (["sticky", "fixed"].includes(getComputedStyle(node).position)) return true;
+                    }
+                    return false;
+                };
+                const width = innerWidth;
+                const height = innerHeight;
+                const controls = document.querySelectorAll<HTMLElement>(
+                    'button, a[href], input:not([type="file"]), select, textarea, [role="button"], [role="slider"], [role="combobox"]'
+                );
+                const hits: string[] = [];
+                for (const control of controls) {
+                    const box = control.getBoundingClientRect();
+                    // Wholly in the viewport: a control cut by the viewport edge is mid-scroll, which may pass under an inset.
+                    const visible = box.width > 0 && box.height > 0 && box.top >= 0 && box.bottom <= height;
+                    if (!visible || getComputedStyle(control).visibility === "hidden") continue;
+                    if (pinnedOnly && !isPinned(control)) continue;
+                    if (box.top < top || box.left < left || box.right > width - right || box.bottom > height - bottom) {
+                        const name = control.getAttribute("aria-label") ?? control.textContent?.trim() ?? "";
+                        hits.push(`${control.getAttribute("role") ?? control.tagName.toLowerCase()} "${name}"`);
+                    }
+                }
+                return hits;
+            },
+            { edges, pinnedOnly }
+        );
+    }
+
+    /** Scroll the page to its end (to bring sticky and docked parts of the layout into play). */
+    async scrollToEnd() {
+        await this.page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    }
 }

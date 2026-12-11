@@ -1,5 +1,5 @@
 /// <reference types="vitest" />
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
 import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 
@@ -23,21 +23,30 @@ const fakeSynthesisInE2eMode = (): Plugin => ({
     },
 });
 
+/** Used when a mode has no .env file setting VITE_APP_TITLE, so the page never shows the raw placeholder. */
+const DEFAULT_APP_TITLE = "MusicXML Singer with Odd Voices";
+
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
-    plugins: [react(), ...(mode === "e2e" ? [fakeSynthesisInE2eMode()] : [])],
-    test: {
-        environment: "jsdom",
-        globals: true,
-        setupFiles: "./src/tests/setup.ts",
-        // Playwright scenarios run with `npm run e2e`, not Vitest.
-        exclude: [...configDefaults.exclude, "e2e/**/*.spec.ts"],
-    },
-    worker: {
-        // The oddvoices worker imports an ES module, so the worker bundle must be an ES module too.
-        format: "es",
-    },
-    optimizeDeps: {
-        exclude: ["@rollup/browser"],
-    },
-}));
+export default defineConfig(({ mode }) => {
+    if (!loadEnv(mode, process.cwd(), "VITE_").VITE_APP_TITLE) {
+        // Only when nothing sets it: a value already in process.env would win over the .env files.
+        process.env.VITE_APP_TITLE = DEFAULT_APP_TITLE;
+    }
+    return {
+        plugins: [react(), ...(mode === "e2e" ? [fakeSynthesisInE2eMode()] : [])],
+        test: {
+            environment: "jsdom",
+            globals: true,
+            setupFiles: "./src/tests/setup.ts",
+            // Playwright scenarios run with `npm run e2e`, not Vitest.
+            exclude: [...configDefaults.exclude, "e2e/**/*.spec.ts"],
+        },
+        worker: {
+            // The oddvoices worker imports an ES module, so the worker bundle must be an ES module too.
+            format: "es",
+        },
+        optimizeDeps: {
+            exclude: ["@rollup/browser"],
+        },
+    };
+});

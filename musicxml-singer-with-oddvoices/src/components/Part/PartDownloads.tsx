@@ -30,19 +30,18 @@ export const PartDownloads: React.FC<PartDownloadsProps> = ({ output, splitParam
                     href={audioUrl}
                     download={fileNamePrefix + ".wav"}
                     icon={<GraphicEqIcon />}
-                    sx={{ "&:hover": { color: "grey.50" } }}
                 />
             </Grid>
             <Grid item>
                 <Chip
-                    color="secondary"
+                    color="primary"
+                    variant="outlined"
                     label="Download JSON"
                     component="a"
                     href={`data:text/json;charset=utf-8,${encodeURIComponent(JSON.stringify(output, null, 2))}`}
                     download={fileNamePrefix + ".json"}
                     clickable
                     icon={<DataObjectIcon />}
-                    sx={{ "&:hover": { color: "grey.50" } }}
                 />
             </Grid>
         </>

@@ -2,9 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Colours below are tokens from src/theme/tokens.ts (surface for the browser bars, bg for the page);
+         src/theme/indexHtml.test.ts keeps them in step. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#232532" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>%VITE_APP_TITLE%</title>
+    <style>
+      /* The page colour before the app's JavaScript loads, and behind any overscroll. */
+      html { background-color: #f4f4f8; }
+      @media (prefers-color-scheme: dark) {
+        html { background-color: #161826; }
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

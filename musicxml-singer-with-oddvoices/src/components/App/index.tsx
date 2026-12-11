@@ -24,8 +24,6 @@ import { useGenerateAudio } from "./useGenerateAudio";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
 
-import "./App.css";
-
 // The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
 const OpenSheetMusicDisplay = React.lazy(() => import("../OpenSheetMusicDisplay"));
 
@@ -83,11 +81,12 @@ function App() {
 
     return (
         <PlaybackProvider audioOutputs={audioOutputs} regeneratingParts={regeneratingParts} scoreVersion={scoreVersion}>
-            <Paper elevation={1} sx={{ maxWidth: 800, paddingInline: 3, marginInline: 1 }}>
+            <Paper elevation={1} sx={{ maxWidth: 800, paddingInline: 3, marginInline: "auto", marginBlock: 2 }}>
                 <Accordion
                     variant="outlined"
                     sx={{
-                        top: 0,
+                        // Below the notch: the page reaches under it (viewport-fit=cover). The shell replaces this in 3.2.
+                        top: "env(safe-area-inset-top, 0px)",
                         position: "sticky",
                         zIndex: 1,
                         backgroundColor: (theme) => theme.palette.background.paper,
@@ -134,7 +133,7 @@ function App() {
                         <Grid
                             item
                             sx={{
-                                top: 50,
+                                top: "calc(50px + env(safe-area-inset-top, 0px))",
                                 position: "sticky",
                                 zIndex: 1,
                             }}
