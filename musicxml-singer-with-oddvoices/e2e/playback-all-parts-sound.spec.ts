@@ -3,7 +3,14 @@ import { expect, test } from "@playwright/test";
 import { fakeToneForPart } from "../src/oddvoices/fakeOddvoicesClient";
 import { FIXTURES, SATB_SHORT_PINNED } from "./fixtures/index";
 import { collectPageErrors } from "./helpers/page-errors";
-import { type ProbeFrame, hasTone, installOutputProbe, pageNow, readProbe } from "./helpers/output-probe";
+import {
+    type ProbeFrame,
+    hasTone,
+    installOutputProbe,
+    pageNow,
+    readProbe,
+    recordNextClick,
+} from "./helpers/output-probe";
 import { AppPage } from "./pages/app";
 
 // Spec: score-audio-pipeline, "Playback plays all parts" (fast lane). With fake synthesis each part is one tone, so
@@ -27,8 +34,9 @@ test("play sounds every part together within 300 ms, and pause silences them", a
     await app.upload(FIXTURES.satbShort);
     await app.waitAllReady();
 
-    const pressedPlayAt = await pageNow(page);
+    const playClickedAt = await recordNextClick(page);
     await app.play();
+    const pressedPlayAt = await playClickedAt();
 
     await expect
         .poll(async () => (await readProbe(page, pressedPlayAt)).filter(allPartsSound).length, {
