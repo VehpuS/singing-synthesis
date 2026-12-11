@@ -2,9 +2,10 @@ import { defineConfig, devices, type Project } from "@playwright/test";
 
 import { VIEWPORTS } from "./viewports";
 
-// Full lane: the production build (`npm run build`, real oddvoices WebAssembly and voices) served
-// by `vite preview`. Runs only scenarios tagged @full, in Chromium. Synthesis is slow on CI
-// runners, so tests get a generous timeout. The prerequisite check comes with task 3.1.
+// Full lane: a production build (real oddvoices WebAssembly and voices) served by `vite preview`. Run it with
+// `npm run e2e:full`, which first checks the prerequisites (scripts/check-full-lane.mjs) and builds into dist-e2e/
+// (git-ignored, so the tracked dist/ is left alone). Runs only scenarios tagged @full, in Chromium. Synthesis is
+// slow on CI runners, so tests get a generous timeout.
 
 const PORT = 4174;
 const VIEWPORT_NAMES = ["desktop", "phone-portrait"] as const;
@@ -33,7 +34,7 @@ export default defineConfig({
     },
     projects,
     webServer: {
-        command: `npx vite preview --port ${PORT} --strictPort`,
+        command: `npx vite preview --outDir dist-e2e --port ${PORT} --strictPort`,
         url: `http://localhost:${PORT}`,
         // Playwright runs this from the config's folder; Vite must run from the app root.
         cwd: "..",

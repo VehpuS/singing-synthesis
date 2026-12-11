@@ -14,8 +14,9 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "e2e": "playwright test -c e2e/playwright.config.ts",
-    "e2e:full": "playwright test -c e2e/playwright.full.config.ts",
-    "typecheck:e2e": "tsc -p e2e/tsconfig.json"
+    "e2e:full": "node scripts/check-full-lane.mjs && vite build --outDir dist-e2e --emptyOutDir && playwright test -c e2e/playwright.full.config.ts",
+    "typecheck:e2e": "tsc -p e2e/tsconfig.json",
+    "check:full-lane": "node scripts/check-full-lane.mjs"
   },
   "dependencies": {
     "@emotion/react": "^11.11.3",

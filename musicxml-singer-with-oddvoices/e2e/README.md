@@ -19,6 +19,20 @@ npm run e2e -- --project=chromium-desktop e2e/smoke.spec.ts --trace off
 
 The cloud development environment has Chromium only; the WebKit projects run in CI.
 
+## Setting up the full lane
+
+`npm run e2e:full` checks its prerequisites first (`npm run check:full-lane`, `scripts/check-full-lane.mjs`) and
+says how to get what is missing:
+
+1. Emscripten, activated so `emcc` is on `PATH` (for example `source <emsdk>/emsdk_env.sh`).
+2. The oddvoices submodule and its dictionary: `git submodule update --init --recursive`, then
+   `git -C src/oddvoices/cpp/oddvoices lfs pull --include cmudict-0.7b`.
+3. The module: `npm run build-oddvoices` (writes `src/oddvoices/js/`).
+4. The voice (Git LFS), from the repository root:
+   `git lfs pull --include "musicxml-singer-with-oddvoices/public/voices/air.voice"`.
+
+It then builds into `dist-e2e/` (git-ignored; the tracked `dist/` is left alone) and serves that with `vite preview`.
+
 ## Writing scenarios
 
 - Drive the app only through `pages/app.ts` (the page object). Never put selectors in a scenario.

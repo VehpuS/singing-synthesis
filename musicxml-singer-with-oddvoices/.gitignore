@@ -31,5 +31,6 @@ public/oddvoices_wasm.wasm
 src/oddvoices/js/
 
 # Playwright
+dist-e2e/
 test-results/
 playwright-report/
