@@ -145,7 +145,6 @@ The page object works around these until the UI changes fix them. Each fix only 
 
 | Scenario | Where | Bug | Tracked in |
 | -------- | ----- | --- | ---------- |
-| `page-object.spec.ts` › changes a part's voice | `chromium-phone-portrait` (WebKit's tap reaches it) | voice select half off-screen and covered at 390 px | `responsive-layout-and-design-tokens` F.1 |
-| `edits-regenerate.spec.ts` › changing a part's voice; a voice that fails to load | `full-chromium-phone-portrait` | same | `responsive-layout-and-design-tokens` F.1 |
+| `page-object.spec.ts` › changes a part's voice | `chromium-phone-portrait` (WebKit's tap reaches it) | at 390 px the voice menu's "quake" option is covered by the menu backdrop | `responsive-layout-and-design-tokens` F.1 |
 
 A `test.fail` mark makes Playwright report the scenario once it starts passing; remove the mark then.

@@ -50,10 +50,10 @@ test("page object drives every control in today's UI", async ({ page }) => {
 });
 
 test("page object changes a part's voice", async ({ page }, testInfo) => {
-    // Known bug: at 390 px the voice select is half off-screen and the chip row covers it, so it
-    // cannot be tapped. Follow-up in openspec/changes/responsive-layout-and-design-tokens/tasks.md.
-    // When the layout is fixed this test passes and Playwright reports it: remove this line then. WebKit's tap still
-    // reaches the select at 390 px (CI), so only Chromium is marked.
+    // Known bug: at 390 px the voice menu's option "quake" (low in the list) cannot be tapped: the menu's backdrop
+    // takes the tap. The select itself opens since the per-part players were removed, and the full lane's "cicada"
+    // is reachable. Follow-up in openspec/changes/responsive-layout-and-design-tokens/tasks.md (F.1). When fixed this
+    // test passes and Playwright reports it: remove this mark then. WebKit's tap reaches it (CI), so only Chromium.
     test.fail(
         testInfo.project.name === "chromium-phone-portrait",
         "voice select unreachable at 390 px (layout follow-up)"
