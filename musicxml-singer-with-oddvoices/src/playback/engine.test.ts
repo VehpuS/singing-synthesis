@@ -65,6 +65,33 @@ describe("PlaybackEngine", () => {
         expect(context.sources.every((source) => source.offset === 0)).toBe(true);
     });
 
+    it("starts from the very beginning even if the context's clock moves while play() schedules", () => {
+        const created = fakeContextFactory();
+        engine = new PlaybackEngine<string>({
+            createContext: (options) => {
+                const context = created.create(options) as FakeAudioContext;
+                const createBuffer = context.createBuffer.bind(context);
+                // A just-created browser context can advance a render quantum mid-call.
+                context.createBuffer = (...args) => {
+                    context.currentTime += 0.023;
+                    return createBuffer(...args);
+                };
+                return context;
+            },
+            startTimer: manualTimer().start,
+            startDelaySeconds: START_DELAY,
+        });
+        engine.load("soprano", wav(10));
+        engine.load("alto", wav(10));
+
+        engine.play();
+
+        expect(created.context.sources.map((source) => [source.startedAt, source.offset])).toEqual([
+            [START_DELAY, 0],
+            [START_DELAY, 0],
+        ]);
+    });
+
     it("advances the shared position with the audio clock", () => {
         engine.load("soprano", wav(10));
         engine.play();
@@ -229,6 +256,28 @@ describe("PlaybackEngine", () => {
         expect(() => engine.load("soprano", new Uint8Array([1, 2, 3]))).toThrow(/WAV/);
         expect(engine.has("soprano")).toBe(true);
         expect(engine.duration).toBe(10);
+    });
+
+    it("reports where each part started, on one timeline after play and seek", () => {
+        engine.load("soprano", wav(60));
+        engine.load("alto", wav(60));
+        expect(engine.partStarts().size).toBe(0);
+
+        engine.play();
+        expect(Object.fromEntries(engine.partStarts())).toEqual({
+            soprano: { contextTime: START_DELAY, scoreTime: 0 },
+            alto: { contextTime: START_DELAY, scoreTime: 0 },
+        });
+
+        factory.context.advanceTo(3);
+        engine.seek(25);
+        for (const start of engine.partStarts().values()) {
+            expect(start.contextTime).toBeCloseTo(3 + START_DELAY);
+            expect(start.scoreTime).toBeCloseTo(25);
+        }
+
+        engine.pause();
+        expect(engine.partStarts().size).toBe(0);
     });
 
     describe("parts replaced while playing", () => {

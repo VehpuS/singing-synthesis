@@ -19,15 +19,27 @@ test("page object drives every control in today's UI", async ({ page }) => {
 
     await app.play();
     await expect.poll(() => app.isPlaying()).toBe(true);
-    await expect.poll(async () => Math.min(...(await app.partPositions()))).toBeGreaterThan(0.2);
+    await expect.poll(() => app.position()).toBeGreaterThan(0.2);
     await app.pause();
     await expect.poll(() => app.isPlaying()).toBe(false);
     await app.seek(1);
-    await expect.poll(() => app.partPositions()).toEqual([1, 1, 1]);
+    await expect.poll(() => app.position()).toBe(1);
+    await expect(app.positionSlider).toHaveAttribute("aria-valuetext", /^0:01 of \d+:\d\d$/);
+    await app.skipBack();
+    await expect.poll(() => app.position()).toBe(0);
+    await app.skipForward();
+    const scoreLength = await app.duration(); // about 2 s: forward stops at the end
+    await expect.poll(() => app.position()).toBe(Math.min(5, scoreLength));
     await app.stop();
-    await expect.poll(() => app.partPositions()).toEqual([0, 0, 0]);
+    await expect.poll(() => app.position()).toBe(0);
 
-    await expect(app.solo(PARTS[0])).rejects.toThrow("not in this UI yet");
+    await app.solo(PARTS[0]);
+    expect(await app.isPressed(PARTS[0], "Solo")).toBe(true);
+    expect(await app.partGain(PARTS[1])).toBe(0);
+    await app.mute(PARTS[0]);
+    expect(await app.isPressed(PARTS[0], "Mute")).toBe(true);
+    expect(await app.partGain(PARTS[0])).toBe(0);
+    expect(await app.currentLyric(PARTS[0])).toBe(""); // stopped: no current lyric shown
 
     expect((await app.downloadAudio(PARTS[0])).suggestedFilename()).toBe("Piano_chord-level_1-3.wav");
     expect((await app.downloadJson(PARTS[0])).suggestedFilename()).toBe("Piano_chord-level_1-3.json");
@@ -38,10 +50,10 @@ test("page object drives every control in today's UI", async ({ page }) => {
 });
 
 test("page object changes a part's voice", async ({ page }, testInfo) => {
-    // Known bug: at 390 px the voice select is half off-screen and the chip row covers it, so it
-    // cannot be tapped. Follow-up in openspec/changes/responsive-layout-and-design-tokens/tasks.md.
-    // When the layout is fixed this test passes and Playwright reports it: remove this line then. WebKit's tap still
-    // reaches the select at 390 px (CI), so only Chromium is marked.
+    // Known bug: at 390 px the voice menu's option "quake" (low in the list) cannot be tapped: the menu's backdrop
+    // takes the tap. The select itself opens since the per-part players were removed, and the full lane's "cicada"
+    // is reachable. Follow-up in openspec/changes/responsive-layout-and-design-tokens/tasks.md (F.1). When fixed this
+    // test passes and Playwright reports it: remove this mark then. WebKit's tap reaches it (CI), so only Chromium.
     test.fail(
         testInfo.project.name === "chromium-phone-portrait",
         "voice select unreachable at 390 px (layout follow-up)"

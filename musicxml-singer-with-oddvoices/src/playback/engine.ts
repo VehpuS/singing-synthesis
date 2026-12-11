@@ -45,6 +45,8 @@ export interface PlaybackEngineOptions {
 }
 
 interface Part {
+    /** The WAV as loaded (not copied): `wav.samples` is a view on it. */
+    bytes: Uint8Array;
     wav: WavPcm;
     gain: EngineGainNode | null;
     /** Frames per chunk; the whole part when its rate differs from the context's (no resampling seams). */
@@ -53,7 +55,15 @@ interface Part {
     nextChunk: number;
     /** Gain last applied to `gain`, to ramp only parts whose gain changes. */
     appliedGain: number;
+    /** The first source started since the last play, seek or join: when, and from which score time. */
+    firstStart: PartStart | null;
     sources: Set<EngineSourceNode>;
+}
+
+/** Where a part's playback began: context time `contextTime` plays score time `scoreTime`. */
+export interface PartStart {
+    contextTime: number;
+    scoreTime: number;
 }
 
 export const DEFAULT_CHUNK_SECONDS = 20;
@@ -131,13 +141,23 @@ export class PlaybackEngine<Id = string> {
     load(id: Id, wavBytes: Uint8Array) {
         const wav = readWav(wavBytes);
         this.unloadPart(id);
-        const part: Part = { wav, gain: null, chunkFrames: 0, nextChunk: 0, appliedGain: 1, sources: new Set() };
+        const part: Part = {
+            bytes: wavBytes,
+            wav,
+            gain: null,
+            chunkFrames: 0,
+            nextChunk: 0,
+            appliedGain: 1,
+            firstStart: null,
+            sources: new Set(),
+        };
         this.parts.set(id, part);
         if (this.context) this.connectPart(part);
         this.updateDuration();
         this.applyGains();
         if (this.snapshot.state === "playing") {
             part.nextChunk = this.chunkAt(part, this.getPosition());
+            part.firstStart = null;
             this.scheduleAhead();
         }
     }
@@ -176,6 +196,33 @@ export class PlaybackEngine<Id = string> {
 
     has(id: Id) {
         return this.parts.has(id);
+    }
+
+    /** Ids of the loaded parts, in load order. */
+    partIds(): Id[] {
+        return [...this.parts.keys()];
+    }
+
+    /** The WAV bytes a part plays, as loaded. */
+    loadedBytes(id: Id): Uint8Array | undefined {
+        return this.parts.get(id)?.bytes;
+    }
+
+    /** Each playing part's start since the last play, seek or join; all parts share one timeline. */
+    partStarts(): Map<Id, PartStart> {
+        const starts = new Map<Id, PartStart>();
+        for (const [id, part] of this.parts) if (part.firstStart) starts.set(id, part.firstStart);
+        return starts;
+    }
+
+    /** The gain a part plays at now, after mute and solo. */
+    effectiveGain(id: Id): number | undefined {
+        return this.parts.get(id)?.appliedGain;
+    }
+
+    /** The audio context's state, or undefined before the first play. */
+    get contextState(): string | undefined {
+        return this.context?.state;
     }
 
     // --- Transport ---------------------------------------------------------------------------------------------
@@ -301,8 +348,13 @@ export class PlaybackEngine<Id = string> {
         const context = this.context!;
         this.offset = position;
         this.startTime = context.currentTime + this.startDelaySeconds;
-        for (const part of this.parts.values()) part.nextChunk = this.chunkAt(part, position);
-        this.scheduleAhead();
+        for (const part of this.parts.values()) {
+            part.nextChunk = this.chunkAt(part, position);
+            part.firstStart = null;
+        }
+        // From the start time itself: a just-created context's clock can move during this call, and "now + delay"
+        // would then clip the first few milliseconds.
+        this.scheduleAhead(this.startTime);
     }
 
     /** Index of the chunk of `part` that holds score position `position`. */
@@ -310,20 +362,23 @@ export class PlaybackEngine<Id = string> {
         return Math.floor((position * part.wav.sampleRate) / part.chunkFrames);
     }
 
-    /** Schedules each part's chunks that begin before the lookahead horizon. */
-    private scheduleAhead() {
+    /**
+     * Schedules each part's chunks that begin before the lookahead horizon. A chunk whose moment is before `notBefore`
+     * starts at `notBefore`, partway in (default: as soon as possible).
+     */
+    private scheduleAhead(notBefore = this.context!.currentTime + this.startDelaySeconds) {
         const horizon = this.getPosition() + this.lookaheadSeconds;
         for (const part of this.parts.values()) {
             while (part.nextChunk * part.chunkFrames < part.wav.frames) {
                 const chunkStart = (part.nextChunk * part.chunkFrames) / part.wav.sampleRate;
                 if (chunkStart >= horizon) break;
-                this.scheduleChunk(part, part.nextChunk);
+                this.scheduleChunk(part, part.nextChunk, notBefore);
                 part.nextChunk++;
             }
         }
     }
 
-    private scheduleChunk(part: Part, index: number) {
+    private scheduleChunk(part: Part, index: number, notBefore: number) {
         const context = this.context!;
         const { wav, chunkFrames } = part;
         const firstFrame = index * chunkFrames;
@@ -341,13 +396,11 @@ export class PlaybackEngine<Id = string> {
 
         // Where the chunk sits on the shared timeline. If that moment has passed (the play/seek position is inside
         // the chunk, or the part joined mid-play), start it as soon as possible, partway in, still on the timeline.
-        const when = this.startTime + (firstFrame / wav.sampleRate - this.offset);
-        const earliest = context.currentTime + this.startDelaySeconds;
-        if (when >= earliest) {
-            source.start(when);
-        } else {
-            source.start(earliest, earliest - when);
-        }
+        const chunkStart = firstFrame / wav.sampleRate;
+        const when = this.startTime + (chunkStart - this.offset);
+        const [startAt, startOffset] = when >= notBefore ? [when, 0] : [notBefore, notBefore - when];
+        source.start(startAt, startOffset);
+        part.firstStart ??= { contextTime: startAt, scoreTime: chunkStart + startOffset };
         part.sources.add(source);
     }
 
@@ -397,6 +450,7 @@ export class PlaybackEngine<Id = string> {
             source.disconnect();
         }
         part.sources.clear();
+        part.firstStart = null;
     }
 
     private updateDuration() {

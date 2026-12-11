@@ -19,6 +19,14 @@ Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-sy
 - Each voice file (60-95 MB) is downloaded and parsed once per page load and cached inside the module. Only the default voice (`air`) is fetched on startup; other voices are fetched the first time a part uses them.
 - The pronunciation dictionary is parsed once, when the worker starts.
 
+## How playback works
+
+- Every part plays through one Web Audio engine (`src/playback/engine.ts`), so all parts share one clock and one position: one transport bar plays, pauses, stops, skips 5 s and seeks the whole score (Space and the arrow keys work too, except while typing). Each part has Mute and Solo, and shows the syllable it sings at the current position.
+- The engine keeps each part's WAV as the bytes synthesis produced (`src/playback/wav.ts` reads them without copying) and turns 20 s at a time into an `AudioBuffer`, keeping 40 s scheduled ahead. All parts' chunks sit on one timeline, so they start, seek and end together. The `AudioContext` runs at the WAVs' sample rate so chunk seams fall on exact samples; if the browser refuses that rate, each part plays from one full-length buffer instead.
+- Phones: the context is created and resumed inside the tap on Play, and `navigator.audioSession.type` is set to `"playback"` where the browser has it (Safari 17+), so the iPhone silent switch does not mute the preview. If the browser still refuses to start audio, the transport says "Tap play to start audio". Playback with the screen locked, lock-screen controls and phone calls are not handled (see the `multitrack-web-audio-playback` change's follow-ups).
+- A part that is regenerating (lyrics or voice changed) is silent until its new audio is ready, then rejoins in step; a new upload stops playback and releases the previous score.
+- `window.__playbackDiagnostics` (`src/playback/diagnostics.ts`) is a read-only view of the engine (state, position, each part's start, gain and loaded audio) used by the browser tests.
+
 ## How to test the App
 
 Run `npm test`. It runs the component tests, the conversion test suite and the browser-test helpers' unit tests with Vitest.

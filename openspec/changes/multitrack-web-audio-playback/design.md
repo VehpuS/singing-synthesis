@@ -68,7 +68,7 @@ The engine takes an injected `createContext()` so Vitest uses a fake context wit
 
 ### 6. Browser tests build on `e2e-browser-tests`
 
-The Playwright suite, fake synthesis mode, output probe and page object come from `e2e-browser-tests`, which lands first and covers today's media-element playback. This change updates the page object for the transport bar and adds scenarios. The engine exposes read-only diagnostics on `window.__playbackDiagnostics` only in the e2e mode (per-part scheduled start times, effective gains, context state); the output probe's Web Audio path then checks what is actually heard. The existing full-lane scenarios (generation, real playback, downloads) must keep passing unchanged except for page-object locators.
+The Playwright suite, fake synthesis mode, output probe and page object come from `e2e-browser-tests`, which lands first and covers today's media-element playback. This change updates the page object for the transport bar and adds scenarios. The engine exposes read-only diagnostics on `window.__playbackDiagnostics` in every build, because the full lane tests the production build (state, position, effective gains, context state, the SHA-256 of each part's loaded WAV); they expose only what the page already holds and change nothing; the output probe's Web Audio path then checks what is actually heard. The existing full-lane scenarios (generation, real playback, downloads) must keep passing unchanged except for page-object locators.
 
 ## Risks / Trade-offs
 

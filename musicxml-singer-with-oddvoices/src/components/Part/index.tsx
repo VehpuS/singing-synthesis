@@ -11,7 +11,7 @@ import {
 import { JsonView, collapseAllNested, darkStyles } from "react-json-view-lite";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
-import { PartAudio } from "./PartAudio";
+import { PartPlayback } from "./PartPlayback";
 import { SplitParams, createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { OddVoiceJSON } from "../../oddVoiceJSON/oddVoiceHelpers";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
@@ -83,7 +83,7 @@ export const Part: React.FC<PartProps> = ({
             {audioOutput ? (
                 <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={1}>
                     <Grid item>
-                        <PartAudio audioOutput={audioOutput} lyricsEvents={lyricsEvents} />
+                        <PartPlayback splitIndex={splitIndex} lyricsEvents={lyricsEvents} />
                     </Grid>
                     <PartDownloads output={output} splitParams={splitParams} audioOutput={audioOutput} />
                     <Grid item>

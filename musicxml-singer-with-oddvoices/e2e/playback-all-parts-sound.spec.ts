@@ -19,12 +19,6 @@ const FREQUENCIES = PART_TONES.map((t) => t.frequency);
 const allPartsSound = (frame: ProbeFrame) => FREQUENCIES.every((f) => hasTone(frame, f));
 const anyPartSounds = (frame: ProbeFrame) => FREQUENCIES.some((f) => hasTone(frame, f));
 
-test.beforeEach(async ({ browserName }) => {
-    // Today's players are <audio> elements, heard through captureStream(), which WebKit lacks. After
-    // multitrack-web-audio-playback the probe hears the Web Audio path, and this scenario runs on WebKit too.
-    test.skip(browserName === "webkit", "media-element path needs captureStream() (Chromium only)");
-});
-
 test("play sounds every part together within 300 ms, and pause silences them", async ({ page }) => {
     const errors = collectPageErrors(page);
     await installOutputProbe(page, { frequencies: FREQUENCIES });

@@ -1,5 +1,8 @@
 import { expect, type Download, type Locator, type Page } from "@playwright/test";
 
+// Declares window.__playbackDiagnostics, the engine's read-only view the transport methods read.
+import type {} from "../../src/playback/diagnostics";
+
 /**
  * The one place browser scenarios learn how to drive the app. Scenarios call these methods and
  * never use selectors directly, so when a UI change renames or moves a control only this file
@@ -76,69 +79,110 @@ export class AppPage {
 
     // --- Transport ----------------------------------------------------------------------------
 
-    /** Today's transport is a toggle group whose buttons are named "italic", "underlined", "color". */
+    /** The one transport bar for the whole score. */
     private get transport(): Locator {
-        return this.page.getByRole("group", { name: "text formatting" });
+        return this.page.getByRole("group", { name: "Playback" });
     }
 
     async play() {
-        await this.transport.getByRole("button", { name: "italic", exact: true }).click();
+        await this.transport.getByRole("button", { name: "Play", exact: true }).click();
     }
 
     async pause() {
-        await this.transport.getByRole("button", { name: "underlined", exact: true }).click();
+        await this.transport.getByRole("button", { name: "Pause", exact: true }).click();
     }
 
     async stop() {
-        // Both Stop and "Jump to" are named "color"; Stop comes first.
-        await this.transport.getByRole("button", { name: "color", exact: true }).first().click();
+        await this.transport.getByRole("button", { name: "Stop", exact: true }).click();
     }
 
+    async skipBack() {
+        await this.transport.getByRole("button", { name: "Back 5 seconds" }).click();
+    }
+
+    async skipForward() {
+        await this.transport.getByRole("button", { name: "Forward 5 seconds" }).click();
+    }
+
+    /** The position slider; its value text reads e.g. "1:30 of 3:05". */
+    get positionSlider(): Locator {
+        return this.transport.getByRole("slider", { name: "Position" });
+    }
+
+    /** Seek with the position slider's keyboard: Home, then one Right arrow per second. */
     async seek(seconds: number) {
-        await this.transport.getByRole("spinbutton", { name: "Enter time in seconds" }).fill(String(seconds));
-        await this.transport.getByRole("button", { name: "color", exact: true }).nth(1).click();
+        await this.positionSlider.focus();
+        await this.page.keyboard.press("Home");
+        for (let i = 0; i < seconds; i++) await this.page.keyboard.press("ArrowRight");
     }
 
-    /**
-     * The playback position of every part, in seconds. Today each part has its own <audio>
-     * element; the multitrack change replaces this with the engine's single position.
-     */
-    async partPositions(): Promise<number[]> {
-        return this.page
-            .locator("audio")
-            .evaluateAll((elements) => elements.map((element) => (element as HTMLAudioElement).currentTime));
+    /** The shared playback position in seconds, from the engine's read-only diagnostics. */
+    async position(): Promise<number> {
+        return this.page.evaluate(() => window.__playbackDiagnostics?.position() ?? Number.NaN);
+    }
+
+    /** The score length in seconds (the longest part), from the diagnostics. */
+    async duration(): Promise<number> {
+        return this.page.evaluate(() => window.__playbackDiagnostics?.duration() ?? Number.NaN);
     }
 
     async isPlaying(): Promise<boolean> {
-        return this.page
-            .locator("audio")
-            .evaluateAll((elements) => elements.some((element) => !(element as HTMLAudioElement).paused));
+        return this.page.evaluate(() => window.__playbackDiagnostics?.state() === "playing");
     }
 
-    // --- Mix (not in today's UI) --------------------------------------------------------------
+    // --- Mix ----------------------------------------------------------------------------------
 
-    async solo(name: string): Promise<never> {
-        throw new Error(`Solo is not in this UI yet (part "${name}"); added by multitrack-web-audio-playback.`);
+    async solo(name: string) {
+        await this.part(name).getByRole("button", { name: "Solo", exact: true }).click();
     }
 
-    async mute(name: string): Promise<never> {
-        throw new Error(`Mute is not in this UI yet (part "${name}"); added by multitrack-web-audio-playback.`);
+    async mute(name: string) {
+        await this.part(name).getByRole("button", { name: "Mute", exact: true }).click();
+    }
+
+    /** Whether a part's Solo or Mute button is pressed. */
+    async isPressed(name: string, button: "Solo" | "Mute"): Promise<boolean> {
+        const pressed = await this.part(name)
+            .getByRole("button", { name: button, exact: true })
+            .getAttribute("aria-pressed");
+        return pressed === "true";
+    }
+
+    /** The gain a part plays at after mute and solo (diagnostics). */
+    async partGain(name: string): Promise<number | undefined> {
+        const index = await this.partIndex(name);
+        return this.page.evaluate((i) => window.__playbackDiagnostics?.partGain(i), index);
+    }
+
+    /** Where each playing part started since the last play or seek: context time and score time (diagnostics). */
+    async partStarts(): Promise<Array<{ part: number; contextTime: number; scoreTime: number }>> {
+        return this.page.evaluate(() => window.__playbackDiagnostics?.partStarts() ?? []);
+    }
+
+    /** The lyric a part shows for the current position, or "" when it shows none. */
+    async currentLyric(name: string): Promise<string> {
+        const lyric = this.part(name).getByTestId("current-lyric");
+        if (!(await lyric.isVisible())) return "";
+        return ((await lyric.textContent()) ?? "").trim();
     }
 
     // --- Downloads ----------------------------------------------------------------------------
 
+    /** A part's 0-based index: its "Part N" heading, minus one. The playback engine uses it as the part id. */
+    private async partIndex(name: string): Promise<number> {
+        const heading = this.part(name).getByRole("heading", { name: /^Part \d+$/ });
+        return Number((await heading.innerText()).replace(/\D/g, "")) - 1;
+    }
+
     /**
-     * SHA-256 (hex) of the audio the app plays for a part. Today that is the part's <audio> source; the multitrack
-     * change replaces this with the engine's loaded bytes.
+     * SHA-256 (hex) of the audio the app plays for a part: the WAV loaded into the playback engine. Waits while the part
+     * has none loaded (not generated yet, or regenerating).
      */
     async playedAudioSha256(name: string): Promise<string> {
-        return this.part(name)
-            .locator("audio")
-            .evaluate(async (element) => {
-                const bytes = await (await fetch((element as HTMLAudioElement).src)).arrayBuffer();
-                const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-                return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
-            });
+        const index = await this.partIndex(name);
+        const read = () => this.page.evaluate((i) => window.__playbackDiagnostics?.partSha256(i), index);
+        await expect.poll(read, { message: `audio loaded for "${name}"`, timeout: 150_000 }).toBeDefined();
+        return (await read())!;
     }
 
     private async download(name: string, linkName: string): Promise<Download> {
@@ -157,15 +201,20 @@ export class AppPage {
 
     // --- Edits --------------------------------------------------------------------------------
 
-    /** Replace a part's lyrics and save; the part then regenerates. */
-    async editLyrics(name: string, lyrics: string) {
+    /** Open a part's lyrics editor without changing anything; returns its text area. */
+    async openLyricsEditor(name: string): Promise<Locator> {
         const part = this.part(name);
         // Open the "Lyrics" accordion by its heading: its summary button also holds a nested Copy button.
         await part.getByRole("heading", { name: "Lyrics", exact: true }).click();
         await part.getByRole("button", { name: "Edit", exact: true }).click();
         // The lyrics text area has no label; TextareaAutosize's hidden twin is not a textbox.
-        await part.getByRole("textbox").fill(lyrics);
-        await part.getByRole("button", { name: "Save", exact: true }).click();
+        return part.getByRole("textbox");
+    }
+
+    /** Replace a part's lyrics and save; the part then regenerates. */
+    async editLyrics(name: string, lyrics: string) {
+        await (await this.openLyricsEditor(name)).fill(lyrics);
+        await this.part(name).getByRole("button", { name: "Save", exact: true }).click();
     }
 
     /** The note a part shows when the score gives it no words and it is sung on "ah". */

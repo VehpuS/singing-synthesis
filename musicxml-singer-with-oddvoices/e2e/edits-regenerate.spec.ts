@@ -37,14 +37,7 @@ test("editing a part's lyrics regenerates it with the new lyrics @full", async (
     expect(errors).toEqual([]);
 });
 
-test("changing a part's voice regenerates it with that voice @full @nightly", async ({ page }, testInfo) => {
-    // Same layout bug as page-object.spec.ts: the voice select cannot be tapped at 390 px wide
-    // (responsive-layout-and-design-tokens follow-up F.1). Remove when fixed; Playwright reports it then.
-    test.fail(
-        testInfo.project.name.endsWith("phone-portrait"),
-        "voice select unreachable at 390 px (layout follow-up)"
-    );
-
+test("changing a part's voice regenerates it with that voice @full @nightly", async ({ page }) => {
     const errors = collectPageErrors(page);
     const app = new AppPage(page);
     await openSatbShort(app);
@@ -61,14 +54,7 @@ test("changing a part's voice regenerates it with that voice @full @nightly", as
     expect(errors).toEqual([]);
 });
 
-test("a voice that fails to load is reported, and the part keeps its voice and audio @full", async ({
-    page,
-}, testInfo) => {
-    // Same layout bug as above: the voice select cannot be tapped at 390 px wide (responsive F.1).
-    test.fail(
-        testInfo.project.name.endsWith("phone-portrait"),
-        "voice select unreachable at 390 px (layout follow-up)"
-    );
+test("a voice that fails to load is reported, and the part keeps its voice and audio @full", async ({ page }) => {
     // Serve cicada as a Git LFS pointer, as a deploy without LFS would (e2e-browser-tests F.8).
     await page.context().route("**/voices/cicada.voice", (route) =>
         route.fulfill({ body: "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n" })

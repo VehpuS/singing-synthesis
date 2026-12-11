@@ -92,9 +92,16 @@ Fast-lane actions time out after 10 s and full-lane actions after 15 s, so a blo
 
 `helpers/output-probe.ts` records what the page outputs: RMS and the level at chosen frequencies, every 50 ms.
 Install it before `open()` with `installOutputProbe(page, { frequencies })`, then `readProbe`, `firstSound`, `hasTone`.
-In the fast lane each part is one tone (`fakeToneForPart`), so a scenario tells parts apart by their tones. Today's
-players are `<audio>` elements, heard through `captureStream()`, which WebKit lacks: playback scenarios skip WebKit
-until `multitrack-web-audio-playback` moves playback to Web Audio, which the probe hears in every browser.
+In the fast lane each part is one tone (`fakeToneForPart`), so a scenario tells parts apart by their tones. The app
+plays through one Web Audio graph (`src/playback/engine.ts`), which the probe hears in every browser. The probe's
+media-element path (`captureStream()`, not in WebKit) is only used by its own self-test now.
+
+### Playback diagnostics
+
+The playback engine exposes a read-only `window.__playbackDiagnostics` (`src/playback/diagnostics.ts`) in every
+build, since the full lane tests the production build: state, shared position, score length, loaded parts, each
+part's effective gain after mute and solo, and the SHA-256 of the WAV each part plays. The page object reads the
+position, `isPlaying`, `partGain` and `playedAudioSha256` from it; everything else goes through the UI.
 
 ### Audio checks (full lane)
 
@@ -129,9 +136,6 @@ The page object works around these until the UI changes fix them. Each fix only 
 
 | Control | Today | Fixed by |
 | ------- | ----- | -------- |
-| Play / Pause / Stop | buttons named `italic`, `underlined`, `color` in a group named `text formatting` | `multitrack-web-audio-playback` (transport bar) |
-| Jump to | button also named `color`, plus a seconds field | `multitrack-web-audio-playback` (seek slider) |
-| Per-part players | native `<audio controls>`, not in the accessibility tree | `multitrack-web-audio-playback` |
 | Part | no container landmark; name is a level-6 heading after a "Part N" heading | `accessible-part-mixer-controls` (part card, F.1) |
 | Voice | combobox with no accessible name | `accessible-part-mixer-controls` |
 | Lyrics / Events / Debug Info | accordion buttons containing a nested "Copy" button | `accessible-part-mixer-controls` |
@@ -141,7 +145,6 @@ The page object works around these until the UI changes fix them. Each fix only 
 
 | Scenario | Where | Bug | Tracked in |
 | -------- | ----- | --- | ---------- |
-| `page-object.spec.ts` › changes a part's voice | `chromium-phone-portrait` (WebKit's tap reaches it) | voice select half off-screen and covered at 390 px | `responsive-layout-and-design-tokens` F.1 |
-| `edits-regenerate.spec.ts` › changing a part's voice; a voice that fails to load | `full-chromium-phone-portrait` | same | `responsive-layout-and-design-tokens` F.1 |
+| `page-object.spec.ts` › changes a part's voice | `chromium-phone-portrait` (WebKit's tap reaches it) | at 390 px the voice menu's "quake" option is covered by the menu backdrop | `responsive-layout-and-design-tokens` F.1 |
 
 A `test.fail` mark makes Playwright report the scenario once it starts passing; remove the mark then.
