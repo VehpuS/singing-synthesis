@@ -323,7 +323,7 @@ export class AppPage {
 
     /** Show the score (the top bar's "Score" toggle) and wait until OSMD has drawn it. */
     async openScore() {
-        const toggle = this.page.getByRole("banner").getByRole("button", { name: "Score", exact: true });
+        const toggle = this.scoreToggle();
         if ((await toggle.getAttribute("aria-pressed")) !== "true") {
             await toggle.click();
         }
@@ -340,6 +340,16 @@ export class AppPage {
         } else {
             await this.page.getByRole("button", { name: "About Oddvoices" }).click();
         }
+    }
+
+    /** The score's pane: a dialog in phone portrait, a region beside the parts elsewhere. */
+    scorePane(): Locator {
+        return this.page.locator('[aria-labelledby="score-pane-title"]');
+    }
+
+    /** The top bar's Score toggle. */
+    scoreToggle(): Locator {
+        return this.page.getByRole("banner").getByRole("button", { name: "Score", exact: true });
     }
 
     /** OSMD's drawing of the score (its first page). */
