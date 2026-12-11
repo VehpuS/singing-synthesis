@@ -23,6 +23,8 @@ export default defineConfig({
     testMatch: "**/*.spec.ts",
     // @full: needs real synthesis. @both: runs in both lanes.
     grep: /@full|@both/,
+    // @nightly scenarios need extra voices (cicada), which only the nightly run fetches: set E2E_NIGHTLY=1 there.
+    grepInvert: process.env.E2E_NIGHTLY ? undefined : /@nightly/,
     timeout: 180_000,
     fullyParallel: false,
     forbidOnly: !!process.env.CI,
@@ -32,6 +34,9 @@ export default defineConfig({
     use: {
         baseURL: `http://localhost:${PORT}`,
         trace: process.env.CI ? "retain-on-failure" : "off",
+        // A blocked control fails fast as an error (which test.fail can expect), not as a test timeout. Waits for
+        // generation pass their own timeouts.
+        actionTimeout: 15_000,
     },
     projects,
     webServer: {

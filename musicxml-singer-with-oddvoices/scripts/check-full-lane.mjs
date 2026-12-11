@@ -1,8 +1,9 @@
 // Checks what the browser tests' full lane (real synthesis) needs before it builds and runs, and says how to get
-// what is missing. Usage: node scripts/check-full-lane.mjs [voice ...]   (default voice: air)
+// what is missing. Usage: node scripts/check-full-lane.mjs [voice ...]
+// Default voices: air, plus cicada when E2E_NIGHTLY is set (the @nightly scenarios use it).
 import { existsSync, openSync, readSync, statSync, closeSync } from "node:fs";
 
-const voices = process.argv.length > 2 ? process.argv.slice(2) : ["air"];
+const voices = process.argv.length > 2 ? process.argv.slice(2) : ["air", ...(process.env.E2E_NIGHTLY ? ["cicada"] : [])];
 const problems = [];
 
 const startsWith = (path, prefix) => {
