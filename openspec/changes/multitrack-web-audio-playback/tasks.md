@@ -26,11 +26,15 @@ Deferred: see Follow-ups (D.1). The engine plays directly to `context.destinatio
 
 3.2 (media-stream sink) and 3.4 (Media Session) are deferred to D.1; 3.3 (interruptions) is out of scope.
 
-- [ ] 3.1 Lazy context creation and synchronous `resume()` in the play handler, with `navigator.audioSession.type = "playback"` set first where the API exists; `blocked` state with "Tap play to start audio"; unit tests with a fake context whose `resume()` rejects (no unhandled rejection) and with a stubbed `navigator.audioSession`
+- [x] 3.1 Lazy context creation and synchronous `resume()` in the play handler, with `navigator.audioSession.type = "playback"` set first where the API exists; `blocked` state with "Tap play to start audio"; unit tests with a fake context whose `resume()` rejects (no unhandled rejection) and with a stubbed `navigator.audioSession`
+  - `play()` sets `audioSession.type = "playback"` (injected `audioSession`, default `navigator.audioSession`; left alone if already set, ignored if missing or if setting throws), creates the context on first use and calls `resume()` synchronously. A refused `resume()` moves a still-playing engine to `blocked` at the position it started from (sources and timer stopped, no unhandled rejection); the next `play()` tries again; a refusal after a pause is ignored. The "Tap play to start audio" text belongs to the transport bar (4.2). 7 unit tests.
 
 ## 4. React integration and transport bar
 
-- [ ] 4.1 `PlaybackProvider` / `usePlayback()` wired to `audioOutputs` in `App`; position via `requestAnimationFrame` only while playing; component test that loading/unloading follows `audioOutputs`
+- [x] 4.1 `PlaybackProvider` / `usePlayback()` wired to `audioOutputs` in `App`; position via `requestAnimationFrame` only while playing; component test that loading/unloading follows `audioOutputs`
+  - `PlaybackProvider` (`src/playback/PlaybackProvider.tsx`) takes `audioOutputs`, `regeneratingParts` and `scoreVersion`: it loads each part that has audio (part index as id), reloads only parts whose bytes changed, unloads parts that are gone or regenerating (silent until the new audio arrives), resets the engine when `scoreVersion` changes, warns and leaves out bytes it can't read, and disposes the engine on unmount. `usePlayback()` (`useSyncExternalStore` on the engine) and `usePlaybackPosition()` (animation frames only while playing; engine changes otherwise) in `usePlayback.ts`.
+  - `useGenerateAudio` now reports `regeneratingParts` (a part that has audio and is generating new audio; cleared on success or failure). `App` wraps everything in the provider and bumps `scoreVersion` on each upload. The old media controls still drive the per-part players until 4.2/4.4.
+  - Tests: 8 in `PlaybackProvider.test.tsx`, 2 more in `useGenerateAudio.test.tsx`. Fast lane in Chromium unchanged (48 passed).
 - [ ] 4.2 `TransportBar` component (play/pause toggle, stop, back/forward 5 s, position slider with `aria-valuetext`, elapsed/total) replacing `MediaControls` in the toolbar; rewrite `MediaControls.test.tsx` as `TransportBar.test.tsx` covering names, toggle state, disabled-before-ready
 - [ ] 4.3 Keyboard shortcuts (Space, Left, Right) that ignore inputs, textareas, sliders, buttons; component test for the "Typing lyrics" scenario
 - [ ] 4.4 Remove the per-part `<audio controls>`; add `PartCurrentLyric` (binary search over `lyricsEvents`, unit-tested) and a minimal Mute / Solo pair per part with `aria-pressed`; update `PartAudio.test.tsx` / `Part.test.tsx`

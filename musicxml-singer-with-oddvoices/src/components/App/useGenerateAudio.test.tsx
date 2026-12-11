@@ -73,4 +73,42 @@ describe("useGenerateAudio", () => {
         expect(result.current.partErrors[0]).toBeUndefined();
         expect(result.current.audioOutputs[0]).toBe(AIR_AUDIO);
     });
+
+    it("reports a part as regenerating while new audio is made for it, not on its first generation", async () => {
+        const pending: Array<(audio: Uint8Array) => void> = [];
+        sing.mockImplementation(() => new Promise<Uint8Array>((resolve) => pending.push(resolve)));
+        const { result } = renderHook(() => useGenerateAudio());
+
+        let first!: Promise<unknown>;
+        act(() => {
+            first = result.current.generateAudioForPart(JSON_A, 0, Voice.air);
+        });
+        expect(result.current.regeneratingParts[0]).toBeFalsy(); // no audio yet: generating, not regenerating
+        await act(async () => {
+            pending[0](AIR_AUDIO);
+            await first;
+        });
+
+        let second!: Promise<unknown>;
+        act(() => {
+            second = result.current.generateAudioForPart(JSON_A, 0, Voice.cicada);
+        });
+        expect(result.current.regeneratingParts[0]).toBe(true);
+        await act(async () => {
+            pending[1](new Uint8Array([2]));
+            await second;
+        });
+        expect(result.current.regeneratingParts[0]).toBe(false);
+    });
+
+    it("stops reporting a part as regenerating when its new voice fails", async () => {
+        sing.mockResolvedValueOnce(AIR_AUDIO).mockRejectedValueOnce(new Error("Invalid magic word"));
+        const { result } = renderHook(() => useGenerateAudio());
+
+        await act(() => result.current.generateAudioForPart(JSON_A, 0, Voice.air));
+        await act(() => result.current.generateAudioForPart(JSON_A, 0, Voice.cicada));
+
+        expect(result.current.regeneratingParts[0]).toBe(false);
+        expect(result.current.audioOutputs[0]).toBe(AIR_AUDIO);
+    });
 });
