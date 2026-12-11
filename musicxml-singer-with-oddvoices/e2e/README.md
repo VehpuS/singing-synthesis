@@ -143,6 +143,6 @@ The page object works around these until the UI changes fix them. Each fix only 
 | Scenario | Where | Bug | Tracked in |
 | -------- | ----- | --- | ---------- |
 | `page-object.spec.ts` › changes a part's voice | `*-phone-portrait` | voice select half off-screen and covered at 390 px | `responsive-layout-and-design-tokens` F.1 |
-| `edits-regenerate.spec.ts` › changing a part's voice | `full-chromium-phone-portrait` | same | `responsive-layout-and-design-tokens` F.1 |
+| `edits-regenerate.spec.ts` › changing a part's voice; a voice that fails to load | `full-chromium-phone-portrait` | same | `responsive-layout-and-design-tokens` F.1 |
 
 A `test.fail` mark makes Playwright report the scenario once it starts passing; remove the mark then.

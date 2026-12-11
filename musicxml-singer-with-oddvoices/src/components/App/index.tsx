@@ -34,8 +34,15 @@ function App() {
         ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>
     >([]);
 
-    const { audioOutputs, isLoadingApp, isLoadingVoice, voiceLoadingFailed, resetAudioOutputs, generateAudioForPart } =
-        useGenerateAudio();
+    const {
+        audioOutputs,
+        partErrors,
+        isLoadingApp,
+        isLoadingVoice,
+        voiceLoadingFailed,
+        resetAudioOutputs,
+        generateAudioForPart,
+    } = useGenerateAudio();
 
     const [uploadError, setUploadError] = React.useState<string | null>(null);
 
@@ -46,7 +53,19 @@ function App() {
         forEach(oddVoiceOutputs, (oddVoiceOutput, i) => {
             const oddVoiceJson = oddVoiceOutput?.output;
             if (oddVoiceJson) {
-                generateAudioForPart(oddVoiceJson, i, customVoicePerPart?.[i] ?? Voice.air);
+                const voice = customVoicePerPart?.[i] ?? Voice.air;
+                void generateAudioForPart(oddVoiceJson, i, voice).then((result) => {
+                    // The voice failed: show the voice the part's audio still uses, not the one that failed.
+                    const voiceInUse = result.ok === false ? result.error.voiceInUse : undefined;
+                    if (voiceInUse && voiceInUse !== voice) {
+                        setCustomVoicePerPart((prev) => {
+                            if ((prev[i] ?? Voice.air) !== voice) return prev;
+                            const next = [...prev];
+                            next[i] = voiceInUse;
+                            return next;
+                        });
+                    }
+                });
             }
         });
     }, [generateAudioForPart, customVoicePerPart, oddVoiceOutputs]);
@@ -145,6 +164,7 @@ function App() {
                                     debugInfo={oddVoiceOutput?.unparsedPartEvents}
                                     lyricsEvents={oddVoiceOutput?.unparsedPartEvents?.lyricsEvents}
                                     audioOutput={audioOutputs[i]}
+                                    generationError={partErrors[i]}
                                     customVoiceForPart={customVoicePerPart?.[i] ?? Voice.air}
                                     setCustomVoicePerPart={setCustomVoicePerPart}
                                     setOddVoiceOutputs={setOddVoiceOutputs}

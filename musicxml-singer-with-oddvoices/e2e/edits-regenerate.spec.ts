@@ -60,3 +60,31 @@ test("changing a part's voice regenerates it with that voice @full @nightly", as
     expect(rmsDbfs(wav.samples), "the new audio is not silent").toBeGreaterThan(-40);
     expect(errors).toEqual([]);
 });
+
+test("a voice that fails to load is reported, and the part keeps its voice and audio @full", async ({
+    page,
+}, testInfo) => {
+    // Same layout bug as above: the voice select cannot be tapped at 390 px wide (responsive F.1).
+    test.fail(
+        testInfo.project.name.endsWith("phone-portrait"),
+        "voice select unreachable at 390 px (layout follow-up)"
+    );
+    // Serve cicada as a Git LFS pointer, as a deploy without LFS would (e2e-browser-tests F.8).
+    await page.context().route("**/voices/cicada.voice", (route) =>
+        route.fulfill({ body: "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n" })
+    );
+    const errors = collectPageErrors(page);
+    const app = new AppPage(page);
+    await openSatbShort(app);
+    const before = await app.playedAudioSha256(PART);
+
+    await app.setVoice(PART, "cicada");
+
+    const alert = app.part(PART).getByRole("alert");
+    await expect(alert).toContainText("Couldn't sing this part with the “cicada” voice", { timeout: 60_000 });
+    await expect(alert).toContainText("It still uses “air”.");
+    await expect.poll(() => app.voice(PART)).toBe("air");
+    await app.waitReady(PART);
+    expect(await app.playedAudioSha256(PART), "the part keeps its audio").toBe(before);
+    expect(errors).toEqual([]);
+});

@@ -113,3 +113,10 @@ The system SHALL regenerate a part's audio when its lyrics or voice change, and 
 
 - **WHEN** the user changes a part's voice
 - **THEN** the part regenerates with the new voice and its downloaded audio differs from the previous one
+
+#### Scenario: Voice fails to load
+
+- **GIVEN** a part has generated audio with one voice
+- **WHEN** the user picks a voice whose file cannot be loaded
+- **THEN** the part shows an alert naming the voice and the reason, and saying which voice it still uses
+- **AND** the part keeps its audio and its voice select shows the voice in use

@@ -1,5 +1,13 @@
 import React from "react";
-import { Accordion, AccordionDetails, AccordionSummary, CircularProgress, Grid, Typography } from "@mui/material";
+import {
+    Accordion,
+    AccordionDetails,
+    AccordionSummary,
+    Alert,
+    CircularProgress,
+    Grid,
+    Typography,
+} from "@mui/material";
 import { JsonView, collapseAllNested, darkStyles } from "react-json-view-lite";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
@@ -12,6 +20,8 @@ import { CopyIconButton } from "../CopyIconButton";
 import { VoiceSelect } from "./VoiceSelect";
 import { PartDownloads } from "./PartDownloads";
 import { PartLyrics } from "./PartLyrics";
+import type { PartGenerationError } from "../App/useGenerateAudio";
+import { generationErrorText } from "./generationErrorText";
 
 export interface PartProps {
     output: OddVoiceJSON;
@@ -19,6 +29,8 @@ export interface PartProps {
     /** The score gives this part no words, so it is sung on "ah". */
     hasNoLyrics?: boolean;
     audioOutput?: Uint8Array;
+    /** Set when the part's latest generation failed; its previous audio, if any, is kept. */
+    generationError?: PartGenerationError;
     splitIndex: number;
     lyricsEvents: MusicXmlLyricsEvent[];
     debugInfo?: object;
@@ -35,6 +47,7 @@ export const Part: React.FC<PartProps> = ({
     splitParams,
     hasNoLyrics,
     audioOutput,
+    generationError,
     splitIndex,
     debugInfo,
     lyricsEvents,
@@ -62,6 +75,11 @@ export const Part: React.FC<PartProps> = ({
                     This part has no lyrics in the score, so it is sung on &ldquo;ah&rdquo;.
                 </Typography>
             )}
+            {generationError && (
+                <Alert severity="error" sx={{ marginBlockEnd: 1 }}>
+                    {generationErrorText(generationError)}
+                </Alert>
+            )}
             {audioOutput ? (
                 <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={1}>
                     <Grid item>
@@ -76,7 +94,7 @@ export const Part: React.FC<PartProps> = ({
                         />
                     </Grid>
                 </Grid>
-            ) : (
+            ) : generationError ? null : (
                 <Grid item container direction="row" justifyContent="flex-start" alignItems="center" p={1} gap={3}>
                     <CircularProgress size={20} />
                     <Typography variant="subtitle1">Generating audio output...</Typography>

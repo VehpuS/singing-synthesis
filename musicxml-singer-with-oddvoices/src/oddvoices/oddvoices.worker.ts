@@ -28,6 +28,9 @@ const modulePromise: Promise<OddVoicesModule> = (async () => {
             if (path.endsWith(".data")) return dataUrl;
             return path;
         },
+        // The engine's stderr. Its failures also come back as error strings from loadVoice() and sing(), which
+        // the app shows on the part, so this is diagnostics, not an error of its own.
+        printErr: (text: string) => console.warn(text),
     });
     // Parse the pronunciation dictionary now rather than during the first sing() call.
     module.warmUp();
