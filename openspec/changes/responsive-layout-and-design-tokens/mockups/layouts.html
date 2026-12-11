@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MusicXML Singer layouts</title>
+<meta name="claude:search" content="A static mockup of the MusicXML Singer web app in three layouts: phone portrait, phone landscape and desktop. Switches choose the app state (empty, generating, ready, playing), the colour scheme and the score page appearance, and the three device frames redraw side by side. A design review board for a responsive app shell.">
+<style>
+/* Tokens (proposed src/theme/tokens.ts), inlined. Dark roles from choir-lms Nocturne; light roles are their counterparts. */
+.light{--bg:#f4f4f8;--surface:#ffffff;--raised:#ffffff;--text:#161826;--text2:#4a4d5c;--accent:#5b4fa8;--onAccent:#ffffff;--accentSoft:#ebe8fb;--border:#75798c;--divider:#cfd3e5;--danger:#b3261e;--success:#1e7b3a;--focus:#5b4fa8;--shadow:0 1px 3px rgba(22,24,38,.12)}
+.dark{--bg:#161826;--surface:#232532;--raised:#1b1e2c;--text:#e9e9ed;--text2:#b2b6ca;--accent:#b5abfc;--onAccent:#161826;--accentSoft:#2b2741;--border:#75798c;--divider:#3f424d;--danger:#f28b82;--success:#81c995;--focus:#b5abfc;--shadow:0 1px 3px rgba(0,0,0,.5)}
+.page-light{--page:#ffffff;--ink:#161826}
+.page-dark{--page:#161826;--ink:#e9e9ed}
+
+:root{color-scheme:light dark;--pbg:light-dark(#eceef4,#0e0f18);--pink:light-dark(#161826,#e9e9ed);--pmuted:light-dark(#4a4d5c,#b2b6ca);--pline:light-dark(#cfd3e5,#3f424d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--pbg);color:var(--pink);font:16px/1.5 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+header.doc{padding:24px max(16px,4vw) 8px}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px;font-weight:600}
+.lede{margin:0;color:var(--pmuted);max-width:70ch}
+.controls{display:flex;flex-wrap:wrap;gap:12px 28px;padding:16px max(16px,4vw);position:sticky;top:0;z-index:5;background:var(--pbg);border-bottom:1px solid var(--pline)}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+legend{float:left;font-size:14px;color:var(--pmuted);margin-right:6px;padding:0}
+.controls label{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--pline);border-radius:22px;cursor:pointer;font-size:15px}
+.controls input{position:absolute;opacity:0;pointer-events:none}
+.controls input:checked+span{font-weight:600}
+.controls label:has(input:checked){background:var(--pink);color:var(--pbg);border-color:var(--pink)}
+.controls label:has(input:focus-visible){outline:3px solid #7a6ee0;outline-offset:2px}
+main{padding:20px max(16px,4vw) 40px;display:grid;gap:36px}
+.board{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--pmuted);margin-bottom:8px}
+.holder{overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px var(--pline)}
+.dev{transform-origin:0 0;overflow:hidden;position:relative;font-size:16px;background:var(--bg);color:var(--text);display:grid}
+.notes{max-width:80ch;color:var(--pmuted);font-size:15px}
+.notes li{margin-bottom:4px}
+.notes strong{color:var(--pink)}
+
+/* App shell */
+.top{display:flex;align-items:center;gap:8px;padding:0 8px 0 16px;background:var(--surface);border-bottom:1px solid var(--divider)}
+.title{font-weight:600;white-space:nowrap}
+.status{flex:1;font-size:14px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text);font:inherit;font-size:15px;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--onAccent);border-color:var(--accent);font-weight:600}
+.btn.on{background:var(--accentSoft);border-color:var(--accent);color:var(--text);font-weight:600}
+.btn.icon{padding:0;border:0}
+.btn svg{width:22px;height:22px;fill:currentColor}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--divider);border-top-color:var(--accent);flex:none}
+.parts{overflow:auto;padding:12px;display:grid;gap:10px;align-content:start}
+.part{background:var(--surface);border-radius:12px;padding:12px;box-shadow:var(--shadow);display:grid;gap:8px}
+.part h3{margin:0;font-size:17px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.part h3 small{font-weight:400;color:var(--text2);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lyric{font-size:15px;color:var(--text2)}
+.lyric b{color:var(--text)}
+.gen{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--text2)}
+.bar{height:4px;border-radius:2px;background:var(--divider);overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.about{font-size:14px;color:var(--text2);padding:8px 4px}
+.about a{color:var(--accent)}
+.transport{display:flex;align-items:center;gap:4px;padding:0 12px;background:var(--raised);border-top:1px solid var(--divider)}
+.transport .time{font-size:14px;color:var(--text2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.slider{flex:1;height:44px;display:flex;align-items:center;position:relative;margin:0 10px}
+.slider::before{content:"";position:absolute;left:0;right:0;height:4px;border-radius:2px;background:var(--divider)}
+.slider .fill{position:absolute;left:0;height:4px;border-radius:2px;background:var(--accent)}
+.slider .thumb{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--accent);margin-left:-9px}
+.score{background:var(--page);color:var(--ink);overflow:auto;display:grid;align-content:start}
+.scorehead{display:flex;align-items:center;gap:8px;padding:4px 8px 4px 16px;background:var(--surface);color:var(--text);border-bottom:1px solid var(--divider);font-size:15px}
+.scorehead .seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-left:auto}
+.scorehead .seg span{min-height:40px;display:flex;align-items:center;padding:0 10px;font-size:13px;white-space:nowrap}
+.scorehead .seg span.sel{background:var(--accentSoft);font-weight:600}
+.music{width:100%;height:auto;display:block}
+.empty{display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:24px}
+.empty h2{margin:0;font-size:24px;line-height:1.2}
+.empty p{margin:0;color:var(--text2);max-width:36ch}
+.drop{border:2px dashed var(--border);border-radius:16px;padding:40px 48px;display:grid;justify-items:center;gap:14px}
+.dialog{position:absolute;inset:0 0 var(--tr) 0;color:var(--ink);display:grid;grid-template-rows:auto 1fr;background:var(--page);z-index:2}
+</style>
+</head>
+<body>
+<header class="doc">
+  <h1>MusicXML Singer: layouts for review</h1>
+  <p class="lede">Task 1.2 of responsive-layout-and-design-tokens. The three frames are the same app at 390 × 844, 844 × 390 and 1440 × 900 (scaled to fit). Pick a state, a scheme and a score page; the part cards are simplified, since their anatomy belongs to accessible-part-mixer-controls.</p>
+</header>
+<form class="controls" id="ctl">
+  <fieldset><legend>State</legend>
+    <label><input type="radio" name="state" value="empty"><span>Empty</span></label>
+    <label><input type="radio" name="state" value="generating"><span>Generating</span></label>
+    <label><input type="radio" name="state" value="ready"><span>Ready</span></label>
+    <label><input type="radio" name="state" value="playing" checked><span>Playing</span></label>
+  </fieldset>
+  <fieldset><legend>Scheme</legend>
+    <label><input type="radio" name="scheme" value="light"><span>Light</span></label>
+    <label><input type="radio" name="scheme" value="dark" checked><span>Dark</span></label>
+  </fieldset>
+  <fieldset><legend>Score page</legend>
+    <label><input type="radio" name="page" value="match" checked><span>Match theme</span></label>
+    <label><input type="radio" name="page" value="light"><span>Light page</span></label>
+    <label><input type="radio" name="page" value="dark"><span>Dark page</span></label>
+  </fieldset>
+  <fieldset><legend>Score on phones</legend>
+    <label><input type="radio" name="open" value="closed"><span>Closed</span></label>
+    <label><input type="radio" name="open" value="open" checked><span>Open</span></label>
+  </fieldset>
+</form>
+<main>
+  <div class="board" id="board"></div>
+  <ul class="notes">
+    <li><strong>Top bar</strong> 56 / 48 / 64 px: title, one status line (replaces the score row and the transport's status text), Score, Upload. On desktop the score shows by default, so Score is a toggle, and About and the licences move to an About dialog from the overflow (⋯).</li>
+    <li><strong>Transport</strong> docked at the bottom in every layout: 64 / 56 / 72 px plus the safe area; on desktop centred, at most 960 px.</li>
+    <li><strong>Score</strong>: portrait opens it as a full-screen dialog that leaves the transport visible below it, so playback can be controlled while reading; landscape shows it as a 55% side pane beside the parts (45%), with an expand control; desktop keeps it in the main column with the parts in a 400 px column on the right. Its header holds "Score appearance".</li>
+    <li><strong>Empty state</strong>: what the app does, Upload as the one primary action, "Try a sample", and on desktop a drop zone.</li>
+    <li><strong>Colours</strong>: dark roles from choir-lms Nocturne (#161826 ground, #232532 cards, #b5abfc accent text), light roles their counterparts; every text pair is at least 4.5:1 and borders 3:1.</li>
+  </ul>
+</main>
+<script>
+{
+const ic = {
+  play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg>',
+  fwd: '<svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/></svg>',
+  stop: '<svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>',
+  upload: '<svg viewBox="0 0 24 24"><path d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>',
+  score: '<svg viewBox="0 0 24 24"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"/></svg>',
+  more: '<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  close: '<svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg>',
+  expand: '<svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg>',
+};
+const parts = [
+  ["Soprano", "Sing", "we now a song"],
+  ["Alto", "Sing", "we now a song"],
+  ["Tenor", "now", "a song of light"],
+  ["Bass", "now", "a song of light"],
+];
+const devices = [
+  { id: "portrait", name: "Phone portrait, 390 × 844", w: 390, h: 844, scale: 0.62, top: 56, tr: 64 },
+  { id: "landscape", name: "Phone landscape, 844 × 390", w: 844, h: 390, scale: 0.62, top: 48, tr: 56 },
+  { id: "desktop", name: "Desktop, 1440 × 900", w: 1440, h: 900, scale: 0.5, top: 64, tr: 72 },
+];
+
+const staff = (y, lyrics) => {
+  const lines = [0, 1, 2, 3, 4].map((i) => `<line x1="20" x2="580" y1="${y + i * 8}" y2="${y + i * 8}" stroke="currentColor" stroke-width="1"/>`).join("");
+  const notes = lyrics.map((w, i) => {
+    const x = 70 + i * 62, ny = y + 8 + ((i * 5) % 4) * 4;
+    return `<ellipse cx="${x}" cy="${ny}" rx="5.5" ry="4" fill="currentColor" transform="rotate(-20 ${x} ${ny})"/><line x1="${x + 5}" x2="${x + 5}" y1="${ny}" y2="${ny - 26}" stroke="currentColor" stroke-width="1.2"/><text x="${x - 8}" y="${y + 52}" font-size="13" fill="currentColor" font-family="Georgia,serif">${w}</text>`;
+  }).join("");
+  const bars = [20, 200, 386, 580].map((x) => `<line x1="${x}" x2="${x}" y1="${y}" y2="${y + 32}" stroke="currentColor"/>`).join("");
+  return lines + bars + `<text x="26" y="${y + 30}" font-size="34" fill="currentColor" font-family="serif">𝄞</text>` + notes;
+};
+const words = "Sing we now a song of light ring the bells".split(" ");
+const scoreSvg = `<svg class="music" viewBox="0 0 600 470" role="img" aria-label="Score: SATB short"><text x="300" y="44" text-anchor="middle" font-size="26" fill="currentColor" font-family="Georgia,serif">SATB short</text>${staff(90, words.slice(0, 8))}${staff(180, words.slice(0, 8))}${staff(270, words.slice(2, 10))}${staff(360, words.slice(2, 10))}</svg>`;
+
+const status = (s) => ({
+  empty: "Ready to sing",
+  generating: '<span class="spin"></span>Generating 2 of 4 parts…',
+  ready: "4 parts ready",
+  playing: "Playing · 0:06 / 0:16",
+}[s]);
+
+const topBar = (d, s) => {
+  const hasScore = s !== "empty";
+  const narrow = d.id === "portrait";
+  return `<div class="top" style="height:${d.top}px">
+    <span class="title">${narrow ? "Singer" : "MusicXML Singer"}</span>
+    <span class="status" role="status">${status(s)}</span>
+    ${hasScore ? `<button class="btn ${d.id === "desktop" ? "on" : ""}" type="button" aria-pressed="${d.id === "desktop"}">${ic.score}${narrow ? "" : "Score"}</button>` : ""}
+    <button class="btn" type="button">${ic.upload}${narrow && hasScore ? "" : "Upload"}</button>
+    ${d.id === "desktop" ? `<button class="btn icon" type="button" aria-label="More">${ic.more}</button>` : ""}
+  </div>`;
+};
+
+const partCard = ([name, now, next], i, s) => {
+  if (s === "generating" && i >= 2) {
+    return `<div class="part"><h3>${name}<small>Part ${i + 1}</small></h3><div class="gen"><span class="spin"></span>Generating…</div><div class="bar"><i style="width:${i === 2 ? 40 : 5}%"></i></div></div>`;
+  }
+  const muted = s === "playing" && i === 3;
+  return `<div class="part"><h3>${name}<small>Part ${i + 1}</small></h3>
+    <div class="row"><button class="btn ${muted ? "on" : ""}" type="button" aria-pressed="${muted}">Mute</button><button class="btn" type="button" aria-pressed="false">Solo</button><button class="btn" type="button">Voice: air</button><button class="btn icon" type="button" aria-label="More for ${name}">${ic.more}</button></div>
+    ${s === "playing" ? `<div class="lyric">Now: <b>${now}</b> · ${next}</div>` : ""}
+  </div>`;
+};
+
+const about = `<div class="about">About Oddvoices · Licences: source GPL v3.0, OddVoices <a href="#">Apache 2.0</a>, Midifile and CMUdict <a href="#">BSD 2-Clause</a>.</div>`;
+const partList = (s, extraStyle, withAbout) => `<div class="parts" style="${extraStyle}">${parts.map((p, i) => partCard(p, i, s)).join("")}${withAbout ? about : ""}</div>`;
+
+const transport = (d, s) => {
+  const playing = s === "playing", off = s === "generating";
+  const pct = playing ? 37 : 0;
+  return `<div class="transport" style="height:${d.tr}px;${off ? "opacity:.55" : ""}">
+    <div style="display:flex;align-items:center;gap:4px;width:100%;max-width:960px;margin:0 auto">
+    <button class="btn icon" type="button" aria-label="Back 5 seconds">${ic.back}</button>
+    <button class="btn icon" type="button" aria-label="${playing ? "Pause" : "Play"}">${playing ? ic.pause : ic.play}</button>
+    <button class="btn icon" type="button" aria-label="Forward 5 seconds">${ic.fwd}</button>
+    ${d.id === "portrait" ? "" : `<button class="btn icon" type="button" aria-label="Stop">${ic.stop}</button>`}
+    <div class="slider"><span class="fill" style="width:${pct}%"></span><span class="thumb" style="left:${pct}%"></span></div>
+    <span class="time">${playing ? "0:06" : "0:00"} / ${off ? "–:––" : "0:16"}</span>
+    </div></div>`;
+};
+
+const scoreHead = (closable, expandable) => `<div class="scorehead"><span>Score</span>
+  <div class="seg" role="radiogroup" aria-label="Score appearance">${["Match theme", "Light page", "Dark page"].map((t, i) => `<span role="radio" aria-checked="${i === sel()}" class="${i === sel() ? "sel" : ""}">${t}</span>`).join("")}</div>
+  ${expandable ? `<button class="btn icon" type="button" aria-label="Expand score">${ic.expand}</button>` : ""}
+  ${closable ? `<button class="btn icon" type="button" aria-label="Close score">${ic.close}</button>` : ""}</div>`;
+const sel = () => ({ match: 0, light: 1, dark: 2 })[val("page")];
+const scorePane = (closable, expandable) => `<div class="score" style="display:grid;grid-template-rows:auto 1fr;overflow:hidden">${scoreHead(closable, expandable)}<div style="overflow:auto;padding:8px 12px">${scoreSvg}</div></div>`;
+
+const empty = (d) => {
+  const inner = `<h2>Hear every part of your choir score</h2><p>Upload a MusicXML file and each part is sung by a synthetic voice, which you can play together, mute or solo, and download.</p><button class="btn primary" type="button">${ic.upload}Upload MusicXML</button><button class="btn" type="button">Try a sample</button>`;
+  return `<div class="empty">${d.id === "desktop" ? `<div class="drop">${inner}<p style="font-size:14px">or drop a .musicxml file anywhere on this window</p></div>` : inner}${d.id === "desktop" ? "" : about}</div>`;
+};
+
+const body = (d, s) => {
+  const open = val("open") === "open";
+  if (s === "empty") return { rows: `${d.top}px 1fr`, html: topBar(d, s) + empty(d) };
+  if (d.id === "portrait") {
+    return { rows: `${d.top}px 1fr ${d.tr}px`, html: topBar(d, s) + partList(s, "", true) + transport(d, s) + (open ? `<div class="dialog">${scoreHead(true, false)}<div style="overflow:auto;padding:8px 12px">${scoreSvg}</div></div>` : "") };
+  }
+  if (d.id === "landscape") {
+    const mid = open ? `<div style="display:grid;grid-template-columns:45% 55%;overflow:hidden">${partList(s, "", true)}${scorePane(true, true)}</div>` : partList(s, "", true);
+    return { rows: `${d.top}px 1fr ${d.tr}px`, html: topBar(d, s) + mid + transport(d, s) };
+  }
+  const mid = `<div style="display:grid;grid-template-columns:1fr 400px;overflow:hidden;border-bottom:0">${scorePane(false, false)}${partList(s, "border-left:1px solid var(--divider)", false)}</div>`;
+  return { rows: `${d.top}px 1fr ${d.tr}px`, html: topBar(d, s) + mid + transport(d, s) };
+};
+
+const val = (n) => document.querySelector(`input[name=${n}]:checked`).value;
+const draw = () => {
+  const s = val("state"), scheme = val("scheme"), page = val("page");
+  const pageScheme = page === "match" ? scheme : page;
+  document.getElementById("board").innerHTML = devices.map((d) => {
+    const b = body(d, s);
+    return `<figure><figcaption>${d.name}</figcaption><div class="holder" style="width:${d.w * d.scale}px;height:${d.h * d.scale}px"><div class="dev ${scheme} page-${pageScheme}" style="--tr:${d.tr}px;width:${d.w}px;height:${d.h}px;transform:scale(${d.scale});grid-template-rows:${b.rows}">${b.html}</div></div></figure>`;
+  }).join("");
+};
+document.getElementById("ctl").addEventListener("change", draw);
+draw();
+}
+</script>
+</body>
+</html>

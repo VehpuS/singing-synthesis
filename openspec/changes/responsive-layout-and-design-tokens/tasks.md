@@ -4,8 +4,22 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 1. Baseline and approval
 
-- [ ] 1.1 Capture the current app (e2e mode) at 390 × 844, 844 × 390, 1440 × 900 in light and dark, empty / generating / ready / score-open states, into `openspec/changes/responsive-layout-and-design-tokens/baseline/`; verify the screenshots exist and list the visible problems in this task
+- [x] 1.1 Capture the current app (e2e mode) at 390 × 844, 844 × 390, 1440 × 900 in light and dark, empty / generating / ready / score-open states, into `openspec/changes/responsive-layout-and-design-tokens/baseline/`; verify the screenshots exist and list the visible problems in this task
+  - 24 full-page screenshots, `baseline/<viewport>-<light|dark>-<state>.png`, taken by `baseline/capture.cjs` (how to run it is in its header) from the full-lane build (`dist-e2e`, real synthesis) with `satb-short.musicxml`. The generating state holds the synthesis worker's replies so the in-progress UI stays on screen.
+  - Visible problems:
+    - Phone portrait is laid out 559 px wide on a 390 px screen, so the browser zooms the whole page out to about 70%: text, the 44 px targets and the score all render smaller than intended (the cause of F.2). Cause: `index.css` sets `body { display: flex; place-items: center }`, so `#root` takes its content's max-content width; `#root` padding (2rem), the `Paper` margin and padding add about 120 px of gutters on top.
+    - Dark scheme only darkens the page behind the card (`#242424` from `index.css`); the card, parts and score stay in MUI's light theme, a white slab on dark grey. In light scheme it is white on white with a faint shadow. No theme follows `prefers-color-scheme`.
+    - Empty state: the only thing on screen besides About and the licence is a disabled accordion row, "Upload a MusicXML file to view it here." (disabled opacity, about 2.3:1), and an "Upload file" button with no explanation of what the app does; on desktop and in dark mode it floats vertically centred in a dark field.
+    - Status lives in two places: the score accordion's summary ("Loading voices…", "Generating audio…") and the transport ("Audio is being generated…"); each part also shows "Generating audio output...".
+    - Score: a 300 px box inside an accordion above the controls. In phone landscape (390 px tall) the open score plus the sticky toolbar leave almost no room for parts; in portrait it shows one system cut mid-staff; on desktop it is 800 px wide in a 1440 px window with wide empty gutters.
+    - Transport is at the top (sticky toolbar, `top: 50`) sharing a row with Upload; in portrait Upload takes its own line above it. Not docked at the bottom.
+    - Upload button is 37 px tall (below 44 px).
+    - Part cards: chips and the voice select wrap onto two rows at 390 px and the select (56 px) does not line up with the chips; three accordions per part (Lyrics, Events, Debug Info) make four parts about 1,400 px of scrolling (card anatomy is `accessible-part-mixer-controls`' scope).
+    - Licence footer: 12 px text; links `#646cff` on white are 4.09:1 (below 4.5:1).
+    - Desktop: the 800 px card leaves 320 px empty on each side at 1440 px.
 - [ ] 1.2 Build `mockups/layouts.html` (static, tokens inlined) for the three layouts in empty, generating, ready and playing states, light and dark; get the user's approval of the arrangement table in `design.md` Decision 2 and record changes there
+  - Built: `mockups/layouts.html` (also published as a private page for review). Switches for state, scheme, score page (Match theme, Light page, Dark page) and score open or closed on phones; the three frames follow `design.md` Decision 2.
+  - One proposed change to the table: in phone portrait the score dialog covers everything except the transport, so playback stays controllable while reading. Waiting for the user's approval; tasks 2.1–2.4 (tokens, theme, lint) do not depend on the arrangement and go ahead meanwhile.
 
 ## 2. Tokens and theme
 
