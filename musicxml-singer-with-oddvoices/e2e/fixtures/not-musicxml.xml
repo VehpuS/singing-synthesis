@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Browser-test fixture: well-formed XML that is not a MusicXML score. -->
+<shopping-list>
+  <item quantity="2">apples</item>
+  <item quantity="1">bread</item>
+</shopping-list>

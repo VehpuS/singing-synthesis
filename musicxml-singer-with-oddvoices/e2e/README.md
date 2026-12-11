@@ -26,6 +26,12 @@ The cloud development environment has Chromium only; the WebKit projects run in 
 - One file per area and behavior: `<area>-<behavior>.spec.ts`. Tag scenarios that need real synthesis `@full`.
 - Fast-lane actions time out after 10 s, so a blocked control fails as an error, not a test timeout.
 
+## Fixtures
+
+`fixtures/index.ts` lists them. `satb-short.musicxml` (4 parts, 16 s, Alto rest at 6–8 s) is the main one; its conversion
+is pinned in `satb-short.oddvoices.json` by `src/oddVoiceJSON/tests/satbShort.test.ts`. After an intended conversion
+change, run `npx vitest run -u` and review that file's diff.
+
 ## Naming gaps in today's UI
 
 The page object works around these until the UI changes fix them. Each fix only needs the page

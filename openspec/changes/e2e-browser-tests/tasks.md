@@ -18,7 +18,10 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - `e2e/README.md`: lanes, naming gaps in today's UI and the change that fixes each, known marked failures. One new follow-up for `accessible-part-mixer-controls` (part as a named region); the other gaps are already tasks there or in the multitrack change.
   - Found and fixed F.2 (blocker); found the phone-portrait voice-select layout bug, recorded as `responsive-layout-and-design-tokens` F.1 and marked `test.fail` on phone portrait.
   - Fast-lane config gained `actionTimeout: 10_000` so a blocked control fails as an error (a `test.fail` mark does not cover a test timeout).
-- [ ] 1.4 Fixtures: `e2e/fixtures/satb-short.musicxml` (4 voices, 8 bars at 120 bpm, lyrics, alto whole-bar rest) and `not-musicxml.xml`; Vitest conversion test for `satb-short` pinning its JSON so the browser suite can rely on it
+- [x] 1.4 Fixtures: `e2e/fixtures/satb-short.musicxml` (4 voices, 8 bars at 120 bpm, lyrics, alto whole-bar rest) and `not-musicxml.xml`; Vitest conversion test for `satb-short` pinning its JSON so the browser suite can rely on it
+  - `satb-short.musicxml`: Soprano/Alto/Tenor/Bass, one word per half note, Alto rests in bar 4 (6–8 s); parts start on C5, E4, G3, C3 (the fake synthesizer's tones, distinct for the Goertzel checks in 2.3). `not-musicxml.xml`: well-formed XML, not a score.
+  - `src/oddVoiceJSON/tests/satbShort.test.ts` asserts part split, lyrics, note-on times, length and first pitches, and pins the whole conversion in `e2e/fixtures/satb-short.oddvoices.json` (`toMatchFileSnapshot`; same shape as the per-part JSON download, for 3.4). Changing one word fails it.
+  - `e2e/fixtures.ts` moved to `e2e/fixtures/index.ts` (`FIXTURES.satbShort`, `notMusicXml`, `chordExample`).
 - [ ] 1.5 Fast-lane scenario `upload-generates-parts.spec.ts`: upload `satb-short` and a chord fixture; expected part names (incl. chord levels) appear and become ready; no console errors; verify it passes on all fast-lane projects
 
 ## 2. Audio helpers

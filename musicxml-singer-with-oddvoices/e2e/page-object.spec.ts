@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { FIXTURES } from "./fixtures";
+import { FIXTURES } from "./fixtures/index";
 import { AppPage } from "./pages/app";
 
 // Self-test of the page object against today's UI with fake synthesis. Product behavior is
