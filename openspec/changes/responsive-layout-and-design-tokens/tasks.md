@@ -51,7 +51,13 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - The transport's empty status line no longer leaves a blank row (visually hidden while empty, still a live region).
   - Page object: `controlsInEdges({pinnedOnly})` counts controls outside every scrolling region as pinned; `scrollToEnd()` scrolls `main` too. `transport-keyboard.spec.ts` tabs up to 300 times: the transport now follows the part list in focus order, as on screen (F.4).
   - `AppShell.test.tsx`: landmarks, focus order of the docked transport, no transport row without a score.
-- [ ] 3.3 `TopBar` per layout (title, Score toggle, Upload) and move About / license per Decision 2; component tests for each layout
+- [x] 3.3 `TopBar` per layout (title, Score toggle, Upload) and move About / license per Decision 2; component tests for each layout
+  - `TopBar`: title ("Singer" in phone portrait, "MusicXML Singer" elsewhere), status, a "Score" toggle (`aria-pressed`, once a score is loaded), Upload and, on desktop only, a "More" menu with About. Phone portrait uses icon-only Score and Upload ("Upload MusicXML") once a score is loaded; the bar is 56 / 48 / 64 px per layout and the title truncates first, so it fits at 320 px.
+  - About and the licences stay below the parts on phones and move into an "About Oddvoices" dialog (with Close) on desktop.
+  - The score is shown by default on desktop and on request on phones; until 4.2 it is a 300 px "Score" section above the parts (the "View MusicXML" accordion is gone).
+  - `UploadButton` is now a real button that opens a hidden file input (before: a `<label>` with `tabIndex=-1`, so keyboard focus landed on an invisible input with no ring); `label`, `compact` and `variant` props.
+  - Plain links (About, licences) take the accent colour; they were the browser's default blue, which fails contrast on the dark page.
+  - Tests: `TopBar.test.tsx` (11: per layout title, status, Score and Upload names, icon-only in portrait, Score toggle state, More → About on desktop only), `UploadButton.test.tsx` (button opens the chooser; text and icon-only names), theme link colour. Page object: `openScore()` uses the Score toggle, new `openAbout()`; `open()` waits up to 20 s for the app to load (a cold dev server took over 5 s twice in phone portrait).
 - [ ] 3.4 Rotation keeps state: scenario `layout-rotate-keeps-state.spec.ts` (playing + lyrics draft survive portrait ↔ landscape)
 - [ ] 3.5 Phone landscape: part list scroll region and the ≥ 270 px content height; scenario at 844 × 390 and 667 × 375
 

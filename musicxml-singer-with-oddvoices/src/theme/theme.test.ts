@@ -33,4 +33,9 @@ describe.each<ColorScheme>(["light", "dark"])("createAppTheme(%s)", (scheme) => 
         const base = theme.components?.MuiButtonBase?.styleOverrides?.root as Record<string, Record<string, unknown>>;
         expect(base["&.Mui-focusVisible"].outline).toContain(colors[scheme].focusRing);
     });
+
+    it("colours plain links with the accent, not the browser's default blue", () => {
+        const baseline = theme.components?.MuiCssBaseline?.styleOverrides as Record<string, Record<string, unknown>>;
+        expect(baseline.a.color).toBe(colors[scheme].accent);
+    });
 });

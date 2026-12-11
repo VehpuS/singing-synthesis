@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { UploadButton } from ".";
@@ -40,5 +40,28 @@ describe("UploadButton", () => {
         expect(props.setOddVoiceOutputs).not.toHaveBeenCalled();
         expect(props.setRawFile).not.toHaveBeenCalled();
         expect(props.resetAudioOutputs).not.toHaveBeenCalled();
+    });
+});
+
+describe("UploadButton as a button", () => {
+    const props = {
+        setOddVoiceOutputs: vi.fn(),
+        setRawFile: vi.fn(),
+        resetAudioOutputs: vi.fn(),
+    };
+
+    it("is a named button that opens the file chooser", () => {
+        render(<UploadButton {...props} />);
+        const input = document.querySelector<HTMLInputElement>("input[type=file]")!;
+        const click = vi.spyOn(input, "click");
+        fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+        expect(click).toHaveBeenCalledOnce();
+    });
+
+    it("can show its own text, or only an icon named Upload MusicXML", () => {
+        const { rerender } = render(<UploadButton {...props} label="Upload MusicXML" />);
+        expect(screen.getByRole("button", { name: "Upload MusicXML" })).toHaveTextContent("Upload MusicXML");
+        rerender(<UploadButton {...props} compact />);
+        expect(screen.getByRole("button", { name: "Upload MusicXML" })).toHaveTextContent("");
     });
 });
