@@ -231,6 +231,86 @@ describe("PlaybackEngine", () => {
         expect(engine.duration).toBe(10);
     });
 
+    describe("parts replaced while playing", () => {
+        /** Score time a source plays at context time `time`: the same for every part on one timeline. */
+        const scoreTimeAt = (source: { startedAt?: number; offset: number }, chunkStart: number, time: number) =>
+            chunkStart + source.offset + (time - source.startedAt!);
+
+        it("keeps the other parts playing while a part regenerates, then joins it in sync (spec: Voice changed during playback)", () => {
+            for (const part of ["soprano", "alto", "tenor"]) engine.load(part, wav(60));
+            engine.play();
+            const context = factory.context;
+            context.advanceTo(START_DELAY + 30);
+            timer.tick();
+            // Each part now plays its 20–40 chunk with 40–60 scheduled; sources were created part by part.
+            const [soprano2040, alto2040, tenor2040] = [1, 3, 5].map((i) => context.sources[i]);
+            const [soprano4060, alto4060, tenor4060] = [6, 7, 8].map((i) => context.sources[i]);
+
+            engine.unload("alto"); // regenerating: silent
+
+            expect(engine.state).toBe("playing");
+            expect(alto2040.ended && alto4060.ended).toBe(true);
+            expect([soprano2040, tenor2040, soprano4060, tenor4060].every((source) => !source.ended)).toBe(true);
+
+            context.advanceTo(START_DELAY + 33);
+            const before = context.sources.length;
+            engine.load("alto", wav(60));
+
+            const [joined2040, joined4060] = context.sources.slice(before);
+            // Alto's 20–40 chunk starts as soon as possible, at the score time the others are at by then.
+            const at = joined2040.startedAt!;
+            expect(at).toBeCloseTo(context.currentTime + START_DELAY);
+            expect(scoreTimeAt(joined2040, 20, at)).toBeCloseTo(scoreTimeAt(soprano2040, 20, at));
+            expect(scoreTimeAt(joined2040, 20, at)).toBeCloseTo(33 + START_DELAY);
+            // Its next chunk starts exactly where the others' do.
+            expect(joined4060.startedAt).toBeCloseTo(soprano4060.startedAt!);
+            expect(engine.getPosition()).toBeCloseTo(33);
+        });
+
+        it("rejoins a replaced part at the current position even if it is shorter than the position", () => {
+            engine.load("soprano", wav(60));
+            engine.load("alto", wav(60));
+            engine.play();
+            factory.context.advanceTo(START_DELAY + 50);
+            timer.tick();
+            const before = factory.context.sources.length;
+
+            engine.load("alto", wav(20));
+
+            expect(factory.context.sources.length).toBe(before); // nothing of alto is left to play at 0:50
+            expect(engine.duration).toBe(60);
+            expect(engine.state).toBe("playing");
+        });
+
+        it("stops and releases every part when a new score is uploaded (spec: New score uploaded)", () => {
+            engine.load("soprano", wav(30));
+            engine.load("alto", wav(30));
+            engine.play();
+            factory.context.advanceTo(START_DELAY + 5);
+
+            engine.reset();
+
+            expect(engine.state).toBe("stopped");
+            expect(engine.getPosition()).toBe(0);
+            expect(engine.duration).toBe(0);
+            expect(engine.has("soprano") || engine.has("alto")).toBe(false);
+            expect(factory.context.playingSources).toHaveLength(0);
+            expect(timer.running).toBe(0);
+        });
+
+        it("plays a new score after a reset in the same audio context", () => {
+            engine.load("soprano", wav(30));
+            engine.play();
+            engine.reset();
+
+            engine.load("bass", wav(10));
+            engine.play();
+
+            expect(factory.contexts).toHaveLength(1);
+            expect(factory.context.playingSources).toHaveLength(1);
+        });
+    });
+
     it("releases every part and closes the context on dispose", () => {
         engine.load("soprano", wav(10));
         engine.play();

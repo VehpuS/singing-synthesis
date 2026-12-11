@@ -17,7 +17,8 @@ Deferred: see Follow-ups (D.1). The engine plays directly to `context.destinatio
   - The context is created on the first play at the first part's WAV rate; if that throws, at the browser's rate, and then any part whose rate differs from the context's plays from one full-length buffer. Graph: chunk sources → part gain → master gain → `destination`.
   - Chunks are placed on one timeline: a source for the chunk holding the play/seek position starts at the shared start time with an offset into it, later chunks at their score time; each tick schedules chunks that begin before position + lookahead and stops at the end of the longest part. Ended sources are disconnected and released.
   - Web Audio subset in `engineTypes.ts`; fake context with a manual clock and manual timer in `testing/fakeAudioContext.ts`. 16 unit tests in `engine.test.ts`.
-- [ ] 2.4 Part replacement while playing (voice/lyrics change, new upload); unit tests for the spec's "Voice changed during playback" and "New score uploaded" scenarios
+- [x] 2.4 Part replacement while playing (voice/lyrics change, new upload); unit tests for the spec's "Voice changed during playback" and "New score uploaded" scenarios
+  - `load` while playing joins the part at the current position: each chunk is placed on the shared timeline, and one whose moment has passed starts as soon as possible (now + start delay), partway in. `unload` leaves the others playing (the part is silent while it regenerates; the provider in 4.1 unloads it then). `reset()` stops and releases every part for a new score and keeps the context. 4 unit tests.
 - [ ] 2.5 Gain ramps with `setTargetAtTime`; unit test that mute/solo/volume change gain without stopping sources
 
 ## 3. Mobile audio behavior

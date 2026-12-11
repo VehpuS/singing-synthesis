@@ -108,17 +108,33 @@ export class PlaybackEngine<Id = string> {
 
     // --- Parts -------------------------------------------------------------------------------------------------
 
-    /** Adds or replaces a part. Throws a `WavError` if the bytes are not a playable WAV. */
+    /**
+     * Adds or replaces a part. While playing, the part joins at the current position, in step with the others.
+     * Throws a `WavError` if the bytes are not a playable WAV, leaving the parts as they were.
+     */
     load(id: Id, wavBytes: Uint8Array) {
         const wav = readWav(wavBytes);
         this.unloadPart(id);
-        this.parts.set(id, { wav, gain: null, chunkFrames: 0, nextChunk: 0, sources: new Set() });
-        if (this.context) this.connectPart(this.parts.get(id)!);
+        const part: Part = { wav, gain: null, chunkFrames: 0, nextChunk: 0, sources: new Set() };
+        this.parts.set(id, part);
+        if (this.context) this.connectPart(part);
         this.updateDuration();
+        if (this.snapshot.state === "playing") {
+            part.nextChunk = this.chunkAt(part, this.getPosition());
+            this.scheduleAhead();
+        }
     }
 
+    /** Removes a part; the others keep playing. */
     unload(id: Id) {
         if (this.unloadPart(id)) this.updateDuration();
+    }
+
+    /** Stops playback and releases every part, as for a new score. The audio context is kept for reuse. */
+    reset() {
+        this.stop();
+        for (const id of [...this.parts.keys()]) this.unloadPart(id);
+        this.updateDuration();
     }
 
     has(id: Id) {
@@ -166,9 +182,7 @@ export class PlaybackEngine<Id = string> {
 
     /** Releases every part and the audio context. */
     dispose() {
-        this.stop();
-        for (const id of [...this.parts.keys()]) this.unloadPart(id);
-        this.updateDuration();
+        this.reset();
         void this.context?.close();
         this.context = null;
         this.master = null;
@@ -218,10 +232,13 @@ export class PlaybackEngine<Id = string> {
         const context = this.context!;
         this.offset = position;
         this.startTime = context.currentTime + this.startDelaySeconds;
-        for (const part of this.parts.values()) {
-            part.nextChunk = Math.floor((position * part.wav.sampleRate) / part.chunkFrames);
-        }
+        for (const part of this.parts.values()) part.nextChunk = this.chunkAt(part, position);
         this.scheduleAhead();
+    }
+
+    /** Index of the chunk of `part` that holds score position `position`. */
+    private chunkAt(part: Part, position: number) {
+        return Math.floor((position * part.wav.sampleRate) / part.chunkFrames);
     }
 
     /** Schedules each part's chunks that begin before the lookahead horizon. */
@@ -253,13 +270,14 @@ export class PlaybackEngine<Id = string> {
             part.sources.delete(source);
         };
 
-        const chunkStart = firstFrame / wav.sampleRate;
-        const when = this.startTime + (chunkStart - this.offset);
-        if (when >= this.startTime) {
+        // Where the chunk sits on the shared timeline. If that moment has passed (the play/seek position is inside
+        // the chunk, or the part joined mid-play), start it as soon as possible, partway in, still on the timeline.
+        const when = this.startTime + (firstFrame / wav.sampleRate - this.offset);
+        const earliest = context.currentTime + this.startDelaySeconds;
+        if (when >= earliest) {
             source.start(when);
         } else {
-            // The chunk began before the play/seek position: start it now, partway in.
-            source.start(this.startTime, this.offset - chunkStart);
+            source.start(earliest, earliest - when);
         }
         part.sources.add(source);
     }
