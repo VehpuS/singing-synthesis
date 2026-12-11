@@ -8,6 +8,7 @@ test("the app loads and offers to upload a score", async ({ page }) => {
 
     await page.goto("/");
 
+    await expect(page).toHaveTitle("MusicXML Singer with Odd Voices (Browser tests)");
     await expect(page.getByText("Upload file")).toBeVisible();
     expect(errors).toEqual([]);
 });

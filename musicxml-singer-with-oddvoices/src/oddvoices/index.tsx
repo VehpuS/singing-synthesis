@@ -37,7 +37,10 @@ export const useOddVoicesApp = () => {
         client
             .init()
             .then(() => !cancelled && setIsLoadingApp(false))
-            .catch((e) => console.error("Failed to initialize OddVoices", e));
+            .catch((e) => {
+                // Cleanup terminates the client, which rejects init(); that is not a failure.
+                if (!cancelled) console.error("Failed to initialize OddVoices", e);
+            });
         // Start downloading the default voice in parallel with module initialization.
         trackVoice(DEFAULT_VOICE, client.loadVoice(DEFAULT_VOICE)).catch((e) => {
             if (!cancelled) console.error(e);

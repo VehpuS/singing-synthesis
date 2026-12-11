@@ -8,7 +8,11 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - `src/oddvoices/synthesisClient.ts` (interface; the real `OddVoicesClient` implements it). The fake exports the same `OddVoicesClient` name and sings one 22.05 kHz mono sine per part at its first target frequency until its last event; unit-tested in `fakeOddvoicesClient.test.ts`.
   - `vite.config.ts`: a `resolveId` plugin, active only with `--mode e2e`, resolves the real client's file to the fake; `tsconfig.node.json` gained `target`/`lib` ES2020 so the config type-checks.
   - `scripts/check-no-fake-client.mjs` (`npm run check:no-fake-client`) fails if a build contains the fake's marker; added to the CI `build-wasm` job. Verified locally: the e2e build contains the fake and no worker (the check fails as it should); a production build (stub wasm files, no Emscripten here) has the worker and passes.
-- [ ] 1.2 Add `@playwright/test` and `@axe-core/playwright`; `e2e/playwright.config.ts` with fast-lane projects (Chromium and WebKit × `phone-portrait` 390 × 844, `phone-landscape` 844 × 390, `desktop` 1440 × 900) and full-lane projects; `npm run e2e` / `npm run e2e:full` scripts; `e2e/README.md`; verify an empty smoke test runs on every fast-lane project
+- [x] 1.2 Add `@playwright/test` and `@axe-core/playwright`; `e2e/playwright.config.ts` with fast-lane projects (Chromium and WebKit × `phone-portrait` 390 × 844, `phone-landscape` 844 × 390, `desktop` 1440 × 900) and full-lane projects; `npm run e2e` / `npm run e2e:full` scripts; `e2e/README.md`; verify an empty smoke test runs on every fast-lane project
+  - `@playwright/test` pinned to 1.63.0 (the version of the browsers preinstalled in the cloud environment; CI installs its own), `@axe-core/playwright`, `@types/node` (e2e tsconfig only). `e2e/tsconfig.json`, lint covers `e2e/`, Vitest excludes `e2e/**/*.spec.ts`, `.env.e2e` sets the page title, results folders git-ignored.
+  - `playwright.config.ts` (fast lane: `vite --mode e2e`, 6 projects) and `playwright.full.config.ts` (full lane: `vite preview`, `@full` only, 180 s timeout); both start their server from the app root. `npm run e2e:full` reports "No tests found" until 3.x adds `@full` scenarios.
+  - `e2e/smoke.spec.ts` (loads, title, upload offered, no console errors) passes on the 3 Chromium projects. WebKit is not installed in this environment, so the 3 WebKit projects are first run in CI (task 4.1).
+  - Needed F.1 (blocker) fixed first.
 - [ ] 1.3 Page object `e2e/pages/app.ts` (upload, parts, waitReady, play, pause, stop, seek, solo, mute, downloadAudio, downloadJson, editLyrics, setVoice) against today's UI, by role and accessible name; note in the README which current controls lack accessible names (recorded as follow-ups for `accessible-part-mixer-controls`, not fixed here)
 - [ ] 1.4 Fixtures: `e2e/fixtures/satb-short.musicxml` (4 voices, 8 bars at 120 bpm, lyrics, alto whole-bar rest) and `not-musicxml.xml`; Vitest conversion test for `satb-short` pinning its JSON so the browser suite can rely on it
 - [ ] 1.5 Fast-lane scenario `upload-generates-parts.spec.ts`: upload `satb-short` and a chord fixture; expected part names (incl. chord levels) appear and become ready; no console errors; verify it passes on all fast-lane projects
@@ -31,7 +35,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 4. CI
 
-- [ ] 4.1 `e2e-fast` job in `test-musicxml-singer-with-oddvoices.yml` with Playwright browser cache and report/trace artifacts on failure; verify it runs and passes on this PR
+- [ ] 4.1 `e2e-fast` job in `test-musicxml-singer-with-oddvoices.yml` with Playwright browser cache and report/trace artifacts on failure; verify it runs and passes on this PR, including the 3 WebKit projects, which have not run anywhere before this (no WebKit in the cloud dev environment)
 - [ ] 4.2 `build-wasm` uploads the compiled module as an artifact; `e2e-full` job consumes it, restores voices from an `actions/cache` keyed by LFS object ids (fetching only `air.voice` on a miss), runs on the path filter and on `main`; verify a cache hit on the second run and the LFS bytes fetched in the job log
 - [ ] 4.3 Nightly schedule running the full lane with all voices and fixtures; verify with `workflow_dispatch`
 - [ ] 4.4 Deploy gate: the deploy workflow runs `npm run e2e:full -- --grep @deploy` against its Pages build before uploading; verify on a dispatch run
@@ -41,7 +45,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
 
-- [ ] F.1 `useOddVoicesApp` logs "Failed to initialize OddVoices … worker terminated" when its effect is cleaned up before `init()` resolves (React StrictMode in `npm run dev`; any unmount during load): the `init()` `.catch` lacks the `cancelled` guard its voice-load `.catch` has (`src/oddvoices/index.tsx`). Seen in task 1.2: `e2e/smoke.spec.ts` fails its no-console-errors check on `vite --mode e2e`. Blocks 1.2 and 1.5.
+- [x] F.1 `useOddVoicesApp` logs "Failed to initialize OddVoices … worker terminated" when its effect is cleaned up before `init()` resolves (React StrictMode in `npm run dev`; any unmount during load): the `init()` `.catch` lacks the `cancelled` guard its voice-load `.catch` has (`src/oddvoices/index.tsx`). Seen in task 1.2: `e2e/smoke.spec.ts` fails its no-console-errors check on `vite --mode e2e`. Blocks 1.2 and 1.5. Fixed: `if (!cancelled)` guard; `src/oddvoices/useOddVoicesApp.test.tsx` (fails without the guard, passes with it) also covers a real init failure still being logged.
 
 ## Workflow follow-up
 
