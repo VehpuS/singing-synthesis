@@ -58,7 +58,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - `UploadButton` is now a real button that opens a hidden file input (before: a `<label>` with `tabIndex=-1`, so keyboard focus landed on an invisible input with no ring); `label`, `compact` and `variant` props.
   - Plain links (About, licences) take the accent colour; they were the browser's default blue, which fails contrast on the dark page.
   - Tests: `TopBar.test.tsx` (11: per layout title, status, Score and Upload names, icon-only in portrait, Score toggle state, More → About on desktop only), `UploadButton.test.tsx` (button opens the chooser; text and icon-only names), theme link colour. Page object: `openScore()` uses the Score toggle, new `openAbout()`; `open()` waits up to 20 s for the app to load (a cold dev server took over 5 s twice in phone portrait).
-- [ ] 3.4 Rotation keeps state: scenario `layout-rotate-keeps-state.spec.ts` (playing + lyrics draft survive portrait ↔ landscape)
+- [x] 3.4 Rotation keeps state: scenario `layout-rotate-keeps-state.spec.ts` (playing + lyrics draft survive portrait ↔ landscape)
+  - `e2e/layout-rotate-keeps-state.spec.ts` (phone-portrait projects, Chromium and WebKit): with an unsaved Alto lyrics draft open and playback running, turns 390 × 844 → 844 × 390 → 390 × 844 and checks after each turn that the layout switched (`data-layout`), the position moved on, playback is still running, no part was started again (engine's part starts), and the draft is still in the editor; after the round trip the part list is back where it was scrolled to (within 5 px). It passes without code changes: `useLayout()` only rearranges, and the shell keeps one tree, so nothing remounts.
 - [ ] 3.5 Phone landscape: part list scroll region and the ≥ 270 px content height; scenario at 844 × 390 and 667 × 375
 
 ## 4. Score viewer
