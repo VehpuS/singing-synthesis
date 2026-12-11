@@ -20,6 +20,13 @@ The system SHALL, after a MusicXML file is uploaded, show one part for every par
 - **WHEN** the user uploads it
 - **THEN** three parts are shown, labeled chord level 1, 2 and 3 of 3
 
+#### Scenario: Part without lyrics
+
+- **GIVEN** a score whose part has notes but no lyrics
+- **WHEN** the user uploads it
+- **THEN** the part is sung on "ah", one syllable per note
+- **AND** the part says that it has no lyrics in the score
+
 ### Requirement: Every part's audio is generated
 
 The system SHALL generate sung audio for every part without further action from the user, show each part as generating until its audio is ready, and complete without errors for every score in the project's test fixtures.

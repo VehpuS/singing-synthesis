@@ -168,6 +168,11 @@ export class AppPage {
         await part.getByRole("button", { name: "Save", exact: true }).click();
     }
 
+    /** The note a part shows when the score gives it no words and it is sung on "ah". */
+    noLyricsNote(name: string): Locator {
+        return this.part(name).getByText(/has no lyrics in the score/);
+    }
+
     async lyrics(name: string): Promise<string> {
         const part = this.part(name);
         const editButton = part.getByRole("button", { name: "Edit", exact: true });

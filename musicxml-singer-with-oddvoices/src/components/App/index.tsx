@@ -132,6 +132,7 @@ function App() {
                                     splitIndex={i}
                                     output={oddVoiceOutput.output}
                                     splitParams={oddVoiceOutput.splitParams}
+                                    hasNoLyrics={oddVoiceOutput.hasNoLyrics}
                                     debugInfo={oddVoiceOutput?.unparsedPartEvents}
                                     lyricsEvents={oddVoiceOutput?.unparsedPartEvents?.lyricsEvents}
                                     audioOutput={audioOutputs[i]}

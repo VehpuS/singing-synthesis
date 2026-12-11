@@ -16,6 +16,8 @@ import { PartLyrics } from "./PartLyrics";
 export interface PartProps {
     output: OddVoiceJSON;
     splitParams: SplitParams;
+    /** The score gives this part no words, so it is sung on "ah". */
+    hasNoLyrics?: boolean;
     audioOutput?: Uint8Array;
     splitIndex: number;
     lyricsEvents: MusicXmlLyricsEvent[];
@@ -31,6 +33,7 @@ export const Part: React.FC<PartProps> = ({
     customVoiceForPart,
     output,
     splitParams,
+    hasNoLyrics,
     audioOutput,
     splitIndex,
     debugInfo,
@@ -54,6 +57,11 @@ export const Part: React.FC<PartProps> = ({
                     </Typography>
                 </Grid>
             </Grid>
+            {hasNoLyrics && (
+                <Typography variant="body2" color="text.secondary" pb={1}>
+                    This part has no lyrics in the score, so it is sung on &ldquo;ah&rdquo;.
+                </Typography>
+            )}
             {audioOutput ? (
                 <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={1}>
                     <Grid item>

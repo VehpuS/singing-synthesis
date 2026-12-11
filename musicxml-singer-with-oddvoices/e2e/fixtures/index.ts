@@ -21,6 +21,8 @@ export const FIXTURES = {
     notMusicXml: fromHere("not-musicxml.xml"),
     /** One part whose chords split into three levels. */
     chordExample: fromHere("../../../test_music_sheets/chord-example.xml"),
+    /** One part, "Piano", with notes but no lyrics; its chords split into four levels. */
+    noLyrics: fromHere("../../../test_music_sheets/tempo-example.xml"),
 } as const;
 
 /**

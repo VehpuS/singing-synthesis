@@ -17,9 +17,6 @@ import { AppPage } from "./pages/app";
  * passes: remove it from the list then.
  */
 const KNOWN_FAILURES: Record<string, string> = {
-    "chord-example-2.xml":
-        "no lyrics, so the converter emits no notes and every part is silent (e2e-browser-tests F.5)",
-    "tempo-example.xml": "no lyrics, so the converter emits no notes and every part is silent (e2e-browser-tests F.5)",
 };
 
 for (const [name, path] of Object.entries(ALL_SCORES)) {
