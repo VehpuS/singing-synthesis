@@ -17,9 +17,9 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
     - Part cards: chips and the voice select wrap onto two rows at 390 px and the select (56 px) does not line up with the chips; three accordions per part (Lyrics, Events, Debug Info) make four parts about 1,400 px of scrolling (card anatomy is `accessible-part-mixer-controls`' scope).
     - Licence footer: 12 px text; links `#646cff` on white are 4.09:1 (below 4.5:1).
     - Desktop: the 800 px card leaves 320 px empty on each side at 1440 px.
-- [ ] 1.2 Build `mockups/layouts.html` (static, tokens inlined) for the three layouts in empty, generating, ready and playing states, light and dark; get the user's approval of the arrangement table in `design.md` Decision 2 and record changes there
+- [x] 1.2 Build `mockups/layouts.html` (static, tokens inlined) for the three layouts in empty, generating, ready and playing states, light and dark; get the user's approval of the arrangement table in `design.md` Decision 2 and record changes there
   - Built: `mockups/layouts.html` (also published as a private page for review). Switches for state, scheme, score page (Match theme, Light page, Dark page) and score open or closed on phones; the three frames follow `design.md` Decision 2.
-  - One proposed change to the table: in phone portrait the score dialog covers everything except the transport, so playback stays controllable while reading. Waiting for the user's approval; tasks 2.1–2.4 (tokens, theme, lint) do not depend on the arrangement and go ahead meanwhile.
+  - One proposed change to the table: in phone portrait the score dialog covers everything except the transport, so playback stays controllable while reading. Approved by the user as shown ("Build it as shown", 2026-12-11), this change included; recorded in `design.md` Decision 2.
 
 ## 2. Tokens and theme
 
