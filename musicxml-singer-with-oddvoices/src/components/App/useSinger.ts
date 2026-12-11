@@ -1,10 +1,10 @@
 import React from "react";
 import { filter, forEach } from "lodash";
 
-import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { appStatus } from "../StatusArea/appStatus";
 import { useGenerateAudio } from "./useGenerateAudio";
+import { readScore, type ScoreParts } from "./readScore";
 
 /**
  * The app's state: the uploaded score, its parts and their voices, generation (in a web worker) and the one status
@@ -12,9 +12,8 @@ import { useGenerateAudio } from "./useGenerateAudio";
  */
 export const useSinger = () => {
     const [rawFile, setRawFile] = React.useState<string>("");
-    const [oddVoiceOutputs, setOddVoiceOutputs] = React.useState<
-        ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>
-    >([]);
+    const [oddVoiceOutputs, setOddVoiceOutputs] = React.useState<ScoreParts>([]);
+    const [, startTransition] = React.useTransition();
 
     const {
         audioOutputs,
@@ -36,6 +35,32 @@ export const useSinger = () => {
         resetAudioOutputs();
         setScoreVersion((version) => version + 1);
     }, [resetAudioOutputs]);
+
+    /**
+     * Load a score from its text: the upload button, a dropped file and the sample all come here. A file that can't
+     * be used keeps the current score and sets `uploadError`. Returns whether the score was loaded.
+     */
+    const loadScore = React.useCallback(
+        (fileName: string, text: string) => {
+            const result = readScore(fileName, text);
+            if ("error" in result) {
+                setUploadError(result.error);
+                return false;
+            }
+            setUploadError(null);
+            // Clear first so the previous score's parts unmount, then show the new score.
+            resetForNewScore();
+            setOddVoiceOutputs([]);
+            setRawFile("");
+            startTransition(() => {
+                setOddVoiceOutputs(result.parts);
+                setRawFile(text);
+            });
+            return true;
+        },
+        [resetForNewScore]
+    );
+    const loadFile = React.useCallback(async (file: File) => loadScore(file.name, await file.text()), [loadScore]);
 
     // Goes up with each Retry, so the generation effect asks again for parts whose voice failed.
     const [retryCount, setRetryCount] = React.useState(0);
@@ -78,7 +103,8 @@ export const useSinger = () => {
 
     return {
         rawFile,
-        setRawFile,
+        loadScore,
+        loadFile,
         oddVoiceOutputs,
         setOddVoiceOutputs,
         audioOutputs,

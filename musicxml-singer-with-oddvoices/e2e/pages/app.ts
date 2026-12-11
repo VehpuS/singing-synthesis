@@ -26,7 +26,7 @@ export class AppPage {
 
     /** The file input behind the "Upload" button (hidden, so set files directly). */
     private get uploadInput(): Locator {
-        return this.page.locator('input[type="file"]');
+        return this.page.locator('input[type="file"]').first();
     }
 
     async upload(filePath: string) {
@@ -111,11 +111,16 @@ export class AppPage {
         return this.transport.getByRole("slider", { name: "Position" });
     }
 
-    /** Seek with the position slider's keyboard: Home, then one Right arrow per second. */
+    /**
+     * Seek to a whole second by pressing the position slider's rail at that point: one seek, to exactly that time.
+     * (Arrow keys step from the moving position, snapped to whole seconds, so while playing a slow run can land a
+     * second late; `transport-keyboard.spec.ts` covers the keyboard.)
+     */
     async seek(seconds: number) {
-        await this.positionSlider.focus();
-        await this.page.keyboard.press("Home");
-        for (let i = 0; i < seconds; i++) await this.page.keyboard.press("ArrowRight");
+        const duration = await this.duration();
+        const rail = this.positionSlider.locator("xpath=ancestor::*[contains(@class, 'MuiSlider-root')][1]");
+        const box = (await rail.boundingBox())!;
+        await this.page.mouse.click(box.x + (box.width * seconds) / duration, box.y + box.height / 2);
     }
 
     /** The shared playback position in seconds, from the engine's read-only diagnostics. */
@@ -345,6 +350,13 @@ export class AppPage {
     /** The score's pane: a dialog in phone portrait, a region beside the parts elsewhere. */
     scorePane(): Locator {
         return this.page.locator('[aria-labelledby="score-pane-title"]');
+    }
+
+    /** Choose the score's appearance in the score pane (the score must be shown). */
+    async chooseScoreAppearance(name: "Match theme" | "Light page" | "Dark page") {
+        const option = this.scorePane().getByRole("group", { name: "Score appearance" }).getByRole("button", { name });
+        await option.click();
+        await expect(option).toHaveAttribute("aria-pressed", "true");
     }
 
     /** The top bar's Score toggle. */

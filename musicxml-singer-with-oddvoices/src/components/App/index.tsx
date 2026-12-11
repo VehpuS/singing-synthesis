@@ -26,19 +26,28 @@ import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { ScorePane } from "../ScorePane";
+import { ScoreAppearanceControl } from "../ScorePane/ScoreAppearanceControl";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
 import { useLayout } from "../../layout/useLayout";
+import { useFileDrop } from "../../layout/useFileDrop";
+import { EmptyState } from "../EmptyState";
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
 import { useSinger } from "./useSinger";
 
 // The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
 const OpenSheetMusicDisplay = React.lazy(() => import("../OpenSheetMusicDisplay"));
 
+/** The sample score behind "Try a sample score" (in `public/samples/`). */
+const SAMPLE = "satb-short.musicxml";
+
 function App() {
     const layout = useLayout();
     const singer = useSinger();
-    // The "Score appearance" control comes with the score pane (task 4.4); until then the score matches the theme.
-    const { resolved: scoreAppearance } = useScoreAppearance();
+    const {
+        appearance: scoreAppearanceChoice,
+        setAppearance: setScoreAppearance,
+        resolved: scoreAppearance,
+    } = useScoreAppearance();
     const { rawFile, oddVoiceOutputs, audioOutputs, isLoadingApp } = singer;
     // Shown by default on desktop, where it has its own column; on phones it opens on request (design Decision 2).
     const [scoreChoice, setScoreChoice] = React.useState<boolean>();
@@ -52,6 +61,19 @@ function App() {
         requestAnimationFrame(() => scoreToggleRef.current?.focus());
     };
     const [aboutOpen, setAboutOpen] = React.useState(false);
+    const { loadScore, setUploadError } = singer;
+    const trySample = React.useCallback(async () => {
+        try {
+            const response = await fetch(`${import.meta.env.BASE_URL}samples/${SAMPLE}`);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            loadScore(SAMPLE, await response.text());
+        } catch (error) {
+            console.warn("Could not load the sample score", error);
+            setUploadError("Couldn't load the sample score. Check your connection and try again.");
+        }
+    }, [loadScore, setUploadError]);
+    // Desktop: a MusicXML file dropped anywhere on the window loads like an upload.
+    const dragging = useFileDrop(layout === "desktop" && !isLoadingApp, singer.loadFile);
     const about = (
         <>
             <AboutSection />
@@ -76,18 +98,14 @@ function App() {
                         scoreToggleRef={scoreToggleRef}
                         onToggleScore={() => (scoreOpen ? closeScore() : setScoreChoice(true))}
                         onOpenAbout={() => setAboutOpen(true)}
-                        upload={(compact) =>
-                            !isLoadingApp && (
-                                <UploadButton
-                                    compact={compact}
-                                    variant="outlined"
-                                    setOddVoiceOutputs={singer.setOddVoiceOutputs}
-                                    resetAudioOutputs={singer.resetForNewScore}
-                                    setRawFile={singer.setRawFile}
-                                    onUploadError={singer.setUploadError}
-                                />
-                            )
-                        }
+                        upload={(compact) => (
+                            <UploadButton
+                                compact={compact}
+                                variant="outlined"
+                                disabled={isLoadingApp}
+                                onFile={singer.loadFile}
+                            />
+                        )}
                     />
                 }
                 transport={oddVoiceOutputs.length > 0 && <TransportBar />}
@@ -99,6 +117,13 @@ function App() {
                             expanded={scoreExpanded}
                             onToggleExpanded={() => setScoreExpanded((expanded) => !expanded)}
                             onClose={closeScore}
+                            headerControls={
+                                <ScoreAppearanceControl
+                                    value={scoreAppearanceChoice}
+                                    onChange={setScoreAppearance}
+                                    compact={layout !== "desktop"}
+                                />
+                            }
                         >
                             <React.Suspense fallback={<CircularProgress size={16} sx={{ margin: 2 }} />}>
                                 <OpenSheetMusicDisplay file={rawFile} appearance={scoreAppearance} />
@@ -119,6 +144,22 @@ function App() {
                     }}
                 >
                     {singer.uploadError && <Alert severity="error">{singer.uploadError}</Alert>}
+
+                    {!rawFile && (
+                        <EmptyState
+                            layout={layout}
+                            disabled={isLoadingApp}
+                            onTrySample={trySample}
+                            upload={
+                                <UploadButton
+                                    label="Upload MusicXML"
+                                    size="large"
+                                    disabled={isLoadingApp}
+                                    onFile={singer.loadFile}
+                                />
+                            }
+                        />
+                    )}
 
                     {!isLoadingApp && oddVoiceOutputs.length > 0 && (
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "stretch" }}>
@@ -171,6 +212,29 @@ function App() {
                     <Button onClick={() => setAboutOpen(false)}>Close</Button>
                 </DialogActions>
             </Dialog>
+            {dragging && (
+                <Box
+                    aria-hidden
+                    sx={{
+                        position: "fixed",
+                        inset: 0,
+                        zIndex: (theme) => theme.zIndex.modal + 1,
+                        display: "grid",
+                        placeItems: "center",
+                        pointerEvents: "none",
+                        backgroundColor: "background.default",
+                        opacity: 0.92,
+                        outline: 3,
+                        outlineStyle: "dashed",
+                        outlineColor: "primary.main",
+                        outlineOffset: -12,
+                    }}
+                >
+                    <Typography variant="h5" component="p">
+                        Drop the MusicXML file to load it
+                    </Typography>
+                </Box>
+            )}
         </PlaybackProvider>
     );
 }

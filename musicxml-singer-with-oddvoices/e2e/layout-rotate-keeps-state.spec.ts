@@ -26,6 +26,12 @@ test("rotating while playing keeps playback, the lyrics draft and the place in t
     await app.play();
     await expect.poll(() => app.isPlaying()).toBe(true);
     const starts = (await app.partStarts()).length;
+    // Scroll the part list itself so the Alto's editor is at its top: fill() scrolls only if the editor is out of
+    // view, which differs between engines (WebKit left it at 0).
+    await lyrics.evaluate((editor) => {
+        const main = editor.closest("main")!;
+        main.scrollTop += editor.getBoundingClientRect().top - main.getBoundingClientRect().top;
+    });
     const scrolledTo = await partListScroll(page);
     expect(scrolledTo, "the part list scrolled to the Alto's editor").toBeGreaterThan(0);
     expect(await layout(page)).toBe("portrait");
