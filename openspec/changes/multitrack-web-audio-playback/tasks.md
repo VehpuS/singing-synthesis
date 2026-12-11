@@ -53,7 +53,8 @@ Deferred: see Follow-ups (D.1). The engine plays directly to `context.destinatio
 
 ## 5. Docs
 
-- [ ] 5.1 Update `musicxml-singer-with-oddvoices/README.md` ("How playback works": engine, chunking, mobile audio session, diagnostics) and verify `npm run e2e` and `npm run e2e:full` pass as documented
+- [x] 5.1 5.1 Update `musicxml-singer-with-oddvoices/README.md` ("How playback works": engine, chunking, mobile audio session, diagnostics) and verify `npm run e2e` and `npm run e2e:full` pass as documented
+  - "How playback works" in `musicxml-singer-with-oddvoices/README.md`: one engine and transport, chunking at the WAV rate with the full-buffer fallback, the phone audio session and what is not handled (lock screen, calls), regenerating parts, diagnostics. Verified on the final code: `npm run e2e:full` 49 passed; `npm run e2e` in Chromium 63 passed plus the 1 expected failure (WebKit in CI).
 
 ## 6. Manual device checks
 
