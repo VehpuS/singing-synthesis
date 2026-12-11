@@ -42,7 +42,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 3. Shell and layouts
 
-- [ ] 3.1 `useLayout()` with the two media queries; unit test of the size → layout table including 820 × 1180 and 667 × 375
+- [x] 3.1 `useLayout()` with the two media queries; unit test of the size → layout table including 820 × 1180 and 667 × 375
+  - `src/layout/useLayout.ts`: `useLayout()` from `LANDSCAPE_QUERY` (checked first) and `DESKTOP_QUERY` with `noSsr`, and `layoutForSize()`, the same rules as a pure function. `useLayout.test.ts` checks a 12-row size table (phones both ways, iPhone SE landscape 667 × 375, iPad Air 820 × 1180 → portrait and 1180 × 820 → desktop, desktop and the edges of each query) for both, and that rotation switches the layout.
 - [ ] 3.2 `AppShell` with grid areas, `100dvh`, safe-area padding, and the transport bar docked at the bottom (from `multitrack-web-audio-playback`); `App/index.tsx` reduced to state + composition; scenario `layout-no-horizontal-scroll.spec.ts` at 320 px to 1440 px with a 6-part score
 - [ ] 3.3 `TopBar` per layout (title, Score toggle, Upload) and move About / license per Decision 2; component tests for each layout
 - [ ] 3.4 Rotation keeps state: scenario `layout-rotate-keeps-state.spec.ts` (playing + lyrics draft survive portrait ↔ landscape)
