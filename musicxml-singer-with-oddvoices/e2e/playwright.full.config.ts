@@ -4,7 +4,7 @@ import { VIEWPORTS } from "./viewports";
 
 // Full lane: a production build (real oddvoices WebAssembly and voices) served by `vite preview`. Run it with
 // `npm run e2e:full`, which first checks the prerequisites (scripts/check-full-lane.mjs) and builds into dist-e2e/
-// (git-ignored, so the tracked dist/ is left alone). Runs only scenarios tagged @full, in Chromium. Synthesis is
+// (git-ignored, so the tracked dist/ is left alone). Runs scenarios tagged @full or @both, in Chromium. Synthesis is
 // slow on CI runners, so tests get a generous timeout.
 
 const PORT = 4174;
@@ -21,7 +21,8 @@ const projects: Project[] = VIEWPORT_NAMES.map((viewport) => {
 export default defineConfig({
     testDir: ".",
     testMatch: "**/*.spec.ts",
-    grep: /@full/,
+    // @full: needs real synthesis. @both: runs in both lanes.
+    grep: /@full|@both/,
     timeout: 180_000,
     fullyParallel: false,
     forbidOnly: !!process.env.CI,

@@ -39,7 +39,9 @@ export class AppPage {
         const names: string[] = [];
         for (const heading of await partNumberHeadings.all()) {
             // The name heading is the next heading after "Part N".
-            const nameHeading = heading.locator("xpath=following::*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6][1]");
+            const nameHeading = heading.locator(
+                "xpath=following::*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6][1]"
+            );
             names.push((await nameHeading.innerText()).trim());
         }
         return names;
@@ -101,9 +103,9 @@ export class AppPage {
      * element; the multitrack change replaces this with the engine's single position.
      */
     async partPositions(): Promise<number[]> {
-        return this.page.locator("audio").evaluateAll((elements) =>
-            elements.map((element) => (element as HTMLAudioElement).currentTime)
-        );
+        return this.page
+            .locator("audio")
+            .evaluateAll((elements) => elements.map((element) => (element as HTMLAudioElement).currentTime));
     }
 
     async isPlaying(): Promise<boolean> {
@@ -123,6 +125,20 @@ export class AppPage {
     }
 
     // --- Downloads ----------------------------------------------------------------------------
+
+    /**
+     * SHA-256 (hex) of the audio the app plays for a part. Today that is the part's <audio> source; the multitrack
+     * change replaces this with the engine's loaded bytes.
+     */
+    async playedAudioSha256(name: string): Promise<string> {
+        return this.part(name)
+            .locator("audio")
+            .evaluate(async (element) => {
+                const bytes = await (await fetch((element as HTMLAudioElement).src)).arrayBuffer();
+                const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+                return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+            });
+    }
 
     private async download(name: string, linkName: string): Promise<Download> {
         const downloadEvent = this.page.waitForEvent("download");
