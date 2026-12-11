@@ -7,12 +7,6 @@ import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 import type { Layout } from "../../layout/useLayout";
 import { colors, focusRingWidth } from "../../theme";
 
-/**
- * Below this header content width (inside its padding) the title, the appearance control and the buttons do not fit
- * on one row: Expand and Close in phone landscape, Close alone in phone portrait.
- */
-const narrowHeader = (layout: Layout) => (layout === "landscape" ? 330 : 280);
-
 /** Shown to screen readers only. */
 const visuallyHidden = {
     position: "absolute",
@@ -22,6 +16,44 @@ const visuallyHidden = {
     clipPath: "inset(50%)",
     whiteSpace: "nowrap",
 } as const;
+
+/**
+ * Whether the header's title fits on one row with its controls. Font-independent: the header never wraps, and while the
+ * title is shown its row's width (first to last item, plus padding) is measured; the title is hidden once that is
+ * wider than the header, and shown again when the header is at least that wide.
+ */
+const useTitleFits = (
+    header: React.RefObject<HTMLElement>,
+    title: React.RefObject<HTMLElement>,
+    layout: Layout
+): boolean => {
+    const [fits, setFits] = React.useState(true);
+    const needed = React.useRef(0);
+    React.useLayoutEffect(() => {
+        const row = header.current;
+        if (!row || typeof ResizeObserver === "undefined") return;
+        // A layout change brings other buttons: measure afresh with the title shown.
+        needed.current = 0;
+        const check = () => {
+            if ((title.current?.getBoundingClientRect().width ?? 0) > 1) {
+                const boxes = [...row.children]
+                    .map((child) => child.getBoundingClientRect())
+                    .filter((box) => box.width > 0);
+                const style = getComputedStyle(row);
+                const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+                needed.current =
+                    Math.max(...boxes.map((box) => box.right)) - Math.min(...boxes.map((box) => box.left)) + padding;
+            }
+            setFits(row.clientWidth + 0.5 >= needed.current);
+        };
+        check();
+        const observer = new ResizeObserver(check);
+        observer.observe(row);
+        if (title.current) observer.observe(title.current);
+        return () => observer.disconnect();
+    }, [header, title, layout]);
+    return fits;
+};
 
 export interface ScorePaneProps {
     layout: Layout;
@@ -52,6 +84,9 @@ export const ScorePane: React.FC<ScorePaneProps> = ({
     const dialog = layout === "portrait";
     const closeRef = React.useRef<HTMLButtonElement>(null);
     // Opened as a dialog: move focus into it. Only when it opens, not when the phone turns while it is open.
+    const headerRef = React.useRef<HTMLDivElement>(null);
+    const titleRef = React.useRef<HTMLHeadingElement>(null);
+    const titleFits = useTitleFits(headerRef, titleRef, layout);
     const openedAsDialog = React.useRef(dialog);
     React.useEffect(() => {
         if (openedAsDialog.current) closeRef.current?.focus();
@@ -71,6 +106,8 @@ export const ScorePane: React.FC<ScorePaneProps> = ({
             sx={{
                 display: "grid",
                 gridTemplateRows: "auto minmax(0, 1fr)",
+                // The header's one row must not widen the pane; it measures itself instead (useTitleFits).
+                gridTemplateColumns: "minmax(0, 1fr)",
                 minHeight: 0,
                 minWidth: 0,
                 height: "100%",
@@ -78,28 +115,26 @@ export const ScorePane: React.FC<ScorePaneProps> = ({
             }}
         >
             <Box
+                ref={headerRef}
                 sx={{
                     display: "flex",
-                    flexWrap: "wrap",
+                    flexWrap: "nowrap",
                     alignItems: "center",
                     gap: 1,
                     minHeight: 48,
                     paddingBlock: 0.5,
                     paddingInline: 2,
                     boxShadow: (theme) => `inset 0 -1px 0 ${theme.palette.divider}`,
-                    containerType: "inline-size",
                 }}
             >
+                {/* A narrow pane (iPhone SE landscape) keeps its controls on one row by showing the title only to
+                    screen readers; it still names the pane. */}
                 <Typography
+                    ref={titleRef}
                     id="score-pane-title"
                     component="h2"
                     variant="subtitle1"
-                    sx={{
-                        fontWeight: 600,
-                        // A narrow pane (iPhone SE landscape: about 280 px inside the padding) keeps its controls on
-                        // one row by showing the title only to screen readers; it still names the pane.
-                        [`@container (max-width: ${narrowHeader(layout) - 0.02}px)`]: visuallyHidden,
-                    }}
+                    sx={[{ fontWeight: 600, whiteSpace: "nowrap" }, !titleFits && visuallyHidden]}
                 >
                     Score
                 </Typography>
