@@ -18,6 +18,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
     - Licence footer: 12 px text; links `#646cff` on white are 4.09:1 (below 4.5:1).
     - Desktop: the 800 px card leaves 320 px empty on each side at 1440 px.
 - [ ] 1.2 Build `mockups/layouts.html` (static, tokens inlined) for the three layouts in empty, generating, ready and playing states, light and dark; get the user's approval of the arrangement table in `design.md` Decision 2 and record changes there
+  - Built: `mockups/layouts.html` (also published as a private page for review). Switches for state, scheme, score page (Match theme, Light page, Dark page) and score open or closed on phones; the three frames follow `design.md` Decision 2.
+  - One proposed change to the table: in phone portrait the score dialog covers everything except the transport, so playback stays controllable while reading. Waiting for the user's approval; tasks 2.1–2.4 (tokens, theme, lint) do not depend on the arrangement and go ahead meanwhile.
 
 ## 2. Tokens and theme
 
