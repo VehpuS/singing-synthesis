@@ -143,8 +143,10 @@ export function parseVocalPartsFromRoot(scorePartwise: ScorePartwise): MusicXMLP
             }
 
             console.log(`Largest chord for voice ${voice}: ${largestChordPerVoice[vIdx]}`);
-            parsedParts.push(new MusicXMLPart(partName, partIdx, voices, largestChordPerVoice));
         }
+
+        // Once per part, after every voice's largest chord is known (it lists all the part's voices).
+        parsedParts.push(new MusicXMLPart(partName, partIdx, voices, largestChordPerVoice));
     }
 
     return parsedParts;
