@@ -25,7 +25,9 @@ export const UploadButton: React.FC<{
     >;
     setRawFile: React.Dispatch<React.SetStateAction<string>>;
     resetAudioOutputs: () => void;
-}> = ({ isLoadingVoice, setOddVoiceOutputs, setRawFile, resetAudioOutputs }) => {
+    /** Called with a message when the file can't be used (the current score is kept), and with null on success. */
+    onUploadError?: (message: string | null) => void;
+}> = ({ isLoadingVoice, setOddVoiceOutputs, setRawFile, resetAudioOutputs, onUploadError }) => {
     const [, startTransition] = React.useTransition();
 
     const loadMusicXmlFile: React.ChangeEventHandler<HTMLInputElement> = React.useCallback(
@@ -39,19 +41,35 @@ export const UploadButton: React.FC<{
                 if (!e?.target?.result) {
                     return;
                 }
+                const rawText = e.target.result as string;
+                let newOddVoiceOutputs: ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>;
+                try {
+                    newOddVoiceOutputs = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(rawText));
+                } catch (error) {
+                    // Not a score we can read: keep the current one and tell the user.
+                    console.warn(`Could not convert ${file.name}`, error);
+                    onUploadError?.(`“${file.name}” is not a MusicXML score this app can read.`);
+                    return;
+                }
+                if (newOddVoiceOutputs.length === 0) {
+                    onUploadError?.(`“${file.name}” has no parts to sing.`);
+                    return;
+                }
+                onUploadError?.(null);
+                // Clear first so the previous score's parts unmount, then show the new score.
                 resetAudioOutputs();
                 setOddVoiceOutputs([]);
                 setRawFile("");
-                const rawText = e.target.result as string;
                 startTransition(() => {
-                    const newOddVoiceOutputs = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(rawText));
                     setOddVoiceOutputs(newOddVoiceOutputs);
                     setRawFile(rawText);
                 });
             };
             reader.readAsText(file);
+            // Let the same file be chosen again (the input fires no change event otherwise).
+            e.target.value = "";
         },
-        [resetAudioOutputs, setOddVoiceOutputs, setRawFile, startTransition]
+        [onUploadError, resetAudioOutputs, setOddVoiceOutputs, setRawFile, startTransition]
     );
 
     return (

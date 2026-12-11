@@ -27,6 +27,13 @@ The system SHALL, after a MusicXML file is uploaded, show one part for every par
 - **THEN** the part is sung on "ah", one syllable per note
 - **AND** the part says that it has no lyrics in the score
 
+#### Scenario: File that is not a score
+
+- **GIVEN** a score is loaded
+- **WHEN** the user uploads a file that is not a MusicXML score
+- **THEN** an alert names the file and says it is not a MusicXML score the app can read
+- **AND** the loaded score and its parts stay as they were, and no uncaught error occurs
+
 ### Requirement: Every part's audio is generated
 
 The system SHALL generate sung audio for every part without further action from the user, show each part as generating until its audio is ready, and complete without errors for every score in the project's test fixtures.

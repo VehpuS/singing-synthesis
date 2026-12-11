@@ -55,3 +55,4 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 ## Workflow follow-up
 
 - Archive with `openspec archive responsive-layout-and-design-tokens` after review.
+- [ ] F.2 At 390 px wide the page is wider than the screen, so text that should wrap is cut off at the right edge: the upload error alert (`App`, e2e-browser-tests F.9) and the part's "no lyrics" note (`Part`, F.5) both lose their ends, and the transport row's time field runs off-screen. Seen in e2e-browser-tests F.9 (screenshot of `invalid-upload` at `chromium-phone-portrait`). Check with a no-horizontal-overflow assertion at 390 × 844 once the layout is reworked.

@@ -4,6 +4,7 @@ import {
     Accordion,
     AccordionDetails,
     AccordionSummary,
+    Alert,
     CircularProgress,
     Divider,
     Grid,
@@ -35,6 +36,8 @@ function App() {
 
     const { audioOutputs, isLoadingApp, isLoadingVoice, voiceLoadingFailed, resetAudioOutputs, generateAudioForPart } =
         useGenerateAudio();
+
+    const [uploadError, setUploadError] = React.useState<string | null>(null);
 
     const [customVoicePerPart, setCustomVoicePerPart] = React.useState<Array<Voice | undefined>>([]);
 
@@ -119,10 +122,16 @@ function App() {
                                 setOddVoiceOutputs={setOddVoiceOutputs}
                                 resetAudioOutputs={resetAudioOutputs}
                                 setRawFile={setRawFile}
+                                onUploadError={setUploadError}
                             />
                             {audioOutputs.length > 0 && <MediaControls />}
                         </Paper>
                     </Grid>
+                    {uploadError && (
+                        <Alert severity="error" sx={{ marginBlockStart: 1 }}>
+                            {uploadError}
+                        </Alert>
+                    )}
                     <Divider />
                     <Grid container direction="column" gap={3} alignItems="center" paddingBlock={2}>
                         <Grid item container direction="column" gap={3} alignItems="center" alignSelf="center">
