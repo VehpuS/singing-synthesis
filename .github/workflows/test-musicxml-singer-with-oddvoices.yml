@@ -11,12 +11,21 @@ on:
             - ".github/workflows/test-musicxml-singer-with-oddvoices.yml"
             - "musicxml-singer-with-oddvoices/**"
     workflow_dispatch:
+        inputs:
+            nightly:
+                description: "Run the nightly full lane (all voices, @nightly scenarios)"
+                type: boolean
+                default: false
+    schedule:
+        # Nightly full lane with every voice the @nightly scenarios use.
+        - cron: "17 2 * * *"
 
 permissions:
     contents: read
 
 concurrency:
-    group: test-${{ github.ref }}
+    # The event name keeps a push to main from cancelling the nightly run.
+    group: test-${{ github.ref }}-${{ github.event_name }}
     cancel-in-progress: true
 
 defaults:
@@ -88,6 +97,7 @@ jobs:
 
     changes:
         name: Detect changes that need real synthesis
+        if: github.event_name == 'pull_request'
         runs-on: ubuntu-latest
         outputs:
             synthesis: ${{ steps.filter.outputs.synthesis }}
@@ -152,9 +162,15 @@ jobs:
     e2e-full:
         name: Browser tests, full lane (real synthesis, Chromium)
         needs: [build-wasm, changes]
-        # Pull requests run it only when synthesis, conversion, playback, the tests or the build change.
-        if: github.event_name != 'pull_request' || needs.changes.outputs.synthesis == 'true'
+        # Pull requests run it only when synthesis, conversion, playback, the tests or the build change. Other events
+        # skip the changes job, so the condition must not require it to have succeeded.
+        if: >-
+            !cancelled() && needs.build-wasm.result == 'success' &&
+            (github.event_name != 'pull_request' || needs.changes.outputs.synthesis == 'true')
         runs-on: ubuntu-latest
+        env:
+            # Nightly: @nightly scenarios run and scripts/check-full-lane.mjs also requires cicada.
+            E2E_NIGHTLY: ${{ (github.event_name == 'schedule' || inputs.nightly) && '1' || '' }}
         steps:
             - name: Checkout
               uses: actions/checkout@v4
@@ -171,22 +187,32 @@ jobs:
               with:
                   name: oddvoices-wasm
                   path: musicxml-singer-with-oddvoices/src/oddvoices/js
-            - name: Find the voice's Git LFS object id
-              id: voice
-              # -I matches from the repository root. Fail rather than cache under an empty key.
+            - name: Find the voices and their Git LFS object ids
+              id: voices
+              # air always; cicada too at night. -I matches from the repository root. Fail rather than cache under an
+              # empty key.
               run: |
-                  oid=$(git lfs ls-files -l -I "musicxml-singer-with-oddvoices/public/voices/air.voice" | cut -d' ' -f1)
-                  test -n "$oid"
-                  echo "oid=$oid" >> "$GITHUB_OUTPUT"
-            - name: Restore the voice from the cache
+                  voices="air${E2E_NIGHTLY:+ cicada}"
+                  paths="" ; oids=""
+                  for voice in $voices; do
+                    path="musicxml-singer-with-oddvoices/public/voices/$voice.voice"
+                    oid=$(git lfs ls-files -l -I "$path" | cut -d' ' -f1)
+                    test -n "$oid"
+                    paths="$paths${paths:+,}$path" ; oids="$oids-$voice-${oid:0:16}"
+                  done
+                  echo "paths=$paths" >> "$GITHUB_OUTPUT"
+                  echo "key=voices$oids" >> "$GITHUB_OUTPUT"
+                  { echo "files<<EOF"; tr ',' '\n' <<< "$paths"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+            - name: Restore the voices from the cache
               id: voice-cache
               uses: actions/cache@v4
               with:
-                  path: musicxml-singer-with-oddvoices/public/voices/air.voice
-                  key: voice-air-${{ steps.voice.outputs.oid }}
-            - name: Fetch the voice from Git LFS (cache miss only)
+                  # The cache action resolves paths from the workspace root.
+                  path: ${{ steps.voices.outputs.files }}
+                  key: ${{ steps.voices.outputs.key }}
+            - name: Fetch the voices from Git LFS (cache miss only)
               if: steps.voice-cache.outputs.cache-hit != 'true'
-              run: git lfs pull --include "musicxml-singer-with-oddvoices/public/voices/air.voice"
+              run: git lfs pull --include "${{ steps.voices.outputs.paths }}"
             - name: Cache Playwright browsers
               id: playwright-cache
               uses: actions/cache@v4
