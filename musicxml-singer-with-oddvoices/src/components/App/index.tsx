@@ -85,7 +85,8 @@ function App() {
                 <Accordion
                     variant="outlined"
                     sx={{
-                        top: 0,
+                        // Below the notch: the page reaches under it (viewport-fit=cover). The shell replaces this in 3.2.
+                        top: "env(safe-area-inset-top, 0px)",
                         position: "sticky",
                         zIndex: 1,
                         backgroundColor: (theme) => theme.palette.background.paper,
@@ -132,7 +133,7 @@ function App() {
                         <Grid
                             item
                             sx={{
-                                top: 50,
+                                top: "calc(50px + env(safe-area-inset-top, 0px))",
                                 position: "sticky",
                                 zIndex: 1,
                             }}
