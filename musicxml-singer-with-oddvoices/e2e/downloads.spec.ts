@@ -59,3 +59,25 @@ test("a part split by chords downloads with its chord level in the file names @b
         expect((await app.downloadJson(part)).suggestedFilename()).toBe(`Piano_chord-level_${level}-3.json`);
     }
 });
+
+test("a part with two voices downloads each voice with its voice number in the file names @both", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const app = new AppPage(page);
+    await app.open();
+    await app.upload(FIXTURES.twoVoices);
+    expect(await app.partNames()).toEqual(["Women (voice 1)", "Women (voice 2)"]);
+    await app.waitAllReady(150_000);
+
+    const lyricsByVoice: Record<number, string> = { 1: "high and bright skies", 2: "low and deep seas" };
+    for (const voice of [1, 2]) {
+        const part = `Women (voice ${voice})`;
+        const wav = await app.downloadAudio(part);
+        expect(wav.suggestedFilename()).toBe(`Women_(voice_${voice}).wav`);
+        expect(sha256(await readFile((await wav.path())!))).toBe(await app.playedAudioSha256(part));
+
+        const json = await app.downloadJson(part);
+        expect(json.suggestedFilename()).toBe(`Women_(voice_${voice}).json`);
+        expect(JSON.parse(await readFile((await json.path())!, "utf8")).lyrics.trim()).toBe(lyricsByVoice[voice]);
+    }
+    expect(errors).toEqual([]);
+});

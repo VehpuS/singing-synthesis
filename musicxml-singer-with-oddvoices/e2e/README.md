@@ -146,6 +146,5 @@ The page object works around these until the UI changes fix them. Each fix only 
 | `edits-regenerate.spec.ts` › changing a part's voice | `full-chromium-phone-portrait` | same | `responsive-layout-and-design-tokens` F.1 |
 | `generation-audio-matches-score.spec.ts` | `chord-example-2.xml`, `tempo-example.xml` (`KNOWN_FAILURES`) | no lyrics, so every part is silent | `e2e-browser-tests` F.5 |
 | `invalid-upload.spec.ts` › is reported to the user | all | the error is uncaught and nothing is shown | `e2e-browser-tests` F.9 |
-| `generation-audio-matches-score.spec.ts`, `src/oddVoiceJSON/tests/twoVoices.test.ts` (`it.fails`) | `two-voices.musicxml` | each voice listed twice; voice 2's words run together | `e2e-browser-tests` F.11, F.12 |
 
 A `test.fail` mark makes Playwright report the scenario once it starts passing; remove the mark then.
