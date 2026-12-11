@@ -8,7 +8,8 @@ Deferred: see Follow-ups (D.1). The engine plays directly to `context.destinatio
 
 ## 2. Engine core
 
-- [ ] 2.1 WAV reader (`src/playback/wav.ts`): parse RIFF header, expose rate, channels, frame count and an Int16 view without copying; chunk-to-Float32 conversion; unit tests with generated WAVs including odd chunk ordering and a truncated file (rejects with a clear error)
+- [x] 2.1 WAV reader (`src/playback/wav.ts`): parse RIFF header, expose rate, channels, frame count and an Int16 view without copying; chunk-to-Float32 conversion; unit tests with generated WAVs including odd chunk ordering and a truncated file (rejects with a clear error)
+  - `readWav(bytes)` returns `{ sampleRate, channels, frames, samples: Int16Array }` (a view; a copy only when the data sits at an odd byte offset) and throws `WavError` for non-16-bit-PCM, missing chunks or a truncated chunk; `pcmToFloat32(wav, startFrame, frameCount)` gives one Float32Array per channel, silent past the end; `wavDuration`. Only 16-bit PCM, which is what oddvoices and the fake client write. 9 unit tests in `wav.test.ts`.
 - [ ] 2.2 Mix rules (`src/playback/mix.ts`): effective gain per part from volume / mute / solo; unit tests for the spec's solo and mute scenarios
 - [ ] 2.3 Engine (`src/playback/engine.ts`) with injected context factory: load/unload, play/pause/stop/seek, shared start time, chunk scheduler with 20 s chunks and 40 s lookahead, end-of-score stop, full-buffer fallback when the sample rate is rejected; unit tests against a fake context with a manual clock (all parts' first `start()` share one time; seek restarts all at one offset; end resets to 0)
 - [ ] 2.4 Part replacement while playing (voice/lyrics change, new upload); unit tests for the spec's "Voice changed during playback" and "New score uploaded" scenarios
