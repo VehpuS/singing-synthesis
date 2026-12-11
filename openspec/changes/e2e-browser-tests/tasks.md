@@ -41,6 +41,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
 
+- [ ] F.1 `useOddVoicesApp` logs "Failed to initialize OddVoices … worker terminated" when its effect is cleaned up before `init()` resolves (React StrictMode in `npm run dev`; any unmount during load): the `init()` `.catch` lacks the `cancelled` guard its voice-load `.catch` has (`src/oddvoices/index.tsx`). Seen in task 1.2: `e2e/smoke.spec.ts` fails its no-console-errors check on `vite --mode e2e`. Blocks 1.2 and 1.5.
+
 ## Workflow follow-up
 
 - Archive with `openspec archive e2e-browser-tests` after review, creating the `score-audio-pipeline` main spec.

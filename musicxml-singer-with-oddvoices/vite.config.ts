@@ -1,5 +1,6 @@
 /// <reference types="vitest" />
 import { defineConfig, type Plugin } from "vite";
+import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 
 const REAL_SYNTHESIS_CLIENT = "/src/oddvoices/oddvoicesClient.ts";
@@ -29,6 +30,8 @@ export default defineConfig(({ mode }) => ({
         environment: "jsdom",
         globals: true,
         setupFiles: "./src/tests/setup.ts",
+        // Playwright scenarios run with `npm run e2e`, not Vitest.
+        exclude: [...configDefaults.exclude, "e2e/**/*.spec.ts"],
     },
     worker: {
         // The oddvoices worker imports an ES module, so the worker bundle must be an ES module too.
