@@ -1,10 +1,11 @@
 import React from "react";
-import { forEach, map, some } from "lodash";
+import { filter, forEach, map } from "lodash";
 import {
     Accordion,
     AccordionDetails,
     AccordionSummary,
     Alert,
+    Box,
     CircularProgress,
     Divider,
     Grid,
@@ -12,7 +13,6 @@ import {
     Typography,
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import ErrorIcon from "@mui/icons-material/Error";
 
 import { AboutSection } from "../AboutSection";
 import { TransportBar } from "../TransportBar";
@@ -24,6 +24,8 @@ import { useGenerateAudio } from "./useGenerateAudio";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
+import { StatusArea } from "../StatusArea";
+import { appStatus } from "../StatusArea/appStatus";
 
 // The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
 const OpenSheetMusicDisplay = React.lazy(() => import("../OpenSheetMusicDisplay"));
@@ -42,7 +44,8 @@ function App() {
         partErrors,
         isLoadingApp,
         isLoadingVoice,
-        voiceLoadingFailed,
+        failedVoices,
+        retryFailedVoices,
         resetAudioOutputs,
         generateAudioForPart,
     } = useGenerateAudio();
@@ -55,6 +58,13 @@ function App() {
         resetAudioOutputs();
         setScoreVersion((version) => version + 1);
     }, [resetAudioOutputs]);
+
+    // Goes up with each Retry, so the generation effect asks again for parts whose voice failed.
+    const [retryCount, setRetryCount] = React.useState(0);
+    const retry = React.useCallback(() => {
+        retryFailedVoices();
+        setRetryCount((count) => count + 1);
+    }, [retryFailedVoices]);
 
     const [customVoicePerPart, setCustomVoicePerPart] = React.useState<Array<Voice | undefined>>([]);
 
@@ -78,9 +88,15 @@ function App() {
                 });
             }
         });
-    }, [generateAudioForPart, customVoicePerPart, oddVoiceOutputs]);
+    }, [generateAudioForPart, customVoicePerPart, oddVoiceOutputs, retryCount]);
 
-    const isGeneratingAudio = some(oddVoiceOutputs, (_, i) => !audioOutputs[i]);
+    const status = appStatus({
+        isLoadingApp,
+        isLoadingVoice,
+        failedVoices,
+        partsTotal: oddVoiceOutputs.length,
+        partsReady: filter(oddVoiceOutputs, (_, i) => !!audioOutputs[i]).length,
+    });
 
     return (
         <PlaybackProvider audioOutputs={audioOutputs} regeneratingParts={regeneratingParts} scoreVersion={scoreVersion}>
@@ -97,29 +113,7 @@ function App() {
                 >
                     <AccordionSummary disabled={!rawFile} expandIcon={rawFile ? <ExpandMoreIcon /> : null}>
                         <Typography variant="body1" textAlign="center" width="100%">
-                            {isLoadingApp ? (
-                                <>
-                                    <CircularProgress />
-                                    Loading app...
-                                </>
-                            ) : voiceLoadingFailed ? (
-                                <>
-                                    <ErrorIcon />
-                                    Error loading voice!
-                                </>
-                            ) : isLoadingVoice ? (
-                                <>
-                                    <CircularProgress size={16} /> Loading voices...
-                                </>
-                            ) : isGeneratingAudio ? (
-                                <>
-                                    <CircularProgress size={16} /> Generating audio...
-                                </>
-                            ) : rawFile ? (
-                                "View MusicXML"
-                            ) : (
-                                "Upload a MusicXML file to view it here."
-                            )}
+                            {rawFile ? "View MusicXML" : "Upload a MusicXML file to view it here."}
                         </Typography>
                     </AccordionSummary>
                     <AccordionDetails sx={{ overflow: "auto", height: 300 }}>
@@ -130,6 +124,11 @@ function App() {
                         )}
                     </AccordionDetails>
                 </Accordion>
+
+                {/* The top bar's status area; task 3.2 moves it into the top bar. */}
+                <Box sx={{ paddingBlock: 1 }}>
+                    <StatusArea status={status} onRetry={retry} />
+                </Box>
 
                 {!isLoadingApp && (
                     <>

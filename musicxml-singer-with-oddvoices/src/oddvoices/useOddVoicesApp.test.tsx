@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 import { useOddVoicesApp } from ".";
 
@@ -61,5 +61,21 @@ describe("useOddVoicesApp", () => {
         const { result } = renderHook(() => useOddVoicesApp());
         clients[0].resolveAll();
         await waitFor(() => expect(result.current.isLoadingApp).toBe(false));
+    });
+
+    it("lists a voice that failed to load, and loads the default voice again on retry", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const { result } = renderHook(() => useOddVoicesApp());
+        // init() and the default voice's load are both pending; fail them, then let init succeed on its own.
+        act(() => clients[0].rejectAll(new Error("voice download failed")));
+        await waitFor(() => expect(result.current.failedVoices).toEqual(["air"]));
+        expect(result.current.voiceLoadingFailed).toBe(true);
+
+        act(() => result.current.retryFailedVoices());
+        expect(result.current.failedVoices).toEqual([]);
+        expect(result.current.isLoadingVoice).toBe(true);
+        act(() => clients[0].resolveAll());
+        await waitFor(() => expect(result.current.isLoadingVoice).toBe(false));
+        expect(result.current.voiceLoadingFailed).toBe(false);
     });
 });

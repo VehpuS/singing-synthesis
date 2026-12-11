@@ -65,7 +65,11 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 5. Status and empty state
 
-- [ ] 5.1 `StatusArea` (`role="status"`, errors `role="alert"` with Retry for voice load); component tests for each message in the spec
+- [x] 5.1 `StatusArea` (`role="status"`, errors `role="alert"` with Retry for voice load); component tests for each message in the spec
+  - `src/components/StatusArea/` (`appStatus` derives the message; 14 component tests cover each spec message and the Retry action). It sits under the score toggle until task 3.2 moves it into the top bar; the score toggle now only reads "View MusicXML" / "Upload a MusicXML file to view it here.".
+  - Retry calls `retryFailedVoices()` (clears the failed voices' errors, reloads the default voice if it failed) and asks again for every part; parts whose input is unchanged are skipped, so only failed parts are re-requested.
+  - The full-lane scenario "a voice that fails to load is reported…" now also checks the status error and its Retry.
+  - The transport still says "Audio is being generated…": `multitrack-web-audio-playback`'s "Nothing ready yet" scenario requires it, so it stays (F.3).
 - [ ] 5.2 `EmptyState` with primary upload, explanation, "Try a sample" (sample copied to `public/samples/`), and desktop drag-and-drop; component test for drop handling and scenario `empty-state.spec.ts`
 
 ## 6. Integration checks
@@ -93,3 +97,4 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 - Archive with `openspec archive responsive-layout-and-design-tokens` after review.
 - [ ] F.2 At 390 px wide the page is wider than the screen, so text that should wrap is cut off at the right edge: the upload error alert (`App`, e2e-browser-tests F.9) and the part's "no lyrics" note (`Part`, F.5) both lose their ends, and the transport row's time field runs off-screen. Seen in e2e-browser-tests F.9 (screenshot of `invalid-upload` at `chromium-phone-portrait`). Check with a no-horizontal-overflow assertion at 390 × 844 once the layout is reworked.
   - After task 2.2 the page is laid out 465 px wide at 390 px (was 559): the rest comes from the About section's phoneme table (`PhonemeGuide`), which has no horizontal scroll wrapper. Task 3.2's `layout-no-horizontal-scroll.spec.ts` covers it.
+- [ ] F.3 Generation progress is shown twice: the status area ("Generating audio · N of M parts ready") and the transport's "Audio is being generated…" (kept because `multitrack-web-audio-playback`'s spec "Nothing ready yet" requires it). Once that change is archived, consider a delta that lets the transport defer to the status area. Also: an app load failure (`useOddVoicesApp` init) only logs to the console, so the status stays "Loading the singer…" forever; it should become a status error.

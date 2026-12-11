@@ -22,7 +22,14 @@ export interface PartGenerationError {
 export type GenerateAudioResult = { ok: true } | { ok: false; error: PartGenerationError } | { ok: "skipped" };
 
 export const useGenerateAudio = () => {
-    const { isLoadingApp, isLoadingVoice, voiceLoadingFailed, generateVoiceFromOddVoiceJson } = useOddVoicesApp();
+    const {
+        isLoadingApp,
+        isLoadingVoice,
+        voiceLoadingFailed,
+        failedVoices,
+        retryFailedVoices,
+        generateVoiceFromOddVoiceJson,
+    } = useOddVoicesApp();
 
     const [audioOutputs, setAudioOutputs] = React.useState<Uint8Array[]>([]);
     // The latest input requested for each part. Used to skip duplicate requests and to drop
@@ -117,6 +124,8 @@ export const useGenerateAudio = () => {
         isLoadingApp,
         isLoadingVoice,
         voiceLoadingFailed,
+        failedVoices,
+        retryFailedVoices,
         resetAudioOutputs,
         generateAudioForPart,
     };
