@@ -63,9 +63,11 @@ export const ScorePane: React.FC<ScorePaneProps> = ({
             <Box
                 sx={{
                     display: "flex",
+                    flexWrap: "wrap",
                     alignItems: "center",
                     gap: 1,
                     minHeight: 48,
+                    paddingBlock: 0.5,
                     paddingInline: 2,
                     boxShadow: (theme) => `inset 0 -1px 0 ${theme.palette.divider}`,
                 }}

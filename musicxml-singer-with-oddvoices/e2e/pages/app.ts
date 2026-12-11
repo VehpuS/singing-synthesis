@@ -347,6 +347,13 @@ export class AppPage {
         return this.page.locator('[aria-labelledby="score-pane-title"]');
     }
 
+    /** Choose the score's appearance in the score pane (the score must be shown). */
+    async chooseScoreAppearance(name: "Match theme" | "Light page" | "Dark page") {
+        const option = this.scorePane().getByRole("group", { name: "Score appearance" }).getByRole("button", { name });
+        await option.click();
+        await expect(option).toHaveAttribute("aria-pressed", "true");
+    }
+
     /** The top bar's Score toggle. */
     scoreToggle(): Locator {
         return this.page.getByRole("banner").getByRole("button", { name: "Score", exact: true });

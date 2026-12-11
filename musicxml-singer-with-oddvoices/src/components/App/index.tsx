@@ -26,6 +26,7 @@ import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { ScorePane } from "../ScorePane";
+import { ScoreAppearanceControl } from "../ScorePane/ScoreAppearanceControl";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
 import { useLayout } from "../../layout/useLayout";
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
@@ -37,8 +38,11 @@ const OpenSheetMusicDisplay = React.lazy(() => import("../OpenSheetMusicDisplay"
 function App() {
     const layout = useLayout();
     const singer = useSinger();
-    // The "Score appearance" control comes with the score pane (task 4.4); until then the score matches the theme.
-    const { resolved: scoreAppearance } = useScoreAppearance();
+    const {
+        appearance: scoreAppearanceChoice,
+        setAppearance: setScoreAppearance,
+        resolved: scoreAppearance,
+    } = useScoreAppearance();
     const { rawFile, oddVoiceOutputs, audioOutputs, isLoadingApp } = singer;
     // Shown by default on desktop, where it has its own column; on phones it opens on request (design Decision 2).
     const [scoreChoice, setScoreChoice] = React.useState<boolean>();
@@ -99,6 +103,13 @@ function App() {
                             expanded={scoreExpanded}
                             onToggleExpanded={() => setScoreExpanded((expanded) => !expanded)}
                             onClose={closeScore}
+                            headerControls={
+                                <ScoreAppearanceControl
+                                    value={scoreAppearanceChoice}
+                                    onChange={setScoreAppearance}
+                                    compact={layout !== "desktop"}
+                                />
+                            }
                         >
                             <React.Suspense fallback={<CircularProgress size={16} sx={{ margin: 2 }} />}>
                                 <OpenSheetMusicDisplay file={rawFile} appearance={scoreAppearance} />
