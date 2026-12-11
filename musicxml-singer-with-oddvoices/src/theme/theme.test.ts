@@ -9,6 +9,7 @@ describe.each<ColorScheme>(["light", "dark"])("createAppTheme(%s)", (scheme) => 
         expect(theme.palette.mode).toBe(scheme);
         expect(theme.palette.primary.main).toBe(colors[scheme].accent);
         expect(theme.palette.primary.contrastText).toBe(colors[scheme].onAccent);
+        expect(theme.palette.primary.dark).toBe(colors[scheme].accentHover);
         expect(theme.palette.background.default).toBe(colors[scheme].bg);
         expect(theme.palette.background.paper).toBe(colors[scheme].surface);
         expect(theme.palette.text.primary).toBe(colors[scheme].text);

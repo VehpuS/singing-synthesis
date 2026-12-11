@@ -37,8 +37,9 @@ describe.each(SCHEMES)("%s colour tokens", (scheme) => {
         }
     );
 
-    it("text on accent fills is at least 4.5:1", () => {
+    it("text on accent fills is at least 4.5:1, also while hovered", () => {
         expect(contrastRatio(roles.onAccent, roles.accent)).toBeGreaterThanOrEqual(4.5);
+        expect(contrastRatio(roles.onAccent, roles.accentHover)).toBeGreaterThanOrEqual(4.5);
     });
 
     it("text on a selected (accentSoft) fill is at least 4.5:1", () => {

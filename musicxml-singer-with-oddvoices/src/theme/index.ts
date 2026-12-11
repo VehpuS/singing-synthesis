@@ -24,7 +24,7 @@ export const createAppTheme = (scheme: ColorScheme): Theme => {
     return createTheme({
         palette: {
             mode: scheme,
-            primary: { main: c.accent, contrastText: c.onAccent },
+            primary: { main: c.accent, dark: c.accentHover, contrastText: c.onAccent },
             error: { main: c.danger },
             success: { main: c.success },
             background: { default: c.bg, paper: c.surface },

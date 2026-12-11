@@ -51,6 +51,8 @@ export interface ColorRoles {
     accent: string;
     /** Text and icons on an `accent` fill. */
     onAccent: string;
+    /** An `accent` fill while hovered or pressed; `onAccent` stays readable on it. */
+    accentHover: string;
     /** A pressed toggle's or selected option's fill; `text` stays readable on it. */
     accentSoft: string;
     /** Borders of controls (outlined buttons, inputs). */
@@ -71,6 +73,7 @@ export const colors: Record<ColorScheme, ColorRoles> = {
         textSecondary: "#4a4d5c",
         accent: lightAccent,
         onAccent: "#ffffff",
+        accentHover: accentRamp[700],
         accentSoft: "#ebe8fb",
         border: neutralRamp[500],
         divider: neutralRamp[200],
@@ -86,6 +89,7 @@ export const colors: Record<ColorScheme, ColorRoles> = {
         textSecondary: neutralRamp[300],
         accent: accentRamp[300],
         onAccent: neutralRamp[900],
+        accentHover: accentRamp[200],
         accentSoft: accentRamp[800],
         border: neutralRamp[500],
         divider: neutralRamp[600],
