@@ -13,6 +13,8 @@ export interface TopBarProps {
     hasScore: boolean;
     scoreOpen: boolean;
     onToggleScore: () => void;
+    /** Gets focus back when the score pane closes. */
+    scoreToggleRef?: React.Ref<HTMLButtonElement>;
     /** The Upload button; `compact` asks for the icon-only form. */
     upload: (compact: boolean) => React.ReactNode;
     /** Desktop only: opens About from the "More" menu (on phones, About is below the part list). */
@@ -33,6 +35,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     hasScore,
     scoreOpen,
     onToggleScore,
+    scoreToggleRef,
     upload,
     onOpenAbout,
 }) => {
@@ -61,6 +64,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                 {hasScore &&
                     (narrow ? (
                         <IconButton
+                            ref={scoreToggleRef}
                             aria-label="Score"
                             aria-pressed={scoreOpen}
                             color={scoreOpen ? "primary" : "default"}
@@ -70,6 +74,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                         </IconButton>
                     ) : (
                         <Button
+                            ref={scoreToggleRef}
                             variant={scoreOpen ? "contained" : "outlined"}
                             aria-pressed={scoreOpen}
                             startIcon={<MusicNoteIcon />}

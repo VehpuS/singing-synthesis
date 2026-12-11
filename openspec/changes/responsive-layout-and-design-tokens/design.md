@@ -40,6 +40,8 @@ The transport bar is at the bottom in every layout (Fitts: thumb zone on phones;
 
 _Approved in task 1.2 ("Build it as shown", 2026-12-11), with one change from the first draft:_ in phone portrait the score dialog covers everything except the transport, which stays docked below it, so playback stays controllable while reading.
 
+_Updated in task 3.5:_ the phone portrait transport is two rows (Back, Play, Forward, Stop and the time; then a full-width slider), about 104 px plus the safe area, not the mockup's single 64 px row. The mockup left Stop out in portrait, but the transport spec (`multitrack-web-audio-playback`) requires Stop on phones too, and four 44 px buttons, the time and a usable slider do not fit one row at 390 px. Phone landscape (56 px) and desktop (72 px) are one row as planned.
+
 ### 3. Viewport and safe areas
 
 `index.html` gets `viewport-fit=cover` and `theme-color` metas for both schemes. The shell is a grid of `height: 100dvh` (fallback `100vh`); the top bar pads with `env(safe-area-inset-top/left/right)`, the transport bar with `env(safe-area-inset-bottom/left/right)`. `html, body` get the app background so overscroll never shows another color. The starter CSS (`index.css`, `App.css`) is deleted; `CssBaseline` (with `enableColorScheme`) replaces it.

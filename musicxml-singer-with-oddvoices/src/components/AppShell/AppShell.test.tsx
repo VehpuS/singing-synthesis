@@ -29,4 +29,24 @@ describe("AppShell", () => {
         expect(container.firstElementChild).toHaveAttribute("data-layout", "landscape");
         expect(container.firstElementChild?.children).toHaveLength(2);
     });
+
+    it("keeps the part list and the score mounted when the layout changes", () => {
+        const view = (layout: "portrait" | "landscape" | "desktop", scoreExpanded = false) => (
+            <AppShell layout={layout} top={null} score={<p>Score</p>} scoreExpanded={scoreExpanded}>
+                <p>Parts</p>
+            </AppShell>
+        );
+        const { rerender } = render(view("portrait"));
+        const parts = screen.getByText("Parts");
+        const score = screen.getByText("Score");
+        for (const [layout, expanded] of [
+            ["landscape", false],
+            ["landscape", true],
+            ["desktop", false],
+        ] as const) {
+            rerender(view(layout, expanded));
+            expect(screen.getByText("Parts")).toBe(parts);
+            expect(screen.getByText("Score")).toBe(score);
+        }
+    });
 });

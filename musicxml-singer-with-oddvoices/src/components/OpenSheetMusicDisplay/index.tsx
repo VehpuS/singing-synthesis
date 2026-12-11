@@ -79,7 +79,8 @@ const ScoreView: React.FC<OpenSheetMusicDisplayProps> = ({ file, drawTitle = tru
             clearTimeout(timer);
             timer = setTimeout(() => {
                 const width = container.clientWidth;
-                if (renderedWidth.current === undefined || width === renderedWidth.current) return;
+                // Not loaded yet, same width, or hidden (0 px: nothing to lay out; it renders again when shown).
+                if (renderedWidth.current === undefined || width === renderedWidth.current || width === 0) return;
                 osmdRef.current?.render();
                 renderedWidth.current = width;
             }, RESIZE_DEBOUNCE_MS);

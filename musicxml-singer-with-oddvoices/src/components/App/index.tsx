@@ -25,6 +25,7 @@ import { TopBar } from "../TopBar";
 import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
+import { ScorePane } from "../ScorePane";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
 import { useLayout } from "../../layout/useLayout";
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
@@ -42,6 +43,14 @@ function App() {
     // Shown by default on desktop, where it has its own column; on phones it opens on request (design Decision 2).
     const [scoreChoice, setScoreChoice] = React.useState<boolean>();
     const scoreOpen = !!rawFile && (scoreChoice ?? layout === "desktop");
+    const [scoreExpanded, setScoreExpanded] = React.useState(false);
+    const scoreToggleRef = React.useRef<HTMLButtonElement>(null);
+    const closeScore = () => {
+        setScoreChoice(false);
+        setScoreExpanded(false);
+        // Back to the control that opened it (the pane, and with it the focus, goes away).
+        requestAnimationFrame(() => scoreToggleRef.current?.focus());
+    };
     const [aboutOpen, setAboutOpen] = React.useState(false);
     const about = (
         <>
@@ -64,7 +73,8 @@ function App() {
                         status={<StatusArea status={singer.status} onRetry={singer.retry} />}
                         hasScore={!!rawFile}
                         scoreOpen={scoreOpen}
-                        onToggleScore={() => setScoreChoice(!scoreOpen)}
+                        scoreToggleRef={scoreToggleRef}
+                        onToggleScore={() => (scoreOpen ? closeScore() : setScoreChoice(true))}
                         onOpenAbout={() => setAboutOpen(true)}
                         upload={(compact) =>
                             !isLoadingApp && (
@@ -81,6 +91,21 @@ function App() {
                     />
                 }
                 transport={oddVoiceOutputs.length > 0 && <TransportBar />}
+                scoreExpanded={scoreExpanded}
+                score={
+                    scoreOpen && (
+                        <ScorePane
+                            layout={layout}
+                            expanded={scoreExpanded}
+                            onToggleExpanded={() => setScoreExpanded((expanded) => !expanded)}
+                            onClose={closeScore}
+                        >
+                            <React.Suspense fallback={<CircularProgress size={16} sx={{ margin: 2 }} />}>
+                                <OpenSheetMusicDisplay file={rawFile} appearance={scoreAppearance} />
+                            </React.Suspense>
+                        </ScorePane>
+                    )
+                }
             >
                 <Box
                     sx={{
@@ -94,19 +119,6 @@ function App() {
                     }}
                 >
                     {singer.uploadError && <Alert severity="error">{singer.uploadError}</Alert>}
-
-                    {/* Task 4.2 gives the score its place per layout (dialog, side pane, main column). */}
-                    {scoreOpen && (
-                        <Box
-                            component="section"
-                            aria-label="Score"
-                            sx={{ height: 300, overflow: "auto", border: 1, borderColor: "divider", borderRadius: 1 }}
-                        >
-                            <React.Suspense fallback={<CircularProgress size={16} />}>
-                                <OpenSheetMusicDisplay file={rawFile} appearance={scoreAppearance} />
-                            </React.Suspense>
-                        </Box>
-                    )}
 
                     {!isLoadingApp && oddVoiceOutputs.length > 0 && (
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "stretch" }}>

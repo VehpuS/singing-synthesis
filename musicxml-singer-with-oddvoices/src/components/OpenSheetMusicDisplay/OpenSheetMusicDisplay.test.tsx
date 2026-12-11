@@ -117,6 +117,18 @@ describe("OpenSheetMusicDisplay", () => {
         expect(osmd.render).toHaveBeenCalledTimes(2);
     });
 
+    it("does not lay the score out while hidden (0 px wide), and does once it is shown again", async () => {
+        render(<OpenSheetMusicDisplay file="<score-a/>" />);
+        await loaded();
+        vi.useFakeTimers();
+        resizeTo(0);
+        act(() => vi.advanceTimersByTime(RESIZE_DEBOUNCE_MS));
+        expect(osmd.render).toHaveBeenCalledTimes(1);
+        resizeTo(500);
+        act(() => vi.advanceTimersByTime(RESIZE_DEBOUNCE_MS));
+        expect(osmd.render).toHaveBeenCalledTimes(2);
+    });
+
     it("does not render on resize before the score has loaded", async () => {
         let finishLoading: () => void = () => {};
         osmd.load.mockReturnValue(new Promise<void>((resolve) => (finishLoading = resolve)));
