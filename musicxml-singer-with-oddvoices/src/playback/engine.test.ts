@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createToneWav } from "../oddvoices/fakeOddvoicesClient";
-import { PlaybackEngine } from "./engine";
-import { type FakeAudioContext, fakeContextFactory, manualTimer } from "./testing/fakeAudioContext";
+import { GAIN_TIME_CONSTANT_SECONDS, PlaybackEngine } from "./engine";
+import { type FakeAudioContext, type FakeGainNode, fakeContextFactory, manualTimer } from "./testing/fakeAudioContext";
 
 // A low rate keeps the generated WAVs small; the engine works in frames, so the rate does not matter otherwise.
 const RATE = 1000;
@@ -195,9 +195,9 @@ describe("PlaybackEngine", () => {
         engine.pause();
 
         expect(snapshots).toEqual([
-            { state: "stopped", duration: 10 },
-            { state: "playing", duration: 10 },
-            { state: "paused", duration: 10 },
+            { state: "stopped", duration: 10, mix: new Map() },
+            { state: "playing", duration: 10, mix: new Map() },
+            { state: "paused", duration: 10, mix: new Map() },
         ]);
     });
 
@@ -308,6 +308,91 @@ describe("PlaybackEngine", () => {
 
             expect(factory.contexts).toHaveLength(1);
             expect(factory.context.playingSources).toHaveLength(1);
+        });
+    });
+
+    describe("mix", () => {
+        /** Gain node of each playing part, in the order its sources were created: the node they connect to. */
+        const partGains = (context: FakeAudioContext) => [
+            ...new Set(context.playingSources.map((source) => [...source.outputs][0] as FakeGainNode)),
+        ];
+
+        it("ramps gains with setTargetAtTime without stopping sources (spec: Solo one part)", () => {
+            for (const part of ["soprano", "alto", "tenor", "bass"]) engine.load(part, wav(30));
+            engine.play();
+            const context = factory.context;
+            context.advanceTo(START_DELAY + 4);
+            const playing = context.playingSources.length;
+            const [soprano, alto, tenor, bass] = partGains(context);
+
+            engine.setPartMix("alto", { soloed: true });
+
+            expect(context.playingSources).toHaveLength(playing);
+            expect([soprano, alto, tenor, bass].map((node) => node.gain.value)).toEqual([0, 1, 0, 0]);
+            for (const node of [soprano, tenor, bass]) {
+                expect(node.gain.changes).toEqual([
+                    { target: 1 },
+                    { target: 0, startTime: context.currentTime, timeConstant: GAIN_TIME_CONSTANT_SECONDS },
+                ]);
+            }
+            expect(alto.gain.changes).toEqual([{ target: 1 }]); // unchanged, so not ramped
+            expect(GAIN_TIME_CONSTANT_SECONDS * 3).toBeLessThanOrEqual(0.05);
+        });
+
+        it("applies mute and volume to the part only", () => {
+            engine.load("soprano", wav(30));
+            engine.load("alto", wav(30));
+            engine.play();
+            const [soprano, alto] = partGains(factory.context);
+
+            engine.setPartMix("soprano", { volume: 0.3 });
+            engine.setPartMix("alto", { muted: true });
+
+            expect(soprano.gain.value).toBeCloseTo(0.3);
+            expect(alto.gain.value).toBe(0);
+            expect(engine.getPartMix("soprano")).toEqual({ volume: 0.3, muted: false, soloed: false });
+        });
+
+        it("applies a mix set before the first play when the context is created", () => {
+            engine.load("soprano", wav(30));
+            engine.load("alto", wav(30));
+            engine.setPartMix("alto", { muted: true });
+
+            engine.play();
+
+            const [soprano, alto] = partGains(factory.context);
+            expect([soprano.gain.value, alto.gain.value]).toEqual([1, 0]);
+            expect(alto.gain.changes).toEqual([{ target: 0 }]); // set directly, before any sound
+        });
+
+        it("keeps a part's mix while it regenerates, and clears it for a new score", () => {
+            engine.load("soprano", wav(30));
+            engine.load("alto", wav(30));
+            engine.setPartMix("alto", { soloed: true });
+            engine.play();
+
+            engine.unload("alto");
+            engine.load("alto", wav(30));
+
+            expect(engine.getPartMix("alto").soloed).toBe(true);
+            const gains = partGains(factory.context);
+            expect(gains.map((node) => node.gain.value)).toEqual([0, 1]);
+
+            engine.reset();
+            expect(engine.getSnapshot().mix.size).toBe(0);
+        });
+
+        it("notifies subscribers of mix changes with a new snapshot", () => {
+            engine.load("soprano", wav(30));
+            const before = engine.getSnapshot();
+            const listener = vi.fn();
+            engine.subscribe(listener);
+
+            engine.setPartMix("soprano", { muted: true });
+
+            expect(listener).toHaveBeenCalledTimes(1);
+            expect(engine.getSnapshot()).not.toBe(before);
+            expect(engine.getSnapshot().mix.get("soprano")?.muted).toBe(true);
         });
     });
 

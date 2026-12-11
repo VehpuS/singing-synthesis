@@ -7,6 +7,7 @@ import {
     browserContext,
     browserTimer,
 } from "./engineTypes";
+import { DEFAULT_PART_MIX, type PartMix, effectiveGains } from "./mix";
 import { type WavPcm, pcmToFloat32, readWav, wavDuration } from "./wav";
 
 /**
@@ -19,10 +20,12 @@ import { type WavPcm, pcmToFloat32, readWav, wavDuration } from "./wav";
 
 export type PlaybackState = "stopped" | "playing" | "paused" | "blocked";
 
-export interface PlaybackSnapshot {
+export interface PlaybackSnapshot<Id = string> {
     state: PlaybackState;
     /** Length of the longest loaded part, in seconds. */
     duration: number;
+    /** Mixer settings per part id; kept while a part regenerates, cleared by `reset()`. */
+    mix: ReadonlyMap<Id, PartMix>;
 }
 
 export interface PlaybackEngineOptions {
@@ -43,6 +46,8 @@ interface Part {
     chunkFrames: number;
     /** Index of the next chunk to schedule while playing. */
     nextChunk: number;
+    /** Gain last applied to `gain`, to ramp only parts whose gain changes. */
+    appliedGain: number;
     sources: Set<EngineSourceNode>;
 }
 
@@ -50,6 +55,8 @@ export const DEFAULT_CHUNK_SECONDS = 20;
 export const DEFAULT_LOOKAHEAD_SECONDS = 40;
 const DEFAULT_TICK_MS = 250;
 const DEFAULT_START_DELAY_SECONDS = 0.05;
+/** Gain changes approach their target with this time constant: 95% there after 3τ = 45 ms (spec: within 50 ms). */
+export const GAIN_TIME_CONSTANT_SECONDS = 0.015;
 
 export class PlaybackEngine<Id = string> {
     private readonly createContext: CreateContext;
@@ -65,7 +72,7 @@ export class PlaybackEngine<Id = string> {
     private master: EngineGainNode | null = null;
     private stopTimer: (() => void) | null = null;
 
-    private snapshot: PlaybackSnapshot = { state: "stopped", duration: 0 };
+    private snapshot: PlaybackSnapshot<Id> = { state: "stopped", duration: 0, mix: new Map() };
     /** Score position at `startTime` while playing; the position itself while stopped or paused. */
     private offset = 0;
     /** Context time at which `offset` plays. */
@@ -115,19 +122,36 @@ export class PlaybackEngine<Id = string> {
     load(id: Id, wavBytes: Uint8Array) {
         const wav = readWav(wavBytes);
         this.unloadPart(id);
-        const part: Part = { wav, gain: null, chunkFrames: 0, nextChunk: 0, sources: new Set() };
+        const part: Part = { wav, gain: null, chunkFrames: 0, nextChunk: 0, appliedGain: 1, sources: new Set() };
         this.parts.set(id, part);
         if (this.context) this.connectPart(part);
         this.updateDuration();
+        this.applyGains();
         if (this.snapshot.state === "playing") {
             part.nextChunk = this.chunkAt(part, this.getPosition());
             this.scheduleAhead();
         }
     }
 
-    /** Removes a part; the others keep playing. */
+    /** Removes a part; the others keep playing. Its mixer settings are kept for when it is loaded again. */
     unload(id: Id) {
-        if (this.unloadPart(id)) this.updateDuration();
+        if (this.unloadPart(id)) {
+            this.updateDuration();
+            this.applyGains();
+        }
+    }
+
+    /** Changes a part's volume, mute or solo without restarting playback; other parts follow solo changes. */
+    setPartMix(id: Id, change: Partial<PartMix>) {
+        const mix = new Map(this.snapshot.mix);
+        mix.set(id, { ...(mix.get(id) ?? DEFAULT_PART_MIX), ...change });
+        this.snapshot = { ...this.snapshot, mix };
+        this.applyGains();
+        this.emit();
+    }
+
+    getPartMix(id: Id): PartMix {
+        return this.snapshot.mix.get(id) ?? DEFAULT_PART_MIX;
     }
 
     /** Stops playback and releases every part, as for a new score. The audio context is kept for reuse. */
@@ -135,6 +159,10 @@ export class PlaybackEngine<Id = string> {
         this.stop();
         for (const id of [...this.parts.keys()]) this.unloadPart(id);
         this.updateDuration();
+        if (this.snapshot.mix.size) {
+            this.snapshot = { ...this.snapshot, mix: new Map() };
+            this.emit();
+        }
     }
 
     has(id: Id) {
@@ -205,12 +233,14 @@ export class PlaybackEngine<Id = string> {
         this.master = context.createGain();
         this.master.connect(context.destination);
         for (const part of this.parts.values()) this.connectPart(part);
+        this.applyGains();
         return context;
     }
 
     private connectPart(part: Part) {
         const context = this.context!;
         part.gain = context.createGain();
+        part.gain.gain.value = part.appliedGain;
         part.gain.connect(this.master!);
         part.chunkFrames =
             part.wav.sampleRate === context.sampleRate
@@ -280,6 +310,22 @@ export class PlaybackEngine<Id = string> {
             source.start(earliest, earliest - when);
         }
         part.sources.add(source);
+    }
+
+    /**
+     * Sets each part's gain from the mix rules. Before the context exists, or for a part that is not playing yet, the
+     * value is stored and set directly when its gain node is created; otherwise it ramps.
+     */
+    private applyGains() {
+        const mixes = new Map([...this.parts.keys()].map((id) => [id, this.getPartMix(id)]));
+        for (const [id, target] of effectiveGains(mixes)) {
+            const part = this.parts.get(id)!;
+            if (target === part.appliedGain) continue;
+            part.appliedGain = target;
+            if (!part.gain || !this.context) continue;
+            part.gain.gain.cancelScheduledValues(this.context.currentTime);
+            part.gain.gain.setTargetAtTime(target, this.context.currentTime, GAIN_TIME_CONSTANT_SECONDS);
+        }
     }
 
     private tick() {

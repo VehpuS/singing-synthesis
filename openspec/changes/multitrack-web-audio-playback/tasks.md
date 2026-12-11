@@ -19,7 +19,8 @@ Deferred: see Follow-ups (D.1). The engine plays directly to `context.destinatio
   - Web Audio subset in `engineTypes.ts`; fake context with a manual clock and manual timer in `testing/fakeAudioContext.ts`. 16 unit tests in `engine.test.ts`.
 - [x] 2.4 Part replacement while playing (voice/lyrics change, new upload); unit tests for the spec's "Voice changed during playback" and "New score uploaded" scenarios
   - `load` while playing joins the part at the current position: each chunk is placed on the shared timeline, and one whose moment has passed starts as soon as possible (now + start delay), partway in. `unload` leaves the others playing (the part is silent while it regenerates; the provider in 4.1 unloads it then). `reset()` stops and releases every part for a new score and keeps the context. 4 unit tests.
-- [ ] 2.5 Gain ramps with `setTargetAtTime`; unit test that mute/solo/volume change gain without stopping sources
+- [x] 2.5 Gain ramps with `setTargetAtTime`; unit test that mute/solo/volume change gain without stopping sources
+  - `setPartMix(id, { volume?, muted?, soloed? })` and `getPartMix(id)`; the mix is in the snapshot (`mix: Map`), kept while a part is unloaded and reloaded, cleared by `reset()`. Gains come from `effectiveGains`; only parts whose gain changes get `cancelScheduledValues` + `setTargetAtTime(target, now, 15 ms)` (95% after 45 ms, within the spec's 50 ms); a gain set before the context exists or before the part's node is created is set directly. 5 unit tests.
 
 ## 3. Mobile audio behavior
 
