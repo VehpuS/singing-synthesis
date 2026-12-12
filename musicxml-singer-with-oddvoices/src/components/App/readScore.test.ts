@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { readScore, withEditedLyrics } from "./readScore";
+import { readScore, withEditedLyrics, withLyricsLanguage } from "./readScore";
 
 import SATB_SHORT from "../../../e2e/fixtures/satb-short.musicxml?raw";
 import NOT_MUSICXML from "../../../e2e/fixtures/not-musicxml.xml?raw";
@@ -53,6 +53,7 @@ describe("readScore", () => {
         const result = readScore("satb-short.musicxml", SATB_SHORT);
         if (!("parts" in result)) throw new Error("expected parts");
         expect(result.parts.map((part) => part.lyricsLanguage)).toEqual(["en", "en", "en", "en"]);
+        expect(result.lyricsLanguage).toBe("en");
     });
 
     it("sings a score in the language its lyrics name, or else the one their letters are written in", () => {
@@ -85,6 +86,33 @@ describe("readScore", () => {
         const edited = withEditedLyrics(soprano, "שָׁ לוֹם");
         expect(edited.output.lyrics).toBe("שָׁ לוֹם");
         expect(withEditedLyrics(edited, soprano.sinsyScoreLyrics!)).toEqual(soprano);
+    });
+
+    it("sings a part in another language, keeping its oddvoices input and its edits (sinsy-languages 5.2)", () => {
+        const result = readScore("satb-short.musicxml", SATB_SHORT);
+        if (!("parts" in result)) throw new Error("expected parts");
+        const soprano = result.parts[0];
+
+        const spanish = withLyricsLanguage(soprano, "es");
+        expect(spanish.lyricsLanguage).toBe("es");
+        expect(spanish.lyricsLanguageOverride).toBeUndefined();
+        expect(spanish.uscore.split("\n")[0]).toBe("voice es");
+        expect(spanish.sinsyScoreLyrics?.split(" ")).toHaveLength(soprano.sinsySyllableCount);
+        expect(spanish.output).toEqual(soprano.output);
+        // The same notes, sung in Spanish.
+        const notes = (uscore: string) => uscore.split("\n").filter((line) => line.startsWith("note ")).length;
+        expect(notes(spanish.uscore)).toBe(notes(soprano.uscore));
+
+        // A part's own language is kept as its override; back in English it sings as read.
+        expect(withLyricsLanguage(soprano, "de", "de").lyricsLanguageOverride).toBe("de");
+        expect(withLyricsLanguage(spanish, "en")).toEqual({ ...soprano, lyricsLanguageOverride: undefined });
+
+        // Edited lyrics stay edited in the new language.
+        const edited = withEditedLyrics(soprano, "zed zed");
+        const editedSpanish = withLyricsLanguage(edited, "es");
+        expect(editedSpanish.output.lyrics).toBe("zed zed");
+        expect(editedSpanish.uscore.split("\n")[0]).toBe("voice es");
+        expect(editedSpanish.uscore).toMatch(/^note \d+ zed /m);
     });
 
     it("says when a file is not a MusicXML score", () => {

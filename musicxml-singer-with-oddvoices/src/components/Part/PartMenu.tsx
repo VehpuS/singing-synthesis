@@ -5,6 +5,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import EditIcon from "@mui/icons-material/Edit";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
+import TranslateIcon from "@mui/icons-material/Translate";
 import useClipboard from "react-use-clipboard";
 
 import type { SplitParams } from "../../oddVoiceJSON";
@@ -22,13 +23,16 @@ export interface PartMenuProps {
     ready: boolean;
     onEditLyrics: () => void;
     onShowDetails: () => void;
+    /** Set while Sinsy sings the part: its lyrics language, shown under "Lyrics language", which opens the picker. */
+    lyricsLanguageLabel?: string;
+    onChangeLanguage?: () => void;
     /** The menu button, for dialogs opened from the menu to return focus to. */
     buttonRef?: React.Ref<HTMLButtonElement>;
 }
 
 /**
- * A part's "More actions" menu (design Decision 3, approved order): Edit lyrics | Download audio (.wav), Download JSON,
- * Copy lyrics | Show conversion details. Downloads and copy are unavailable until the part is ready.
+ * A part's "More actions" menu (design Decision 3, approved order): Edit lyrics, and Lyrics language while Sinsy sings
+ * the part (sinsy-languages 5.2) | Download audio (.wav), Download JSON, Copy lyrics | Show conversion details. Downloads and copy are unavailable until the part is ready.
  */
 export const PartMenu: React.FC<PartMenuProps> = ({
     partLabel,
@@ -38,6 +42,8 @@ export const PartMenu: React.FC<PartMenuProps> = ({
     ready,
     onEditLyrics,
     onShowDetails,
+    lyricsLanguageLabel,
+    onChangeLanguage,
     buttonRef,
 }) => {
     const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
@@ -98,6 +104,19 @@ export const PartMenu: React.FC<PartMenuProps> = ({
                     </ListItemIcon>
                     <ListItemText>Edit lyrics</ListItemText>
                 </MenuItem>
+                {lyricsLanguageLabel && onChangeLanguage && (
+                    <MenuItem
+                        onClick={() => {
+                            close();
+                            onChangeLanguage();
+                        }}
+                    >
+                        <ListItemIcon>
+                            <TranslateIcon />
+                        </ListItemIcon>
+                        <ListItemText primary="Lyrics language" secondary={lyricsLanguageLabel} />
+                    </MenuItem>
+                )}
                 <Divider />
                 {download("Download audio (.wav)", audioUrl, partFileName(splitParams, "wav"))}
                 {download("Download JSON", jsonUrl, partFileName(splitParams, "json"))}

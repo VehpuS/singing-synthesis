@@ -56,6 +56,24 @@ describe("useGenerateAudio", () => {
         expect(sing).toHaveBeenCalledTimes(3);
     });
 
+    it("sings a part again only when its own engine's input changes (sinsy-languages 5.2)", async () => {
+        sing.mockResolvedValue(AIR_AUDIO);
+        const { result } = renderHook(() => useGenerateAudio());
+        const spanish: SynthesisInput = { ...INPUT_A, uscore: INPUT_A.uscore.replace("voice en", "voice es") };
+
+        await act(() => result.current.generateAudioForPart(INPUT_A, 0, Voice.air));
+        let outcome;
+        await act(async () => {
+            outcome = await result.current.generateAudioForPart(spanish, 0, Voice.air);
+        });
+        expect(outcome, "another lyrics language leaves an oddvoices part as it is").toEqual({ ok: "skipped" });
+
+        await act(() => result.current.generateAudioForPart(INPUT_A, 1, Voice.sinsy));
+        await act(() => result.current.generateAudioForPart(spanish, 1, Voice.sinsy));
+        expect(sing).toHaveBeenCalledTimes(3);
+        expect(sing).toHaveBeenLastCalledWith(spanish, Voice.sinsy);
+    });
+
     it("clears a part's error once it generates", async () => {
         sing.mockRejectedValueOnce(new Error("Failed to fetch voice air: 404 Not Found"));
         sing.mockResolvedValue(AIR_AUDIO);

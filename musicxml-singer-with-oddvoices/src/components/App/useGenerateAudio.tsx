@@ -2,13 +2,20 @@ import React from "react";
 import { isEqual } from "lodash";
 
 import { DEFAULT_VOICE, useOddVoicesApp } from "../../oddvoices";
-import { Voice } from "../../oddvoices/oddvoicesUtils";
+import { Voice, voiceEngine } from "../../oddvoices/oddvoicesUtils";
 import type { SynthesisInput } from "../../oddvoices/synthesisClient";
 
 interface PartRequest {
     input: SynthesisInput;
     voice: Voice;
 }
+
+/**
+ * Whether two inputs sing the same in a voice: each engine reads only its own input, so a new uscore (another lyrics
+ * language) leaves an oddvoices part as it is, and new oddvoices events leave a Sinsy part.
+ */
+const isSameInput = (a: SynthesisInput, b: SynthesisInput, voice: Voice) =>
+    voiceEngine(voice) === "sinsy" ? a.uscore === b.uscore : isEqual(a.oddVoiceJson, b.oddVoiceJson);
 
 /** Why a part's latest generation failed. Its previous audio, if any, is kept. */
 export interface PartGenerationError {
@@ -72,7 +79,7 @@ export const useGenerateAudio = () => {
             voice: Voice = DEFAULT_VOICE
         ): Promise<GenerateAudioResult> => {
             const previous = latestRequests.current[splitIndex];
-            if (previous && previous.voice === voice && isEqual(previous.input, input)) {
+            if (previous && previous.voice === voice && isSameInput(previous.input, input, voice)) {
                 return { ok: "skipped" };
             }
             const request: PartRequest = { input, voice };

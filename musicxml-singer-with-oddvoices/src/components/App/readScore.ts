@@ -15,8 +15,13 @@ export type ScorePart = ReturnType<typeof createSplitOddVoiceJsonInputsFromMusic
     uscore: string;
     /** How many syllables Sinsy sings in the part, for the hint in "Edit lyrics". */
     sinsySyllableCount: number;
-    /** The Sinsy language its lyrics are sung in (sinsyInput/lyricsLanguage.ts), guessed for the whole score. */
+    /**
+     * The Sinsy language its lyrics are sung in (sinsyInput/lyricsLanguage.ts): the score's language, guessed when the
+     * score is read and changeable, or the part's own.
+     */
     lyricsLanguage: string;
+    /** Set when the part has a language of its own, chosen in its menu, instead of the score's. */
+    lyricsLanguageOverride?: string;
     /** The oddvoices lyrics the score gave the part, before any edit, for "Restore generated lyrics". */
     generatedLyrics: string;
     /**
@@ -28,31 +33,49 @@ export type ScorePart = ReturnType<typeof createSplitOddVoiceJsonInputsFromMusic
 };
 export type ScoreParts = ScorePart[];
 
-/** A MusicXML file's parts, ready to synthesize, or the message to show when the file can't be used. */
-export const readScore = (fileName: string, text: string): { parts: ScoreParts } | { error: string } => {
+type SinsyFields = Pick<ScorePart, "uscore" | "sinsySyllableCount" | "lyricsLanguage" | "sinsyScoreLyrics">;
+
+/** A part's Sinsy input in a language; `syllables` are edited lyrics, sung instead of the score's. */
+const sinsyFields = (
+    part: Pick<ScorePart, "splitParams" | "unparsedPartEvents">,
+    language: string,
+    syllables?: string[]
+): SinsyFields => {
+    const params = {
+        splitParams: part.splitParams,
+        noteEvents: part.unparsedPartEvents.noteEvents,
+        language,
+    };
+    const scoreSyllables = isEnglish(language) ? [] : scoreSyllablesForSplit(params);
+    return {
+        uscore: generateUscoreForSplit(syllables ? { ...params, syllables } : params),
+        sinsySyllableCount: syllableCountForSplit(params),
+        lyricsLanguage: language,
+        sinsyScoreLyrics: scoreSyllables.length > 0 ? scoreSyllables.join(" ") : undefined,
+    };
+};
+
+/**
+ * A MusicXML file's parts, ready to synthesize, and the language guessed for its lyrics; or the message to show when
+ * the file can't be used.
+ */
+export const readScore = (
+    fileName: string,
+    text: string
+): { parts: ScoreParts; lyricsLanguage: string } | { error: string } => {
     let parts: ScoreParts;
+    let lyricsLanguage: string;
     try {
         const splits = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(text));
         const lyrics = splits
             .flatMap((part) => part.unparsedPartEvents.noteEvents.map((e) => e.lyrics ?? ""))
             .join(" ");
-        const lyricsLanguage = guessLyricsLanguage(text, lyrics);
-        parts = splits.map((part) => {
-            const params = {
-                splitParams: part.splitParams,
-                noteEvents: part.unparsedPartEvents.noteEvents,
-                language: lyricsLanguage,
-            };
-            const scoreSyllables = isEnglish(lyricsLanguage) ? [] : scoreSyllablesForSplit(params);
-            return {
-                ...part,
-                uscore: generateUscoreForSplit(params),
-                sinsySyllableCount: syllableCountForSplit(params),
-                lyricsLanguage,
-                generatedLyrics: part.output.lyrics,
-                sinsyScoreLyrics: scoreSyllables.length > 0 ? scoreSyllables.join(" ") : undefined,
-            };
-        });
+        lyricsLanguage = guessLyricsLanguage(text, lyrics);
+        parts = splits.map((part) => ({
+            ...part,
+            ...sinsyFields(part, lyricsLanguage),
+            generatedLyrics: part.output.lyrics,
+        }));
     } catch (error) {
         console.warn(`Could not convert ${fileName}`, error);
         return {
@@ -60,7 +83,7 @@ export const readScore = (fileName: string, text: string): { parts: ScoreParts }
         };
     }
     if (parts.length === 0) return { error: `“${fileName}” has no parts to sing.` };
-    return { parts };
+    return { parts, lyricsLanguage };
 };
 
 /**
@@ -69,21 +92,29 @@ export const readScore = (fileName: string, text: string): { parts: ScoreParts }
  * lyrics") give the part back its score's lyrics, for both engines.
  */
 export const withEditedLyrics = (part: ScorePart, lyrics: string): ScorePart => {
-    const params = {
-        splitParams: part.splitParams,
-        noteEvents: part.unparsedPartEvents.noteEvents,
-        language: part.lyricsLanguage,
-    };
     if (lyrics === part.generatedLyrics || lyrics === part.sinsyScoreLyrics) {
         return {
             ...part,
+            ...sinsyFields(part, part.lyricsLanguage),
             output: { ...part.output, lyrics: part.generatedLyrics },
-            uscore: generateUscoreForSplit(params),
         };
     }
     return {
         ...part,
+        ...sinsyFields(part, part.lyricsLanguage, lyricsToSyllables(lyrics)),
         output: { ...part.output, lyrics },
-        uscore: generateUscoreForSplit({ ...params, syllables: lyricsToSyllables(lyrics) }),
+    };
+};
+
+/**
+ * The part sung by Sinsy in another language (sinsy-languages 5.2): the score's language, or with `override` the
+ * part's own. Lyrics the user edited stay as they are.
+ */
+export const withLyricsLanguage = (part: ScorePart, language: string, override?: string): ScorePart => {
+    const edited = part.output.lyrics !== part.generatedLyrics;
+    return {
+        ...part,
+        ...sinsyFields(part, language, edited ? lyricsToSyllables(part.output.lyrics) : undefined),
+        lyricsLanguageOverride: override,
     };
 };
