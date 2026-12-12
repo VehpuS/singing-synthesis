@@ -2,19 +2,22 @@
 
 Guidance for Claude Code in this repository.
 
-The main product is `musicxml-singer-with-oddvoices/`: a static Vite + React 18 + MUI 5 web app (GitHub Pages) that turns a MusicXML choir score into one synthesized voice per part with oddvoices (C++ → WebAssembly, in a web worker). The Python packages (`musicxml_python_helpers/`, `synthesize_with_sinsy/`) and `NNSVS-proof-of-concept/` are separate experiments.
+The main product is `musicxml-singer-with-oddvoices/`: a static Vite + React 18 + MUI 5 web app (GitHub Pages) that turns a MusicXML choir score into one synthesized voice per part with oddvoices or, per part, Sinsy (each C++ → WebAssembly, in its own web worker; see "How synthesis works" in `musicxml-singer-with-oddvoices/README.md`). The app's Sinsy build compiles the sources in `synthesize_with_sinsy/synthesisSoftware/`; the rest of the Python packages (`musicxml_python_helpers/`, `synthesize_with_sinsy/`) and `NNSVS-proof-of-concept/` are separate experiments.
 
 ## Commands (run in `musicxml-singer-with-oddvoices`)
 
 ```sh
 npm install
-npm run dev:skip-oddvoices   # Vite only; `npm run dev` also builds the wasm (needs emcc)
+npm run dev:skip-oddvoices   # Vite only; `npm run dev` also builds both wasm modules (needs emcc)
+npm run build-oddvoices      # oddvoices module into src/oddvoices/js/
+npm run build-sinsy          # Sinsy module into src/sinsy/js/
+npm run test:sinsy-smoke     # Node build of the Sinsy module: sings a short score, checks length and repeatability
 npm test                     # Vitest + Testing Library (jsdom), incl. e2e helper unit tests
 npm run lint
 npx tsc --noEmit
 npm run typecheck:e2e
 npm run e2e                  # Playwright fast lane: fake synthesis, Chromium + WebKit, 3 viewports
-npm run e2e:full             # Playwright full lane: real synthesis (needs emcc build + air voice; checks first)
+npm run e2e:full             # Playwright full lane: real synthesis (needs both wasm builds + air voice; checks first)
 ```
 
 Browser-test lanes, tags (`@full`, `@both`, `@nightly`, `@deploy`), page object and known failures: `musicxml-singer-with-oddvoices/e2e/README.md`.

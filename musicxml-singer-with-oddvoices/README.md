@@ -1,6 +1,6 @@
 # MusicXML Singer App
 
-This app allows arrangers of choir music to generate synthesized voices based on MusicXML notation with lyrics. The app does not require a backend to run as it uses a web assembly core that is downloaded on runtime, called [Oddvoices](https://oddvoices.org/).
+This app allows arrangers of choir music to generate synthesized voices based on MusicXML notation with lyrics. The app does not require a backend to run: it sings with WebAssembly engines downloaded at runtime, [Oddvoices](https://oddvoices.org/) by default and, for any part that chooses it, [Sinsy](https://github.com/740291272/Sinsy-NG) (Sinsy-NG with eSpeak NG).
 
 ## How to use the App?
 
@@ -8,12 +8,12 @@ This app allows arrangers of choir music to generate synthesized voices based on
 2. **Wait for the voices.** A card says "Generating…" until its audio is ready. If a part fails, its card shows why, with a "Retry" button for that part alone.
 3. **Play** with the transport bar at the bottom: play and pause, stop, skip 5 s back or ahead, or drag the position slider. Space and the arrow keys work too, except while typing. All parts play together from one position.
 4. **Mix** on each card: **Mute** silences the part, **Solo** plays only the soloed parts (for example, your own part), and the volume slider sets the part's level. The card's status says "Muted", "Solo" or "Silenced by solo"; on desktop and phone landscape, Mute and Solo are icon buttons, and their names are read out by screen readers. The card also shows the syllable the part sings at the current position.
-5. **Change the voice** with the card's "Voice" picker; the part says "Regenerating…" and rejoins playback when its new audio is ready.
+5. **Change the voice** with the card's "Voice" picker; the part says "Regenerating…" and rejoins playback when its new audio is ready. The menu has two groups: "oddvoices" (air, cicada, quake) and "Sinsy" (sinsy, English only, robotic, with a small download). Each part can use either engine, and they stay in time together.
 6. **More actions** (the "⋮" button on each card):
    - **Edit lyrics** opens a dialog: change the words, then **Save** to regenerate the part; **Restore generated lyrics** brings back the ones taken from the score.
    - **Download audio (.wav)** and **Download JSON** (the oddvoices input) save the part, named after the part, once it is ready.
    - **Copy lyrics** copies the part's lyrics.
-   - **Show conversion details** shows the events and debug information sent to oddvoices, each with a Copy button, which helps when reporting a conversion problem.
+   - **Show conversion details** shows the events sent to oddvoices, the "Sinsy input" (the part as Sinsy's score text) and debug information, each with a Copy button, which helps when reporting a conversion problem.
 
 If the result is acceptable - great :). Otherwise, try changing the lyrics, and perhaps report the needed change as an issue if you think this can be resolved in conversion. If you're still having trouble - please report an issue with your file or add a relevant pull request with a new test.
 
@@ -21,14 +21,28 @@ Conversion tests (with sample MusicXML files and their source MuseScore files) c
 
 ## How to run the App?
 
-Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-synthesis/), or `git clone`, then `npm install` and run `npm run dev`. A local version of the app should run after installing submodules and compiling the c code into Web Assembly (you may need to install some local dependencies to make this work obviously - specifically `emcc` and `cmake`). You can use the github pages action for guidance if any of the dependency installations give you trouble.
+Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-synthesis/), or `git clone`, then `npm install` and run `npm run dev`. A local version of the app should run after installing submodules and compiling the C and C++ code into WebAssembly (you may need to install some local dependencies to make this work obviously - specifically `emcc` and `cmake`). You can use the github pages action for guidance if any of the dependency installations give you trouble.
 
-## How synthesis runs (performance notes)
+- `npm run build-oddvoices` builds the oddvoices module into `src/oddvoices/js/`; `npm run build-sinsy` builds the Sinsy module into `src/sinsy/js/` from the sources in `synthesize_with_sinsy/synthesisSoftware/` (Emscripten only, no autotools). `dev`, `build` and `build-github-pages` run both.
+- `npm run test:sinsy-smoke` builds a Node copy of the Sinsy module and checks that it sings a short score with the right length and identical bytes twice.
+- The compiled English eSpeak NG data under `src/sinsy/espeak-ng-data/` is committed; `src/sinsy/scripts/build-espeak-data.sh` rebuilds it and records its sources.
+
+## How synthesis works (performance notes)
+
+Each part is read from the score into two inputs (`src/oddVoiceJSON/`, `src/sinsyInput/`): the oddvoices JSON and Sinsy's score text ("uscore"). A routing client (`src/oddvoices/routingClient.ts`) sends a part to the engine its voice belongs to, so parts can mix engines.
+
+### oddvoices
 
 - The oddvoices C++ code is compiled with Emscripten (`src/oddvoices/cpp/Makefile`, uses `em++`) into `src/oddvoices/js/`: an ES module loader, a separate `.wasm` file (streamed and compiled while it downloads) and a `.data` file holding the pronunciation dictionary.
 - The module runs in a web worker (`src/oddvoices/oddvoices.worker.ts`), so synthesis never blocks the UI. `src/oddvoices/oddvoicesClient.ts` is the promise-based API used by the app.
 - Each voice file (60-95 MB) is downloaded and parsed once per page load and cached inside the module. Only the default voice (`air`) is fetched on startup; other voices are fetched the first time a part uses them.
 - The pronunciation dictionary is parsed once, when the worker starts.
+
+### Sinsy
+
+- Sinsy-NG and eSpeak NG are compiled with Emscripten (`src/sinsy/cpp/Makefile`) into `src/sinsy/js/`: a loader, a `.wasm` file (about 210 KB gzipped) and a `.data` file holding the English eSpeak NG data (about 420 KB gzipped). There is no separate voice file.
+- The module runs in its own web worker (`src/sinsy/sinsy.worker.ts`, logic in `sinsyEngine.ts`), started only when a part first chooses "sinsy", so it costs nothing until then. The `.wasm` and `.data` are fetched and compiled once; each part is sung in a fresh instance, so the same part always gives the same bytes.
+- Sinsy sings English only and sounds robotic. Its score text counts time in ticks at a fixed tempo, so tempo changes are written into note lengths, and a melisma is sung on the held syllable's vowel.
 
 ## How playback works
 
