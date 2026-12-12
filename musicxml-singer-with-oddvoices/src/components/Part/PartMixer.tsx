@@ -87,8 +87,8 @@ export const PartVolume: React.FC<Omit<PartMixerProps, "compact">> = ({ splitInd
                 minWidth: 96,
                 display: "flex",
                 alignItems: "center",
-                gap: 1.5,
-                paddingInlineStart: 1,
+                gap: 2,
+                paddingInlineStart: 1.25,
             }}
         >
             <Slider
