@@ -14,10 +14,14 @@ import { AppPage } from "./pages/app";
 /** satb-short with every syllable written in Hebrew, so the score is guessed to be Hebrew. */
 const HEBREW_SCORE = readFileSync(FIXTURES.satbShort, "utf8").replace(/<text>[^<]*<\/text>/g, "<text>לָה</text>");
 
-/** Every eSpeak NG dictionary requested so far, by its file name (`he_dict.gz`). */
+/**
+ * Every eSpeak NG dictionary downloaded so far, by its file name (`he_dict.gz`). The dev server also serves each
+ * dictionary's asset URL as a small script (`he_dict.gz?url`), which is not a download, so scripts are left out.
+ */
 const watchDictionaries = (context: BrowserContext) => {
     const requested: string[] = [];
     context.on("request", (request) => {
+        if (request.resourceType() === "script") return;
         const name = /\/([a-z]+_dict)[^/]*\.gz(?:\?|$)/.exec(request.url())?.[1];
         if (name) requested.push(name);
     });
