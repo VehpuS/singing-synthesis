@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FAKE_SAMPLE_RATE } from "../oddvoices/fakeOddvoicesClient";
-import { SinsyClient, fakeToneForUscore } from "./fakeSinsyClient";
+import { SinsyClient, fakeToneForUscore, SINSY_CALLS } from "./fakeSinsyClient";
 
 const SOPRANO = "voice en\nrest 480\nnote 960 la 72 0 0 0 0 0\nnote 1440 lo 74 0 0 0 0 0";
 
@@ -28,5 +28,15 @@ describe("fake Sinsy client", () => {
         const pending = client.sing(SOPRANO);
         client.terminate();
         await expect(pending).rejects.toThrow("Sinsy worker terminated");
+    });
+
+    it("logs each start, init and sing, so tests can tell whether Sinsy was used", async () => {
+        const holder = globalThis as { [SINSY_CALLS]?: string[] };
+        delete holder[SINSY_CALLS];
+        const client = new SinsyClient();
+        await client.init();
+        await client.sing("voice en\nnote 960 la 69 0 0 0 0 0");
+        expect(holder[SINSY_CALLS]).toEqual(["start", "init", "sing"]);
+        delete holder[SINSY_CALLS];
     });
 });

@@ -9,6 +9,17 @@ import { TICKS_PER_SECOND } from "../sinsyInput/constants";
 
 const DEFAULT_MIDI = 69;
 
+/**
+ * Every fake Sinsy client logs what it is asked to do ("start", "init", "sing") to `globalThis[SINSY_CALLS]`, so browser
+ * tests can check that Sinsy is not started before a part chooses it.
+ */
+export const SINSY_CALLS = "__fakeSinsyCalls";
+
+const logCall = (call: "start" | "init" | "sing") => {
+    const holder = globalThis as { [SINSY_CALLS]?: string[] };
+    (holder[SINSY_CALLS] ??= []).push(call);
+};
+
 /** The tone a part is faked with: its first note's pitch, lasting the uscore's total length. */
 export const fakeToneForUscore = (uscore: string): { frequency: number; seconds: number } => {
     let ticks = 0;
@@ -27,6 +38,10 @@ export class SinsyClient implements SinsyEngineClient {
     private terminated = false;
     readonly marker = FAKE_SYNTHESIS_MARKER;
 
+    constructor() {
+        logCall("start");
+    }
+
     private settle<T>(value: () => T): Promise<T> {
         // Resolve asynchronously, like the real worker, so loading states still render.
         return new Promise((resolve, reject) =>
@@ -42,12 +57,14 @@ export class SinsyClient implements SinsyEngineClient {
     }
 
     init(): Promise<void> {
+        logCall("init");
         return this.settle(() => {
             if ((globalThis as { [FAIL_INIT]?: boolean })[FAIL_INIT]) throw new Error("Fake Sinsy failed to load");
         });
     }
 
     async sing(uscore: string): Promise<Uint8Array> {
+        logCall("sing");
         await (globalThis as { [HOLD_SYNTHESIS]?: Promise<void> })[HOLD_SYNTHESIS];
         return this.settle(() => {
             const { frequency, seconds } = fakeToneForUscore(uscore);
