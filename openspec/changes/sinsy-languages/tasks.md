@@ -43,7 +43,7 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 - [x] 6.1 Fast-lane scenario: a Hebrew sample score with a part on "sinsy" requests the Hebrew data once, and an English score requests none
   - `e2e/sinsy-language.spec.ts`: `satb-short` with every syllable written in Hebrew, uploaded from the test (`AppPage.uploadScoreText`); no dictionary before a part chooses Sinsy, then the bass and the tenor on "sinsy" request `he_dict` once between them, and the bass's "Edit lyrics" shows the Hebrew syllables (L.1). `satb-short` with the bass on "sinsy" requests none. The fake Sinsy now downloads the language's dictionary as the worker does (`sinsyDictionaryAssets.ts`, shared by both), so the fast lane also checks that each dictionary is served; it imports it lazily, since the browser tests import the fake in Node.
-- [ ] 6.2 Full-lane scenario: a part sung in Hebrew on real Sinsy has the score's length and sound in its first half second
+- [x] 6.2 Full-lane scenario: a part sung in Hebrew on real Sinsy has the score's length and sound in its first half second
 - [x] 6.3 README and CLAUDE.md: languages, the data layout, rebuilding the data
   - The app README's "How to run the App?" describes the three committed data parts and how `build-espeak-data.sh` rebuilds them; "Sinsy" under "How synthesis works" says how the lyrics language is guessed and how a dictionary is fetched once, with sizes (median 20 KB gzipped, nine in ten under 70 KB, Russian 4.7 MB). The root `CLAUDE.md` lists the data script and says the smoke test sings six other languages.
 
