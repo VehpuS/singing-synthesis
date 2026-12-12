@@ -1,0 +1,47 @@
+--- a/src/libespeak-ng/ecantorix.c
++++ b/src/libespeak-ng/ecantorix.c
+@@ -60,10 +60,15 @@
+ }
+ 
+ static ecantorix_note_t* current_note=0;
+-int sinsy_sample_max = 1024*1024*1024/sizeof(float);//1M buffer
++int sinsy_sample_max = 1024*1024*1024/sizeof(float);//hard cap (1 GiB of floats), no longer allocated up front
++static int sample_cap = 0;
+ 
+ void sinsy_sample(short sample, ecantorix_sample_type_t type)
+ {
++	if(current_note && sample_pos>=sample_cap && sample_cap<sinsy_sample_max) {
++		sample_cap = sample_cap*2 < sinsy_sample_max ? sample_cap*2 : sinsy_sample_max;
++		current_note->samples = realloc(current_note->samples, sizeof(float)*sample_cap);
++	}
+ 	if(current_note && sample_pos<sinsy_sample_max) {
+ 
+ 		current_note->samples[sample_pos] = sample/32768.0;
+@@ -105,6 +110,17 @@
+ ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_Init(double tempo)
+ {
+ 	sinsy_tempo = tempo;
++	if(notes) {
++		for(unsigned int i=0;i<CArrayCount(notes);i++) {
++			ecantorix_note_t* n = CArrayObjectAtIndex(notes,i);
++			free(n->samples); free(n->pulseLocations); free(n);
++		}
++		CArrayFree(notes);
++	}
++	sinsy_notepos = 0;
++	sample_pos = 0; current_note = 0;
++	current_sample = SAMPLE_NONE; current_sample_length = 0;
++	current_syllable = 0; preutter = 0; voiced = 0;
+ 	notes = CArrayNew();
+     singing_mode = 1;
+ 	return 0;
+@@ -128,7 +144,8 @@
+     note->syllabicType = syllabicType;
+     note->breath = breath;
+     current_note = note;
+-    note->samples = malloc(sizeof(float)*sinsy_sample_max);
++    sample_cap = 1<<16;
++    note->samples = malloc(sizeof(float)*sample_cap);
+     sample_pos = 0;
+     current_syllable=0;
+ 	preutter=0;
