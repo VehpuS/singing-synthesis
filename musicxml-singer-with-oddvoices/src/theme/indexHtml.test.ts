@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -34,5 +34,17 @@ describe("index.html", () => {
         expect(doc.querySelector('meta[name="color-scheme"]')?.getAttribute("content")).toBe("light dark");
         expect(doc.querySelector('link[rel="icon"]')?.getAttribute("href")).toBe("/icon.svg");
         expect(doc.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href")).toBe("/apple-touch-icon.png");
+    });
+
+    it("gives link previews an absolute image on the Pages site that the build ships", () => {
+        const site = "https://vehpus.github.io/singing-synthesis/";
+        const property = (name: string) => doc.querySelector(`meta[property="${name}"]`)?.getAttribute("content") ?? "";
+        const image = property("og:image");
+        expect(image.startsWith(site)).toBe(true);
+        expect(existsSync(resolve(__dirname, "../../public", image.slice(site.length)))).toBe(true);
+        expect(property("og:url")).toBe(site);
+        expect(property("og:title")).not.toBe("");
+        expect(property("og:description")).not.toBe("");
+        expect(doc.querySelector('meta[name="twitter:card"]')?.getAttribute("content")).toBe("summary_large_image");
     });
 });
