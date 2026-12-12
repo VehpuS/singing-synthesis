@@ -14,8 +14,16 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - `plugin:jsx-a11y/recommended` is on. Today's code passes it unchanged, since MUI renders the native elements. A throwaway `<img>` without `alt` confirmed the rule runs.
   - `e2e/helpers/axe.ts` (`axeViolations`) replaces the scan in `a11y-axe.spec.ts`. `e2e/helpers/targets.ts` (`targetProblems`) finds controls under 44 × 44 px and overlapping controls.
   - `e2e/a11y-helpers.spec.ts` self-tests both on fixed pages. Each check fails on its bad page and passes on the clean one.
-- [ ] 2.2 Make upload keyboard-reachable (remove `tabIndex={-1}`); component test that Tab reaches it and Enter opens the chooser (input `click` spy); scenario `upload-keyboard.spec.ts`
-- [ ] 2.3 Heading outline and `SkipLink`; component test of heading levels; scenario for "Skip to parts"
+- [x] 2.2 Make upload keyboard-reachable (remove `tabIndex={-1}`); component test that Tab reaches it and Enter opens the chooser (input `click` spy); scenario `upload-keyboard.spec.ts`
+  - Already a real button: `responsive-layout-and-design-tokens` 3.3 rewrote `UploadButton` (no `tabIndex={-1}`; it calls the hidden input's `click()`). This slice adds the tests.
+  - `UploadButton.test.tsx`: Tab reaches the button (text and icon-only forms), Enter and Space each open the chooser, and the hidden input is never a Tab stop.
+  - `e2e/upload-keyboard.spec.ts` runs on a fresh page in every project: Tab until an upload control has focus, Enter opens the file chooser, and the chosen score loads. The scenario must listen for the chooser before the first key press: a listener added just before Enter misses it at random (Playwright switches on interception asynchronously).
+- [x] 2.3 Heading outline and `SkipLink`; component test of heading levels; scenario for "Skip to parts"
+  - Headings: the top bar's `h1`; each part's name `h2`; "About Oddvoices" and "Copyrights" `h2`, "Phonetic entry" `h3`; the score pane's "Score" `h2` (already). MUI renders `subtitle1` / `subtitle2` as `<h6>`, which put "Part 1", "Lyrics", "Events", "Debug Info", "Generating audio output..." and "Phoneme Guide" in the outline as level-6 headings; the theme now maps both subtitles to `p` and those labels say `component="p"`. The phone About accordion's heading now wraps its button: a heading inside a button is not listed as a heading.
+  - Each part is a `section` (id `part-<index>`, `aria-labelledby` its heading, `tabIndex={-1}` with a focus ring), so F.1 is done too: the page object finds a part with `getByRole("region", { name })`, not an XPath.
+  - `SkipLinks` (`src/components/SkipLinks/`), first in the header once there are parts: "Skip to parts" (the first part; left out while the score covers the parts) and "Skip to playback" (the first enabled transport control), hidden until focused, then shown top-left at 44 px. They move focus with script rather than following a fragment, which Safari does not move focus for. "Skip to playback" covers responsive F.4.
+  - Tests: `SkipLinks.test.tsx` (first Tab stop, focus moves, the next Tab continues from the target, a missing target leaves focus); `Part.test.tsx` (region named by the part, one `h2`, not a Tab stop); `AboutSection.test.tsx` (heading levels); `theme.test.ts` (subtitles are paragraphs). `e2e/headings-skip-links.spec.ts` in every project: the outline (one `h1`, then the four parts at level 2, no skipped level), the first Tab shows "Skip to parts" at 44 px and Enter focuses Soprano, and "Skip to playback" lands in the transport.
+  - `layout-zoom-200.spec.ts` now passes over visually hidden elements (1 px, clipped), as it did zero-size ones: it reported the unfocused skip links as covered and cut off.
 
 ## 3. Part card
 
@@ -47,7 +55,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
 
-- [ ] F.1 Expose each part card as a region named by its part (for example a `section` with `aria-labelledby` on the part heading), so screen-reader users can jump between parts and the e2e page object can scope to a part by role instead of today's XPath workaround (`e2e/pages/app.ts` `part()`). Seen in e2e-browser-tests task 1.3.
+- [x] F.1 Expose each part card as a region named by its part (for example a `section` with `aria-labelledby` on the part heading), so screen-reader users can jump between parts and the e2e page object can scope to a part by role instead of today's XPath workaround (`e2e/pages/app.ts` `part()`). Seen in e2e-browser-tests task 1.3.
+  - Done in 2.3: each part is a `section` named by its heading, and the page object's `part()` uses the region.
 
 ## Workflow follow-up
 

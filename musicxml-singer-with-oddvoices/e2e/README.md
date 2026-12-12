@@ -154,8 +154,9 @@ The page object works around these until the UI changes fix them. Each fix only 
 
 | Control | Today | Fixed by |
 | ------- | ----- | -------- |
-| Part | no container landmark; name is a level-6 heading after a "Part N" heading | `accessible-part-mixer-controls` (part card, F.1) |
 | Lyrics text area | no label | `accessible-part-mixer-controls` (lyrics dialog) |
+
+Fixed by `accessible-part-mixer-controls` 2.3: each part is a region (`section`, id `part-<index>`) named by its level-2 heading, so `part(name)` is `getByRole("region", { name })` and `partNames()` reads the regions' headings.
 
 Fixed by `responsive-layout-and-design-tokens` 6.1 (axe): the voice select is named "Voice for <part>", and each Copy button sits beside its content ("Copy lyrics", "Copy events", "Copy debug info") instead of inside the accordion button.
 

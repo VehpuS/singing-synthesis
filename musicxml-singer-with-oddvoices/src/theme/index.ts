@@ -62,6 +62,11 @@ export const createAppTheme = (scheme: ColorScheme, { reducedMotion = false } = 
         shape: { borderRadius: radii.sm },
         ...(reducedMotion ? { transitions: noMotion } : {}),
         components: {
+            MuiTypography: {
+                // Subtitles are labels, not headings: MUI renders them as <h6> by default, which puts stray level-6
+                // headings in the page outline. A heading says so with `component`.
+                defaultProps: { variantMapping: { subtitle1: "p", subtitle2: "p" } },
+            },
             MuiCssBaseline: {
                 // Plain links (About, licences) take the accent too; the browser's default blue fails on the dark page.
                 styleOverrides: { a: { color: c.accent, "&:focus-visible": focusRing } },

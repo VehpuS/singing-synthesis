@@ -5,7 +5,7 @@ export const LicenseFooter: React.FC = () => {
     return (
         <Grid item container direction="column" p={2} gap={3} alignItems="flex-start">
             <Grid item>
-                <Typography variant="h6" textAlign="start">
+                <Typography variant="h6" component="h2" textAlign="start">
                     Copyrights
                 </Typography>
             </Grid>

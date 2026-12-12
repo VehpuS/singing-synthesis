@@ -34,6 +34,11 @@ describe.each<ColorScheme>(["light", "dark"])("createAppTheme(%s)", (scheme) => 
         expect(base["&.Mui-focusVisible"].outline).toContain(colors[scheme].focusRing);
     });
 
+    it("renders subtitles as paragraphs, not headings", () => {
+        const mapping = createAppTheme(scheme).components?.MuiTypography?.defaultProps?.variantMapping;
+        expect(mapping).toMatchObject({ subtitle1: "p", subtitle2: "p" });
+    });
+
     it("colours plain links with the accent, not the browser's default blue", () => {
         const baseline = theme.components?.MuiCssBaseline?.styleOverrides as Record<string, Record<string, unknown>>;
         expect(baseline.a.color).toBe(colors[scheme].accent);

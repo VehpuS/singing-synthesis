@@ -35,20 +35,17 @@ export class AppPage {
 
     // --- Parts --------------------------------------------------------------------------------
 
-    /**
-     * Part names as shown, e.g. "Soprano" or "Piano - chord level 1/3". Today each part shows a
-     * "Part N" heading followed by its name heading; there is no part container landmark.
-     */
+    /** Every part's region (a `section` named by its level-2 heading, id `part-<index>`), in score order. */
+    get parts(): Locator {
+        return this.page.locator('section[id^="part-"]');
+    }
+
+    /** Part names as shown, e.g. "Soprano" or "Piano - chord level 1/3": each part region's heading. */
     async partNames(): Promise<string[]> {
-        const partNumberHeadings = this.page.getByRole("heading", { name: /^Part \d+$/ });
-        await expect(partNumberHeadings.first()).toBeVisible();
+        await expect(this.parts.first()).toBeVisible();
         const names: string[] = [];
-        for (const heading of await partNumberHeadings.all()) {
-            // The name heading is the next heading after "Part N".
-            const nameHeading = heading.locator(
-                "xpath=following::*[self::h1 or self::h2 or self::h3 or self::h4 or self::h5 or self::h6][1]"
-            );
-            names.push((await nameHeading.innerText()).trim());
+        for (const part of await this.parts.all()) {
+            names.push((await part.getByRole("heading", { level: 2 }).innerText()).trim());
         }
         return names;
     }
@@ -59,9 +56,7 @@ export class AppPage {
 
     /** The region of the page that belongs to one part. */
     part(name: string): Locator {
-        const nameHeading = this.page.getByRole("heading", { name, exact: true });
-        // Today: the smallest ancestor that also holds that part's "Lyrics" accordion.
-        return nameHeading.locator('xpath=ancestor::div[.//h6[normalize-space()="Lyrics"]][1]');
+        return this.page.getByRole("region", { name, exact: true });
     }
 
     /** Wait until the part's audio is generated (its audio download becomes available). */
@@ -175,10 +170,10 @@ export class AppPage {
 
     // --- Downloads ----------------------------------------------------------------------------
 
-    /** A part's 0-based index: its "Part N" heading, minus one. The playback engine uses it as the part id. */
+    /** A part's 0-based index, from its region's id (`part-<index>`). The playback engine uses it as the part id. */
     private async partIndex(name: string): Promise<number> {
-        const heading = this.part(name).getByRole("heading", { name: /^Part \d+$/ });
-        return Number((await heading.innerText()).replace(/\D/g, "")) - 1;
+        const id = (await this.part(name).getAttribute("id")) ?? "";
+        return Number(id.replace(/^part-/, ""));
     }
 
     /**
@@ -211,8 +206,7 @@ export class AppPage {
     /** Open a part's lyrics editor without changing anything; returns its text area. */
     async openLyricsEditor(name: string): Promise<Locator> {
         const part = this.part(name);
-        // Open the "Lyrics" accordion by its heading.
-        await part.getByRole("heading", { name: "Lyrics", exact: true }).click();
+        await part.getByRole("button", { name: "Lyrics", exact: true }).click();
         await part.getByRole("button", { name: "Edit", exact: true }).click();
         // The lyrics text area has no label; TextareaAutosize's hidden twin is not a textbox.
         return part.getByRole("textbox");
@@ -233,7 +227,7 @@ export class AppPage {
         const part = this.part(name);
         const editButton = part.getByRole("button", { name: "Edit", exact: true });
         if (!(await editButton.isVisible())) {
-            await part.getByRole("heading", { name: "Lyrics", exact: true }).click();
+            await part.getByRole("button", { name: "Lyrics", exact: true }).click();
         }
         // In view mode the lyrics are the paragraph after the Edit / Restore buttons. textContent, not innerText: in
         // CI WebKit gave an empty innerText for the visible paragraph of a just-opened accordion.
@@ -244,12 +238,18 @@ export class AppPage {
 
     /** Change a part's voice; the part then regenerates. */
     async setVoice(name: string, voice: string) {
-        await this.part(name).getByRole("combobox", { name: /^Voice for / }).click();
+        await this.part(name)
+            .getByRole("combobox", { name: /^Voice for / })
+            .click();
         await this.page.getByRole("option", { name: voice, exact: true }).click();
     }
 
     async voice(name: string): Promise<string> {
-        return (await this.part(name).getByRole("combobox", { name: /^Voice for / }).innerText()).trim();
+        return (
+            await this.part(name)
+                .getByRole("combobox", { name: /^Voice for / })
+                .innerText()
+        ).trim();
     }
 
     // --- Page frame ---------------------------------------------------------------------------
