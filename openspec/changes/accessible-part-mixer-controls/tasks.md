@@ -54,7 +54,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 - [x] 4.3 `ConversionDetailsDialog` with Events and Debug JSON and a Copy per section (snackbar announced); remove the old accordions and `CopyIconButton` from summaries; component tests
 - [x] 4.4 Update the e2e page object for the part card, menu and lyrics dialog (downloads become menu items); verify the full-lane download and edit scenarios pass with only locator changes
   - Done: the page object waits on `data-part-state`, downloads and lyrics go through the More menu and the lyrics dialog, and `layout-rotate-keeps-state` keeps an open lyrics draft across rotation. The full lane runs in CI on the PR; `Part.test` covers menu → Edit lyrics → Save → focus back on the menu button. The viewport meta tag adds `interactive-widget=resizes-content`, and `useKeepCaretInView` keeps the caret and Save in view when the on-screen keyboard shrinks the page.
-- [ ] 4.5 Remove `PartLyrics`, `PartDownloads` chips and dead code; update `Part.test.tsx`; verify `npm test` and `npm run lint`
+- [x] 4.5 Remove `PartLyrics`, `PartDownloads` chips and dead code; update `Part.test.tsx`; verify `npm test` and `npm run lint`
+  - Removed `PartLyrics`, `PartDownloads`, `CopyIconButton` (no longer used: the dialogs have their own Copy buttons) and their tests; the e2e README's naming-gaps table is empty now.
 
 ## 5. Integration checks
 

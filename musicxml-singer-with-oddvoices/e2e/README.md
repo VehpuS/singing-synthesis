@@ -150,15 +150,13 @@ Layout scenarios: `layout-no-horizontal-scroll`, `layout-safe-areas`, `layout-ph
 
 ## Naming gaps in today's UI
 
-The page object works around these until the UI changes fix them. Each fix only needs the page object updated.
+None at the moment. The page object used to work around the ones below; each fix only needed the page object updated.
 
-| Control | Today | Fixed by |
-| ------- | ----- | -------- |
-| Lyrics text area | no label | `accessible-part-mixer-controls` (lyrics dialog) |
+Fixed by `accessible-part-mixer-controls` 4.1–4.4: lyrics are edited in a dialog ("Edit lyrics: <part>") whose field is labeled "Lyrics"; downloads, Copy lyrics and the conversion details live in each card's "More actions for <part>" menu; `waitReady()` reads the card's `data-part-state`.
 
 Fixed by `accessible-part-mixer-controls` 2.3: each part is a region (`section`, id `part-<index>`) named by its level-2 heading, so `part(name)` is `getByRole("region", { name })` and `partNames()` reads the regions' headings.
 
-Fixed by `responsive-layout-and-design-tokens` 6.1 (axe): the voice select is named "Voice for <part>", and each Copy button sits beside its content ("Copy lyrics", "Copy events", "Copy debug info") instead of inside the accordion button.
+Fixed by `responsive-layout-and-design-tokens` 6.1 (axe): the voice select is named "Voice for <part>", and each Copy button sits beside its content instead of inside the accordion button (since 4.3, in the conversion details dialog: "Copy events", "Copy debug information").
 
 ## Known failures marked in scenarios
 
