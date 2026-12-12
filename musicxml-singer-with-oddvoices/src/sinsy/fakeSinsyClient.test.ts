@@ -1,0 +1,32 @@
+import { describe, expect, it } from "vitest";
+
+import { FAKE_SAMPLE_RATE } from "../oddvoices/fakeOddvoicesClient";
+import { SinsyClient, fakeToneForUscore } from "./fakeSinsyClient";
+
+const SOPRANO = "voice en\nrest 480\nnote 960 la 72 0 0 0 0 0\nnote 1440 lo 74 0 0 0 0 0";
+
+describe("fake Sinsy client", () => {
+    it("fakes a part as its first note's pitch, lasting the whole uscore", () => {
+        const { frequency, seconds } = fakeToneForUscore(SOPRANO);
+        expect(frequency).toBeCloseTo(523.25, 1);
+        expect(seconds).toBe(3);
+    });
+
+    it("uses A4 for a part with only rests", () => {
+        expect(fakeToneForUscore("voice en\nrest 960")).toEqual({ frequency: 440, seconds: 1 });
+    });
+
+    it("sings a WAV of the part's length", async () => {
+        const client = new SinsyClient();
+        await client.init();
+        const wav = await client.sing(SOPRANO);
+        expect((wav.byteLength - 44) / 2 / FAKE_SAMPLE_RATE).toBe(3);
+    });
+
+    it("rejects once terminated, like the real worker", async () => {
+        const client = new SinsyClient();
+        const pending = client.sing(SOPRANO);
+        client.terminate();
+        await expect(pending).rejects.toThrow("Sinsy worker terminated");
+    });
+});
