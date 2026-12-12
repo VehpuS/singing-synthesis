@@ -96,7 +96,9 @@ describe("createSinsyEngine", () => {
 
     it("rejects with Sinsy's last message when it cannot sing", async () => {
         const { engine } = setup({ result: 1 });
-        await expect(engine.sing("voice en")).rejects.toThrow("Sinsy could not sing this part (error 1): NOTE SILLABLES1");
+        await expect(engine.sing("voice en")).rejects.toThrow(
+            "Sinsy could not sing this part (error 1): NOTE SILLABLES1"
+        );
     });
 
     it("rejects when the engine cannot be downloaded, and tries again on the next call", async () => {
@@ -104,5 +106,44 @@ describe("createSinsyEngine", () => {
         await expect(engine.init()).rejects.toThrow("Failed to fetch /sinsy.data: 503 Service Unavailable");
         await expect(engine.sing("voice en")).rejects.toThrow("503");
         expect(fetch.mock.calls.filter(([url]) => url === "/sinsy.data")).toHaveLength(2);
+    });
+
+    it("writes the dictionary a part's language needs into its instance before singing (sinsy-languages 3.2)", async () => {
+        const { instances, createModule } = setup();
+        const loadDictionary = vi.fn(async (voice: string) =>
+            voice === "he" ? { path: "/espeak-ng-data/he_dict", bytes: new Uint8Array([5]) } : undefined
+        );
+        const engine = createSinsyEngine({
+            createModule,
+            wasmUrl: "/sinsy.wasm",
+            dataUrl: "/sinsy.data",
+            fetch: (async (url: string) =>
+                new Response(url.endsWith(".data") ? DATA : new Uint8Array([0]))) as typeof fetch,
+            compile: async () => ({}) as WebAssembly.Module,
+            loadDictionary,
+        });
+        await engine.sing("voice he\nnote 960 la 69 0 0 0 0 0");
+        await engine.sing("voice en\nnote 960 la 69 0 0 0 0 0");
+        expect(loadDictionary.mock.calls).toEqual([["he"], ["en"]]);
+        expect(instances[0].files.get("/espeak-ng-data/he_dict")).toEqual(new Uint8Array([5]));
+        expect([...instances[0].files.keys()]).toEqual(["/espeak-ng-data/he_dict", "/part.uscore"]);
+        expect(instances[1].files.has("/espeak-ng-data/he_dict")).toBe(false);
+    });
+
+    it("fails a part whose language can't be loaded, without starting an instance", async () => {
+        const { createModule } = setup();
+        const engine = createSinsyEngine({
+            createModule,
+            wasmUrl: "/sinsy.wasm",
+            dataUrl: "/sinsy.data",
+            fetch: (async (url: string) =>
+                new Response(url.endsWith(".data") ? DATA : new Uint8Array([0]))) as typeof fetch,
+            compile: async () => ({}) as WebAssembly.Module,
+            loadDictionary: async () => {
+                throw new Error("Failed to fetch /assets/he_dict.gz: 503 Service Unavailable");
+            },
+        });
+        await expect(engine.sing("voice he\nnote 960 la 69 0 0 0 0 0")).rejects.toThrow("Failed to fetch");
+        expect(createModule).not.toHaveBeenCalled();
     });
 });

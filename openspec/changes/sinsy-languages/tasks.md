@@ -13,12 +13,15 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
   - Vendored under `src/sinsy/espeak-ng/` (2.2 MB, `SOURCE.md` names the commit). The singer is in `src/sinsy/cpp/singer/`; `ecantorix-wasm.patch` is folded into it. Sinsy-NG's CLI gets the `sinsy_ng_*` declarations from `singer/sinsy_ng.h` (`-include`); its score reader is still read from `synthesize_with_sinsy/`.
   - Two more `tn_fnds.c` fixes found on the way: `copyIn()` read `pulseLocations[-1]` at a note's start, so the same note could differ between builds (the tenor of `satb-short` differed in 443 samples between two builds); fixed, the output is now the same at `-O1` and `-O2`. The fix moves the audio by -31 to -34 dB of the signal.
   - Sizes (CI's emsdk to be confirmed in CI): `.wasm` 545 KB, `.data` 828 KB (445 KB gzipped, was 423 KB). The smoke test passes unchanged; English `satb-short` matches `english-satb-sinsy-new.wav`.
-- [ ] 2.2 Node test: a short uscore in Hebrew, Spanish, Russian, Japanese, Mandarin and Vietnamese ("bạn") each sings to length, not silent, within a time limit
+- [x] 2.2 Node test: a short uscore in Hebrew, Spanish, Russian, Japanese, Mandarin and Vietnamese ("bạn") each sings to length, not silent, within a time limit
+  - In `scripts/sinsy-smoke.mjs` (`npm run test:sinsy-smoke`): three half-second notes in each language's own writing, dictionary written in as the worker does; each must last 2 s, each note above -40 dB, under 5 s. All six take under 20 ms; notes are -11 to -23 dB. Without its dictionary Hebrew sings 0.25 s of silence, so the check does depend on the fetched file.
 
 ## 3. Language data on demand
 
-- [ ] 3.1 Commit every other language's compiled data, gzipped, with `SOURCE.txt`; Vite serves them as assets
-- [ ] 3.2 The worker fetches, unzips and writes a language's files before singing, once per session; a failed fetch reports like a failed engine download; unit tests with a fake fetch
+- [x] 3.1 Commit every other language's compiled data, gzipped, with `SOURCE.txt`; Vite serves them as assets
+  - `build-espeak-data.sh` now builds every dictionary: the preloaded data gains all 141 language files (15 KB), the 116 other dictionaries are in `src/sinsy/espeak-ng-dicts/` (11.6 MB gzipped, `gzip -n` so rebuilds are byte-identical), and `src/sinsy/languages.json` lists each language's name and dictionary (`nb` reads `no_dict`, `hyw` reads `hy_dict`). The phoneme data and `en_dict` came out byte-identical to 2.1's.
+- [x] 3.2 The worker fetches, unzips and writes a language's files before singing, once per session; a failed fetch reports like a failed engine download; unit tests with a fake fetch
+  - `sinsyDictionaries.ts`: the engine reads the uscore's `voice` line, fetches that language's dictionary once (lazy `import.meta.glob` URLs, one tiny chunk each) and writes it into each fresh instance. An unknown language fails the part with "Sinsy can't sing the language …" instead of eSpeak's exit. A failed download fails that part with the fetch error and its Retry fetches again; the engine itself stays up.
 
 ## 4. Part input
 

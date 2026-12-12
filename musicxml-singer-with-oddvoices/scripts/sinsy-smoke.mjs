@@ -1,11 +1,14 @@
 // Smoke test of the Sinsy WebAssembly module under Node (openspec/changes/sinsy-wasm-engine, task 2.3).
 // Sings a 3-second uscore twice, each time in a fresh module instance, and checks the WAV, its length and that both
-// runs are byte-identical. Needs a Node build of the module (npm run test:sinsy-smoke builds it first).
+// runs are byte-identical. Then sings a short line in six other languages, each with its dictionary written into the
+// instance as the worker does, and checks each note is heard (openspec/changes/sinsy-languages, task 2.2).
+// Needs a Node build of the module (npm run test:sinsy-smoke builds it first).
 //
 // usage: node scripts/sinsy-smoke.mjs <dir with sinsy_wasm.cjs, .wasm and .data>
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import zlib from "node:zlib";
 
 const dir = path.resolve(process.argv[2] ?? "src/sinsy/js-node");
 const createSinsy = createRequire(import.meta.url)(path.join(dir, "sinsy_wasm.cjs"));
@@ -22,7 +25,7 @@ const check = (ok, message) => {
     if (!ok) failures.push(message);
 };
 
-const sing = async () => {
+const sing = async ({ uscore = USCORE, files = [] } = {}) => {
     // A fresh instance from the compiled module, as the worker will make for each part.
     const sinsy = await createSinsy({
         locateFile: (file) => path.join(dir, file),
@@ -33,9 +36,15 @@ const sing = async () => {
             return {};
         },
     });
-    sinsy.FS.writeFile("/in.uscore", USCORE);
+    for (const [file, bytes] of files) sinsy.FS.writeFile(file, bytes);
+    sinsy.FS.writeFile("/in.uscore", uscore);
     const started = performance.now();
-    const rc = sinsy.ccall("sinsy_sing_uscore", "number", ["string", "string", "string"], ["/in.uscore", "/out.wav", "60"]);
+    const rc = sinsy.ccall(
+        "sinsy_sing_uscore",
+        "number",
+        ["string", "string", "string"],
+        ["/in.uscore", "/out.wav", "60"]
+    );
     const ms = performance.now() - started;
     const wav = rc === 0 ? sinsy.FS.readFile("/out.wav") : new Uint8Array();
     // HEAP8 is exported for this (src/sinsy/cpp/Makefile); current Emscripten leaves it off the module otherwise.
@@ -45,7 +54,10 @@ const sing = async () => {
 const first = await sing();
 const second = await sing();
 
-for (const [name, run] of [["first", first], ["second", second]]) {
+for (const [name, run] of [
+    ["first", first],
+    ["second", second],
+]) {
     check(run.rc === 0, `${name} run: sinsy_sing_uscore returned ${run.rc}`);
     check(run.heapMB <= MAX_HEAP_MB, `${name} run: heap grew to ${run.heapMB} MB (limit ${MAX_HEAP_MB} MB)`);
 }
@@ -60,7 +72,10 @@ if (wav.byteLength > 44) {
     const sampleRate = view.getUint32(24, true);
     const bitsPerSample = view.getUint16(34, true);
     const dataBytes = view.getUint32(40, true);
-    check(channels === 1 && bitsPerSample === 16, `expected 16-bit mono, got ${bitsPerSample}-bit, ${channels} channel(s)`);
+    check(
+        channels === 1 && bitsPerSample === 16,
+        `expected 16-bit mono, got ${bitsPerSample}-bit, ${channels} channel(s)`
+    );
     seconds = dataBytes / (sampleRate * channels * (bitsPerSample / 8));
     check(
         Math.abs(seconds - EXPECTED_SECONDS) <= TOLERANCE_SECONDS,
@@ -80,6 +95,55 @@ console.log(
         singMs: [Math.round(first.ms), Math.round(second.ms)],
     })
 );
+
+// Other languages: three half-second notes and a half-second rest each, in the language's own writing.
+// Vietnamese "bạn" once made the pulse search in tn_fnds.c loop for ever; the time limit catches that.
+const LANGUAGES = {
+    he: ["שָׁ", "לוֹם", "לָה"],
+    es: ["can", "ta", "mos"],
+    ru: ["пе", "сня", "моя"],
+    ja: ["さ", "く", "ら"],
+    cmn: ["你", "好", "吗"],
+    vi: ["bạn", "hát", "hay"],
+};
+const MAX_LANGUAGE_MS = 5000;
+const MIN_NOTE_DB = -40;
+const languages = JSON.parse(fs.readFileSync(new URL("../src/sinsy/languages.json", import.meta.url), "utf8"));
+const dictsDir = new URL("../src/sinsy/espeak-ng-dicts/", import.meta.url);
+const report = {};
+for (const [voice, syllables] of Object.entries(LANGUAGES)) {
+    const { dictionary } = languages[voice];
+    const dict = zlib.gunzipSync(fs.readFileSync(new URL(`${dictionary}_dict.gz`, dictsDir)));
+    const uscore = [
+        `voice ${voice}`,
+        ...syllables.map((syllable, i) => `note 480 ${syllable} ${60 + 2 * i} 0 0 0 0 0`),
+        "rest 480",
+    ].join("\n");
+    const run = await sing({ uscore, files: [[`/espeak-ng-data/${dictionary}_dict`, dict]] });
+    check(run.rc === 0, `${voice}: sinsy_sing_uscore returned ${run.rc}`);
+    check(run.ms <= MAX_LANGUAGE_MS, `${voice}: took ${Math.round(run.ms)} ms (limit ${MAX_LANGUAGE_MS} ms)`);
+    if (run.rc !== 0 || run.wav.byteLength <= 44) continue;
+    const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
+    const rate = v.getUint32(24, true);
+    const samples = v.getUint32(40, true) / 2;
+    check(
+        Math.abs(samples / rate - 2) <= TOLERANCE_SECONDS,
+        `${voice}: expected 2 s, got ${(samples / rate).toFixed(3)} s`
+    );
+    // Each note's loudness, in dB of full scale.
+    const noteDb = syllables.map((_, i) => {
+        let sum = 0;
+        const from = Math.round(i * 0.5 * rate);
+        const to = Math.min(samples, Math.round((i + 1) * 0.5 * rate));
+        for (let n = from; n < to; n++) sum += (v.getInt16(44 + 2 * n, true) / 32768) ** 2;
+        return Math.round(10 * Math.log10(sum / Math.max(1, to - from) + 1e-12));
+    });
+    noteDb.forEach((db, i) =>
+        check(db >= MIN_NOTE_DB, `${voice}: note ${i + 1} ("${syllables[i]}") is silent (${db} dB)`)
+    );
+    report[voice] = { ms: Math.round(run.ms), noteDb };
+}
+console.log(JSON.stringify(report));
 if (failures.length > 0) {
     console.error(`Sinsy smoke test failed:\n- ${failures.join("\n- ")}`);
     process.exit(1);

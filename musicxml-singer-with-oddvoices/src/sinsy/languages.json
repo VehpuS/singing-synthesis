@@ -1,0 +1,707 @@
+{
+    "af": {
+        "name": "Afrikaans",
+        "language": "af",
+        "dictionary": "af"
+    },
+    "am": {
+        "name": "Amharic",
+        "language": "am",
+        "dictionary": "am"
+    },
+    "an": {
+        "name": "Aragonese",
+        "language": "an",
+        "dictionary": "an"
+    },
+    "ar": {
+        "name": "Arabic",
+        "language": "ar",
+        "dictionary": "ar"
+    },
+    "as": {
+        "name": "Assamese",
+        "language": "as",
+        "dictionary": "as"
+    },
+    "az": {
+        "name": "Azerbaijani",
+        "language": "az",
+        "dictionary": "az"
+    },
+    "ba": {
+        "name": "Bashkir",
+        "language": "ba",
+        "dictionary": "ba"
+    },
+    "be": {
+        "name": "Belarusian",
+        "language": "be",
+        "dictionary": "be"
+    },
+    "bg": {
+        "name": "Bulgarian",
+        "language": "bg",
+        "dictionary": "bg"
+    },
+    "bn": {
+        "name": "Bengali",
+        "language": "bn",
+        "dictionary": "bn"
+    },
+    "bpy": {
+        "name": "Bishnupriya Manipuri",
+        "language": "bpy",
+        "dictionary": "bpy"
+    },
+    "bs": {
+        "name": "Bosnian",
+        "language": "bs",
+        "dictionary": "bs"
+    },
+    "ca": {
+        "name": "Catalan",
+        "language": "ca",
+        "dictionary": "ca"
+    },
+    "ca-ba": {
+        "name": "Catalan (Balearic)",
+        "language": "ca-ba",
+        "dictionary": "ca"
+    },
+    "ca-nw": {
+        "name": "Catalan (North-western)",
+        "language": "ca-nw",
+        "dictionary": "ca"
+    },
+    "ca-va": {
+        "name": "Catalan (Valencian)",
+        "language": "ca-va",
+        "dictionary": "ca"
+    },
+    "chr": {
+        "name": "Cherokee //https://github.com/espeak-ng/espeak-ng/blob/master/docs/voices.md",
+        "language": "chr-US-Qaaa-x-west",
+        "dictionary": "chr"
+    },
+    "cmn": {
+        "name": "Chinese (Mandarin, latin as English)",
+        "language": "cmn",
+        "dictionary": "cmn"
+    },
+    "cmn-Latn-pinyin": {
+        "name": "Chinese (Mandarin, latin as Pinyin)",
+        "language": "cmn-latn-pinyin",
+        "dictionary": "cmn"
+    },
+    "cs": {
+        "name": "Czech",
+        "language": "cs",
+        "dictionary": "cs"
+    },
+    "cv": {
+        "name": "Chuvash",
+        "language": "cv",
+        "dictionary": "cv"
+    },
+    "cy": {
+        "name": "Welsh",
+        "language": "cy",
+        "dictionary": "cy"
+    },
+    "da": {
+        "name": "Danish",
+        "language": "da",
+        "dictionary": "da"
+    },
+    "de": {
+        "name": "German",
+        "language": "de",
+        "dictionary": "de"
+    },
+    "el": {
+        "name": "Greek",
+        "language": "el",
+        "dictionary": "el"
+    },
+    "en": {
+        "name": "English (Great Britain)",
+        "language": "en-gb",
+        "dictionary": "en"
+    },
+    "en-029": {
+        "name": "English (Caribbean)",
+        "language": "en-029",
+        "dictionary": "en"
+    },
+    "en-GB-scotland": {
+        "name": "English (Scotland)",
+        "language": "en-gb-scotland",
+        "dictionary": "en"
+    },
+    "en-GB-x-gbclan": {
+        "name": "English (Lancaster)",
+        "language": "en-gb-x-gbclan",
+        "dictionary": "en"
+    },
+    "en-GB-x-gbcwmd": {
+        "name": "English (West Midlands)",
+        "language": "en-gb-x-gbcwmd",
+        "dictionary": "en"
+    },
+    "en-GB-x-rp": {
+        "name": "English (Received Pronunciation)",
+        "language": "en-gb-x-rp",
+        "dictionary": "en"
+    },
+    "en-Shaw": {
+        "name": "English (Shavian alphabet)",
+        "language": "en-shaw",
+        "dictionary": "en"
+    },
+    "en-US": {
+        "name": "English (America)",
+        "language": "en-us",
+        "dictionary": "en"
+    },
+    "en-US-nyc": {
+        "name": "English (America, New York City)",
+        "language": "en-us-nyc",
+        "dictionary": "en"
+    },
+    "eo": {
+        "name": "Esperanto",
+        "language": "eo",
+        "dictionary": "eo"
+    },
+    "es": {
+        "name": "Spanish (Spain)",
+        "language": "es",
+        "dictionary": "es"
+    },
+    "es-419": {
+        "name": "Spanish (Latin America)",
+        "language": "es-419",
+        "dictionary": "es"
+    },
+    "et": {
+        "name": "Estonian",
+        "language": "et",
+        "dictionary": "et"
+    },
+    "eu": {
+        "name": "Basque",
+        "language": "eu",
+        "dictionary": "eu"
+    },
+    "fa": {
+        "name": "Persian",
+        "language": "fa",
+        "dictionary": "fa"
+    },
+    "fa-Latn": {
+        "name": "Persian (Pinglish)",
+        "language": "fa-latn",
+        "dictionary": "fa"
+    },
+    "fi": {
+        "name": "Finnish",
+        "language": "fi",
+        "dictionary": "fi"
+    },
+    "fo": {
+        "name": "Faroese",
+        "language": "fo",
+        "dictionary": "fo"
+    },
+    "fr": {
+        "name": "French (France)",
+        "language": "fr-fr",
+        "dictionary": "fr"
+    },
+    "fr-BE": {
+        "name": "French (Belgium)",
+        "language": "fr-be",
+        "dictionary": "fr"
+    },
+    "fr-CH": {
+        "name": "French (Switzerland)",
+        "language": "fr-ch",
+        "dictionary": "fr"
+    },
+    "ga": {
+        "name": "Gaelic (Irish)",
+        "language": "ga",
+        "dictionary": "ga"
+    },
+    "gd": {
+        "name": "Gaelic (Scottish)",
+        "language": "gd",
+        "dictionary": "gd"
+    },
+    "gn": {
+        "name": "Guarani",
+        "language": "gn",
+        "dictionary": "gn"
+    },
+    "grc": {
+        "name": "Greek (Ancient)",
+        "language": "grc",
+        "dictionary": "grc"
+    },
+    "gu": {
+        "name": "Gujarati",
+        "language": "gu",
+        "dictionary": "gu"
+    },
+    "hak": {
+        "name": "Hakka Chinese",
+        "language": "hak",
+        "dictionary": "hak"
+    },
+    "haw": {
+        "name": "Hawaiian",
+        "language": "haw",
+        "dictionary": "haw"
+    },
+    "he": {
+        "name": "Hebrew",
+        "language": "he",
+        "dictionary": "he"
+    },
+    "hi": {
+        "name": "Hindi",
+        "language": "hi",
+        "dictionary": "hi"
+    },
+    "hr": {
+        "name": "Croatian",
+        "language": "hr",
+        "dictionary": "hr"
+    },
+    "ht": {
+        "name": "Haitian Creole",
+        "language": "ht",
+        "dictionary": "ht"
+    },
+    "hu": {
+        "name": "Hungarian",
+        "language": "hu",
+        "dictionary": "hu"
+    },
+    "hy": {
+        "name": "Armenian (East Armenia)",
+        "language": "hy",
+        "dictionary": "hy"
+    },
+    "hyw": {
+        "name": "Armenian (West Armenia)",
+        "language": "hyw",
+        "dictionary": "hy"
+    },
+    "ia": {
+        "name": "Interlingua",
+        "language": "ia",
+        "dictionary": "ia"
+    },
+    "id": {
+        "name": "Indonesian",
+        "language": "id",
+        "dictionary": "id"
+    },
+    "io": {
+        "name": "Ido",
+        "language": "io",
+        "dictionary": "io"
+    },
+    "is": {
+        "name": "Icelandic",
+        "language": "is",
+        "dictionary": "is"
+    },
+    "it": {
+        "name": "Italian",
+        "language": "it",
+        "dictionary": "it"
+    },
+    "ja": {
+        "name": "Japanese",
+        "language": "ja",
+        "dictionary": "ja"
+    },
+    "jbo": {
+        "name": "Lojban",
+        "language": "jbo",
+        "dictionary": "jbo"
+    },
+    "ka": {
+        "name": "Georgian",
+        "language": "ka",
+        "dictionary": "ka"
+    },
+    "kaa": {
+        "name": "Karakalpak",
+        "language": "kaa",
+        "dictionary": "kaa"
+    },
+    "kk": {
+        "name": "Kazakh",
+        "language": "kk",
+        "dictionary": "kk"
+    },
+    "kl": {
+        "name": "Greenlandic",
+        "language": "kl",
+        "dictionary": "kl"
+    },
+    "kn": {
+        "name": "Kannada",
+        "language": "kn",
+        "dictionary": "kn"
+    },
+    "ko": {
+        "name": "Korean",
+        "language": "ko",
+        "dictionary": "ko"
+    },
+    "kok": {
+        "name": "Konkani",
+        "language": "kok",
+        "dictionary": "kok"
+    },
+    "ku": {
+        "name": "Kurdish",
+        "language": "ku",
+        "dictionary": "ku"
+    },
+    "ky": {
+        "name": "Kyrgyz",
+        "language": "ky",
+        "dictionary": "ky"
+    },
+    "la": {
+        "name": "Latin",
+        "language": "la",
+        "dictionary": "la"
+    },
+    "lb": {
+        "name": "Luxembourgish",
+        "language": "lb",
+        "dictionary": "lb"
+    },
+    "lfn": {
+        "name": "Lingua Franca Nova",
+        "language": "lfn",
+        "dictionary": "lfn"
+    },
+    "lt": {
+        "name": "Lithuanian",
+        "language": "lt",
+        "dictionary": "lt"
+    },
+    "ltg": {
+        "name": "Latgalian",
+        "language": "ltg",
+        "dictionary": "lv"
+    },
+    "lv": {
+        "name": "Latvian",
+        "language": "lv",
+        "dictionary": "lv"
+    },
+    "mi": {
+        "name": "Māori",
+        "language": "mi",
+        "dictionary": "mi"
+    },
+    "mk": {
+        "name": "Macedonian",
+        "language": "mk",
+        "dictionary": "mk"
+    },
+    "ml": {
+        "name": "Malayalam",
+        "language": "ml",
+        "dictionary": "ml"
+    },
+    "mr": {
+        "name": "Marathi",
+        "language": "mr",
+        "dictionary": "mr"
+    },
+    "ms": {
+        "name": "Malay",
+        "language": "ms",
+        "dictionary": "ms"
+    },
+    "mt": {
+        "name": "Maltese",
+        "language": "mt",
+        "dictionary": "mt"
+    },
+    "mto": {
+        "name": "Totontepec Mixe",
+        "language": "mto",
+        "dictionary": "mto"
+    },
+    "my": {
+        "name": "Myanmar (Burmese)",
+        "language": "my",
+        "dictionary": "my"
+    },
+    "nb": {
+        "name": "Norwegian Bokmål",
+        "language": "nb",
+        "dictionary": "no"
+    },
+    "nci": {
+        "name": "Nahuatl (Classical)",
+        "language": "nci",
+        "dictionary": "nci"
+    },
+    "ne": {
+        "name": "Nepali",
+        "language": "ne",
+        "dictionary": "ne"
+    },
+    "nl": {
+        "name": "Dutch",
+        "language": "nl",
+        "dictionary": "nl"
+    },
+    "nog": {
+        "name": "Nogai",
+        "language": "nog",
+        "dictionary": "nog"
+    },
+    "om": {
+        "name": "Oromo",
+        "language": "om",
+        "dictionary": "om"
+    },
+    "or": {
+        "name": "Oriya",
+        "language": "or",
+        "dictionary": "or"
+    },
+    "pa": {
+        "name": "Punjabi",
+        "language": "pa",
+        "dictionary": "pa"
+    },
+    "pap": {
+        "name": "Papiamento",
+        "language": "pap",
+        "dictionary": "pap"
+    },
+    "piqd": {
+        "name": "Klingon",
+        "language": "piqd",
+        "dictionary": "piqd"
+    },
+    "pl": {
+        "name": "Polish",
+        "language": "pl",
+        "dictionary": "pl"
+    },
+    "pt": {
+        "name": "Portuguese (Portugal)",
+        "language": "pt",
+        "dictionary": "pt"
+    },
+    "pt-BR": {
+        "name": "Portuguese (Brazil)",
+        "language": "pt-br",
+        "dictionary": "pt"
+    },
+    "py": {
+        "name": "Pyash",
+        "language": "py",
+        "dictionary": "py"
+    },
+    "qdb": {
+        "name": "Lang Belta",
+        "language": "qdb",
+        "dictionary": "qdb"
+    },
+    "qu": {
+        "name": "Quechua",
+        "language": "qu",
+        "dictionary": "qu"
+    },
+    "quc": {
+        "name": "K'iche'",
+        "language": "quc",
+        "dictionary": "quc"
+    },
+    "qya": {
+        "name": "Quenya",
+        "language": "qya",
+        "dictionary": "qya"
+    },
+    "ro": {
+        "name": "Romanian",
+        "language": "ro",
+        "dictionary": "ro"
+    },
+    "ru": {
+        "name": "Russian",
+        "language": "ru",
+        "dictionary": "ru"
+    },
+    "ru-cl": {
+        "name": "Russian (Classic)",
+        "language": "ru-cl",
+        "dictionary": "ru"
+    },
+    "ru-LV": {
+        "name": "Russian (Latvia)",
+        "language": "ru-lv",
+        "dictionary": "ru"
+    },
+    "sd": {
+        "name": "Sindhi",
+        "language": "sd",
+        "dictionary": "sd"
+    },
+    "shn": {
+        "name": "Shan (Tai Yai)",
+        "language": "shn",
+        "dictionary": "shn"
+    },
+    "si": {
+        "name": "Sinhala",
+        "language": "si",
+        "dictionary": "si"
+    },
+    "sjn": {
+        "name": "Sindarin",
+        "language": "sjn",
+        "dictionary": "sjn"
+    },
+    "sk": {
+        "name": "Slovak",
+        "language": "sk",
+        "dictionary": "sk"
+    },
+    "sl": {
+        "name": "Slovenian",
+        "language": "sl",
+        "dictionary": "sl"
+    },
+    "smj": {
+        "name": "Lule Saami",
+        "language": "smj",
+        "dictionary": "smj"
+    },
+    "sq": {
+        "name": "Albanian",
+        "language": "sq",
+        "dictionary": "sq"
+    },
+    "sr": {
+        "name": "Serbian",
+        "language": "sr",
+        "dictionary": "sr"
+    },
+    "sv": {
+        "name": "Swedish",
+        "language": "sv",
+        "dictionary": "sv"
+    },
+    "sw": {
+        "name": "Swahili",
+        "language": "sw",
+        "dictionary": "sw"
+    },
+    "ta": {
+        "name": "Tamil",
+        "language": "ta",
+        "dictionary": "ta"
+    },
+    "te": {
+        "name": "Telugu",
+        "language": "te",
+        "dictionary": "te"
+    },
+    "th": {
+        "name": "Thai",
+        "language": "th",
+        "dictionary": "th"
+    },
+    "ti": {
+        "name": "Tigrinya",
+        "language": "ti",
+        "dictionary": "ti"
+    },
+    "tk": {
+        "name": "Turkmen",
+        "language": "tk",
+        "dictionary": "tk"
+    },
+    "tn": {
+        "name": "Setswana",
+        "language": "tn",
+        "dictionary": "tn"
+    },
+    "tr": {
+        "name": "Turkish",
+        "language": "tr",
+        "dictionary": "tr"
+    },
+    "tt": {
+        "name": "Tatar",
+        "language": "tt",
+        "dictionary": "tt"
+    },
+    "ug": {
+        "name": "Uyghur",
+        "language": "ug",
+        "dictionary": "ug"
+    },
+    "uk": {
+        "name": "Ukrainian",
+        "language": "uk",
+        "dictionary": "uk"
+    },
+    "ur": {
+        "name": "Urdu",
+        "language": "ur",
+        "dictionary": "ur"
+    },
+    "uz": {
+        "name": "Uzbek",
+        "language": "uz",
+        "dictionary": "uz"
+    },
+    "vi": {
+        "name": "Vietnamese (Northern)",
+        "language": "vi",
+        "dictionary": "vi"
+    },
+    "vi-VN-x-central": {
+        "name": "Vietnamese (Central)",
+        "language": "vi-vn-x-central",
+        "dictionary": "vi"
+    },
+    "vi-VN-x-south": {
+        "name": "Vietnamese (Southern)",
+        "language": "vi-vn-x-south",
+        "dictionary": "vi"
+    },
+    "xex": {
+        "name": "xextan-test",
+        "language": "xex",
+        "dictionary": "xex"
+    },
+    "yue": {
+        "name": "Chinese (Cantonese)",
+        "language": "yue",
+        "dictionary": "yue"
+    },
+    "yue-Latn-jyutping": {
+        "name": "Chinese (Cantonese, latin as Jyutping)",
+        "language": "yue",
+        "dictionary": "yue"
+    }
+}
