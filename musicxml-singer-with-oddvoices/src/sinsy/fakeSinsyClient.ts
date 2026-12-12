@@ -1,6 +1,7 @@
 // Fake Sinsy engine for the browser tests' fast lane (`vite --mode e2e`). vite.config.ts swaps it in for sinsyClient.ts
 // in that mode only, as it does fakeOddvoicesClient.ts for the oddvoices client, so no WebAssembly or worker is
-// needed. A part sings one sine tone at its first note's pitch, lasting as long as its uscore. Never included in
+// needed. A part sings one sine tone at its first note's pitch, lasting as long as its uscore. It downloads the
+// language's dictionary as the real worker does, so the browser tests see the same requests. Never included in
 // production builds (scripts/check-no-fake-client.mjs looks for the same marker).
 
 import {
@@ -78,6 +79,10 @@ export class SinsyClient implements SinsyEngineClient {
     async sing(uscore: string): Promise<Uint8Array> {
         logCall("sing");
         await (globalThis as { [HOLD_SYNTHESIS]?: Promise<void> })[HOLD_SYNTHESIS];
+        // Like the real engine: an unknown language or a failed download fails the part. Imported here, not at the
+        // top, because the browser tests import this file in Node, where Vite's import.meta.glob does not exist.
+        const { loadDictionary, voiceOfUscore } = await import("./sinsyDictionaryAssets");
+        await loadDictionary(voiceOfUscore(uscore));
         return this.settle(() => {
             const { frequency, seconds } = fakeToneForUscore(uscore);
             return createToneWav(frequency, seconds, FAKE_SAMPLE_RATE, FAKE_SINSY_AMPLITUDE);

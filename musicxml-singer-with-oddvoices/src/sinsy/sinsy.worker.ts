@@ -7,14 +7,8 @@ import wasmUrl from "./js/sinsy_wasm.wasm?url";
 import dataUrl from "./js/sinsy_wasm.data?url";
 
 import { createSinsyEngine, type SinsyModuleFactory } from "./sinsyEngine";
-import { createDictionaryLoader } from "./sinsyDictionaries";
+import { loadDictionary } from "./sinsyDictionaryAssets";
 import type { SinsyWorkerRequest, SinsyWorkerResponse } from "./workerProtocol";
-
-// Every other language's dictionary, as an asset URL; a dictionary is downloaded only when a part is sung in it.
-const dictionaryUrls = import.meta.glob<string>("./espeak-ng-dicts/*_dict.gz", { query: "?url", import: "default" });
-const loadDictionary = createDictionaryLoader({
-    urlFor: (dictionary) => dictionaryUrls[`./espeak-ng-dicts/${dictionary}_dict.gz`]?.(),
-});
 
 const engine = createSinsyEngine({
     createModule: createSinsyModule as SinsyModuleFactory,
