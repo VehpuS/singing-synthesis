@@ -10,7 +10,10 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 2. Accessibility foundations
 
-- [ ] 2.1 Add `eslint-plugin-jsx-a11y` (recommended) and the `e2e/helpers/axe.ts` and target-size helpers (Playwright and axe come from `e2e-browser-tests`); verify `npm run lint` and a helper self-test scenario pass
+- [x] 2.1 Add `eslint-plugin-jsx-a11y` (recommended) and the `e2e/helpers/axe.ts` and target-size helpers (Playwright and axe come from `e2e-browser-tests`); verify `npm run lint` and a helper self-test scenario pass
+  - `plugin:jsx-a11y/recommended` is on. Today's code passes it unchanged, since MUI renders the native elements. A throwaway `<img>` without `alt` confirmed the rule runs.
+  - `e2e/helpers/axe.ts` (`axeViolations`) replaces the scan in `a11y-axe.spec.ts`. `e2e/helpers/targets.ts` (`targetProblems`) finds controls under 44 × 44 px and overlapping controls.
+  - `e2e/a11y-helpers.spec.ts` self-tests both on fixed pages. Each check fails on its bad page and passes on the clean one.
 - [ ] 2.2 Make upload keyboard-reachable (remove `tabIndex={-1}`); component test that Tab reaches it and Enter opens the chooser (input `click` spy); scenario `upload-keyboard.spec.ts`
 - [ ] 2.3 Heading outline and `SkipLink`; component test of heading levels; scenario for "Skip to parts"
 

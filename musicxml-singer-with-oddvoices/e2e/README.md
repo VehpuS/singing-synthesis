@@ -123,6 +123,13 @@ changes mid-note (melismas). The thresholds are `AUDIO_THRESHOLDS`, tuned once (
 
 The helpers have their own unit tests (`helpers/audio-analysis.test.ts`, run by `npm test`).
 
+## Accessibility helpers
+
+- `helpers/axe.ts`: `axeViolations(page, { include })` runs axe with the WCAG 2.2 A and AA rules and returns "rule (impact): target" lines, so `expect(...).toEqual([])` names what failed and where.
+- `helpers/targets.ts`: `targetProblems(page, { min, within })` lists visible controls smaller than 44 × 44 px (or `min`) and any two controls that overlap. A visually hidden native input (MUI's slider) is measured by the control that draws it, and links in running text are skipped (WCAG's inline exception).
+
+`a11y-helpers.spec.ts` checks both on fixed pages: an unlabeled icon button, a 24 px button, overlapping buttons, and clean versions of each.
+
 ## Fixtures
 
 `fixtures/index.ts` lists them. `satb-short.musicxml` (Soprano, Alto, Tenor, Bass; 16 s; Alto rest at 6–8 s; parts
