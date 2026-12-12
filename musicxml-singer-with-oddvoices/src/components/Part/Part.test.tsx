@@ -1,5 +1,5 @@
 import React from "react";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -193,6 +193,30 @@ describe("Part", () => {
             const region = screen.getByRole("region", { name: "Bass" });
             expect(region.querySelector("[data-part-status]")).toHaveTextContent("Regenerating…");
             expect(within(region).getByRole("combobox", { name: "Voice for Bass" })).toHaveTextContent(/quake$/);
+        });
+
+        it("edit lyrics: the More menu opens the lyrics dialog; Save stores the new lyrics and returns focus to the menu (spec: Edit lyrics)", async () => {
+            const { wrapper, audio } = withEngine();
+            const setOddVoiceOutputs = vi.fn();
+            render(card({ audioOutput: audio[2], setOddVoiceOutputs }), { wrapper });
+            const region = screen.getByRole("region", { name: "Bass" });
+            const more = within(region).getByRole("button", { name: "More actions for Bass" });
+            await userEvent.click(more);
+            await userEvent.click(screen.getByRole("menuitem", { name: "Edit lyrics" }));
+            const dialog = await screen.findByRole("dialog", { name: "Edit lyrics: Bass" });
+            const field = within(dialog).getByRole("textbox", { name: "Lyrics" });
+            await userEvent.clear(field);
+            await userEvent.type(field, "do re mi");
+            await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+            expect(setOddVoiceOutputs).toHaveBeenCalledTimes(1);
+            const update = setOddVoiceOutputs.mock.calls[0][0];
+            const before = [{}, {}, { output: { lyrics: "la", events: [] } }];
+            const after = update(before);
+            expect(after[2].output.lyrics).toBe("do re mi");
+            expect(before[2]?.output?.lyrics).toBe("la");
+            await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+            await waitFor(() => expect(more).toHaveFocus());
         });
 
         it("split part: the heading is the part name, with its voice and chord level as secondary text", () => {

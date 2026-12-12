@@ -49,17 +49,22 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 4. Menu and dialogs
 
-- [ ] 4.1 `PartMenu` with the five items in order and readiness rules; component test for order and disabled states
-- [ ] 4.2 `LyricsDialog` (labeled field, Save primary/disabled until changed, Cancel, Restore with confirm, full-screen on phones, focus return); component tests; scenario `lyrics-dialog-keyboard.spec.ts` with a simulated on-screen keyboard (reduced visual viewport)
-- [ ] 4.3 `ConversionDetailsDialog` with Events and Debug JSON and a Copy per section (snackbar announced); remove the old accordions and `CopyIconButton` from summaries; component tests
-- [ ] 4.4 Update the e2e page object for the part card, menu and lyrics dialog (downloads become menu items); verify the full-lane download and edit scenarios pass with only locator changes
-- [ ] 4.5 Remove `PartLyrics`, `PartDownloads` chips and dead code; update `Part.test.tsx`; verify `npm test` and `npm run lint`
+- [x] 4.1 `PartMenu` with the five items in order and readiness rules; component test for order and disabled states
+- [x] 4.2 `LyricsDialog` (labeled field, Save primary/disabled until changed, Cancel, Restore with confirm, full-screen on phones, focus return); component tests; scenario `lyrics-dialog-keyboard.spec.ts` with a simulated on-screen keyboard (reduced visual viewport)
+- [x] 4.3 `ConversionDetailsDialog` with Events and Debug JSON and a Copy per section (snackbar announced); remove the old accordions and `CopyIconButton` from summaries; component tests
+- [x] 4.4 Update the e2e page object for the part card, menu and lyrics dialog (downloads become menu items); verify the full-lane download and edit scenarios pass with only locator changes
+  - Done: the page object waits on `data-part-state`, downloads and lyrics go through the More menu and the lyrics dialog, and `layout-rotate-keeps-state` keeps an open lyrics draft across rotation. The full lane runs in CI on the PR; `Part.test` covers menu → Edit lyrics → Save → focus back on the menu button. `useKeepCaretInView` keeps the caret and Save in view when the on-screen keyboard shrinks the page. (The viewport meta key `interactive-widget=resizes-content` was tried and dropped: WebKit logs "Viewport argument key not recognized", which failed every WebKit scenario in CI.)
+- [x] 4.5 Remove `PartLyrics`, `PartDownloads` chips and dead code; update `Part.test.tsx`; verify `npm test` and `npm run lint`
+  - Removed `PartLyrics`, `PartDownloads`, `CopyIconButton` (no longer used: the dialogs have their own Copy buttons) and their tests; the e2e README's naming-gaps table is empty now.
 
 ## 5. Integration checks
 
-- [ ] 5.1 Axe scans with zero violations on every state in the `ui-accessibility` spec, both schemes, three viewports; wire them into the PR test workflow and verify the job fails on a deliberately unlabeled button (then remove it)
+- [x] 5.1 Axe scans with zero violations on every state in the `ui-accessibility` spec, both schemes, three viewports; wire them into the PR test workflow and verify the job fails on a deliberately unlabeled button (then remove it)
+  - `a11y-axe.spec.ts` also scans the part menu, the lyrics dialog and the details dialog; the fast lane (`npm run e2e`) already runs it on every pull request. The details dialog showed react-json-view-lite 1.2's list markup as critical `aria-required-children`; 2.5 renders a tree, named after each section.
+  - Canary: a throwaway branch (`claude/axe-canary-1797064282`) with one unlabeled button in each part card; the dispatched test workflow (run 48952725301) failed its fast-lane job with `button-name (critical)` in every Chromium a11y-axe run. Never merged; deleting the remote branch was refused from this session (HTTP 403), so it is left for Moshe to delete.
 - [ ] 5.2 Screen reader pass: VoiceOver (iOS Safari) and NVDA or VoiceOver (desktop) through upload → play → solo own part → edit lyrics → download; record findings as follow-ups
-- [ ] 5.3 Update `musicxml-singer-with-oddvoices/README.md` ("How to use the App" with the mixer and menu) and verify it matches the UI
+- [x] 5.3 Update `musicxml-singer-with-oddvoices/README.md` ("How to use the App" with the mixer and menu) and verify it matches the UI
+  - "How to use the App?" is now six steps (upload, wait or retry, play, mix, change voice, More actions); each control is named as the UI names it (checked against `App`, `TopBar`, `PartMixer`, `PartMenu` and `LyricsDialog`). "How playback works" mentions the volume slider.
 
 ## 6. Manual device checks
 

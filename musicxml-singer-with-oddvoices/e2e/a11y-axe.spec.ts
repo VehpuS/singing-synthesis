@@ -5,8 +5,10 @@ import { FIXTURES } from "./fixtures/index";
 import { axeViolations } from "./helpers/axe";
 import { AppPage } from "./pages/app";
 
-// Task 6.1 (CLAUDE.md UI rules: WCAG 2.2 AA): axe finds no violations in the empty, generating, ready, playing and
-// score-open states, in both colour schemes, at each reference viewport (one project per viewport).
+// CLAUDE.md UI rules (WCAG 2.2 AA), responsive-layout-and-design-tokens 6.1 and accessible-part-mixer-controls 5.1
+// (ui-accessibility spec): axe finds no violations in the empty, generating, ready, playing, part-menu, lyrics-dialog,
+// details-dialog and score-open states, in both colour schemes, at each reference viewport (one project per viewport).
+// The fast lane runs this file on every pull request.
 
 const scan = (page: Page) => axeViolations(page);
 
@@ -37,6 +39,21 @@ for (const scheme of ["light", "dark"] as const) {
         await expect.poll(() => app.isPlaying()).toBe(true);
         expect(await scan(page), "playing").toEqual([]);
         await app.pause();
+
+        await app.openPartMenu("Alto");
+        expect(await scan(page), "part menu").toEqual([]);
+        await page.keyboard.press("Escape");
+
+        const lyrics = await app.openLyricsEditor("Alto");
+        await lyrics.fill("la la la");
+        expect(await scan(page), "lyrics dialog").toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(lyrics).toBeHidden();
+
+        const details = await app.openConversionDetails("Alto");
+        expect(await scan(page), "details dialog").toEqual([]);
+        await details.getByRole("button", { name: "Close" }).click();
+        await expect(details).toBeHidden();
 
         await app.openScore();
         expect(await scan(page), "score open").toEqual([]);

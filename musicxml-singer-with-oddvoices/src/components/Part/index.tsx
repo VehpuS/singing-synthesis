@@ -1,17 +1,6 @@
 import React from "react";
-import {
-    Accordion,
-    AccordionDetails,
-    AccordionSummary,
-    Alert,
-    Box,
-    Button,
-    Grid,
-    Typography,
-    useTheme,
-} from "@mui/material";
-import { JsonView, collapseAllNested, darkStyles, defaultStyles } from "react-json-view-lite";
-import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import { Alert, Box, Button, Grid, Typography } from "@mui/material";
+import { cloneDeep } from "lodash";
 
 import { PartCurrentLyric } from "./PartCurrentLyric";
 import { PartToggles, PartVolume } from "./PartMixer";
@@ -24,16 +13,17 @@ import { SplitParams, createSplitOddVoiceJsonInputsFromMusicXml } from "../../od
 import { OddVoiceJSON } from "../../oddVoiceJSON/oddVoiceHelpers";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { MusicXmlLyricsEvent } from "../../musicXmlParsing/types";
-import { CopyIconButton } from "../CopyIconButton";
 import { VoiceSelect } from "./VoiceSelect";
-import { PartDownloads } from "./PartDownloads";
-import { PartLyrics } from "./PartLyrics";
+import { PartMenu } from "./PartMenu";
+import { LyricsDialog } from "./LyricsDialog";
+import { ConversionDetailsDialog } from "./ConversionDetailsDialog";
 import type { PartGenerationError } from "../App/useGenerateAudio";
 import { generationErrorText } from "./generationErrorText";
 import { partSectionId } from "./partSectionId";
 import { colors, focusRingOffset, focusRingWidth, radii } from "../../theme";
 
-const rowSx = { display: "flex", alignItems: "center", gap: 1 } as const;
+// Rows wrap on the narrowest phones (320 px) rather than overflow.
+const rowSx = { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 } as const;
 
 export interface PartProps {
     output: OddVoiceJSON;
@@ -72,13 +62,43 @@ export const Part: React.FC<PartProps> = ({
     setCustomVoicePerPart,
     setOddVoiceOutputs,
 }) => {
-    const jsonStyle = useTheme().palette.mode === "dark" ? darkStyles : defaultStyles;
     const labels = partLabels(splitParams);
     const partLabel = labels.label;
     const { mix, anySoloed } = usePartMix(splitIndex);
     const status = partStatus({ hasAudio: !!audioOutput, regenerating, failed: !!generationError, mix, anySoloed });
     const headingId = `${partSectionId(splitIndex)}-heading`;
     const portrait = useLayout() === "portrait";
+    const [lyricsOpen, setLyricsOpen] = React.useState(false);
+    const [detailsOpen, setDetailsOpen] = React.useState(false);
+    const menuButtonRef = React.useRef<HTMLButtonElement>(null);
+    // The lyrics the score gave the part, for "Restore generated lyrics".
+    const generatedLyrics = React.useRef<string | undefined>(output?.lyrics || undefined);
+    React.useEffect(() => {
+        if (!generatedLyrics.current && output?.lyrics) generatedLyrics.current = output.lyrics;
+    }, [output?.lyrics]);
+    const saveLyrics = (lyrics: string) => {
+        if (lyrics && lyrics !== output.lyrics) {
+            setOddVoiceOutputs((prev) => {
+                const next = [...prev];
+                next[splitIndex] = cloneDeep(next[splitIndex]);
+                next[splitIndex].output.lyrics = lyrics;
+                return next;
+            });
+        }
+        setLyricsOpen(false);
+    };
+    const menu = (
+        <PartMenu
+            partLabel={partLabel}
+            output={output}
+            splitParams={splitParams}
+            audioOutput={audioOutput}
+            ready={status.state === "ready"}
+            onEditLyrics={() => setLyricsOpen(true)}
+            onShowDetails={() => setDetailsOpen(true)}
+            buttonRef={menuButtonRef}
+        />
+    );
     // Present but unavailable until the part has audio (spec: Generating part).
     const mixerProps = { splitIndex, partLabel, disabled: !audioOutput };
     const voiceSelect = (
@@ -99,6 +119,8 @@ export const Part: React.FC<PartProps> = ({
             id={partSectionId(splitIndex)}
             // The full label, not the heading alone: split parts share a heading ("Soprano").
             aria-label={partLabel}
+            // For the browser tests: generating, failed, regenerating or ready.
+            data-part-state={status.state}
             // The target of "Skip to parts"; not a Tab stop of its own.
             tabIndex={-1}
             sx={(theme) => ({
@@ -123,6 +145,7 @@ export const Part: React.FC<PartProps> = ({
                             <PartToggles {...mixerProps} />
                             <Box sx={{ flexGrow: 1 }} />
                             {voiceSelect}
+                            {menu}
                         </Box>
                         <Box sx={rowSx}>
                             <PartVolume {...mixerProps} />
@@ -133,6 +156,7 @@ export const Part: React.FC<PartProps> = ({
                         <PartToggles {...mixerProps} compact />
                         <PartVolume {...mixerProps} />
                         {voiceSelect}
+                        {menu}
                     </Box>
                 )}
             </Box>
@@ -166,40 +190,23 @@ export const Part: React.FC<PartProps> = ({
                     This part has no lyrics in the score, so it is sung on &ldquo;ah&rdquo;.
                 </Typography>
             )}
-            {audioOutput && (
-                <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={1}>
-                    <PartDownloads output={output} splitParams={splitParams} audioOutput={audioOutput} />
-                </Grid>
-            )}
-            <PartLyrics output={output} splitIndex={splitIndex} setOddVoiceOutputs={setOddVoiceOutputs} />
-            <Accordion>
-                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography variant="subtitle2" component="p">
-                        Events
-                    </Typography>
-                </AccordionSummary>
-                <AccordionDetails>
-                    <CopyIconButton text={JSON.stringify(output.events, null, 2)} label="Copy events" />
-                    <Grid item justifyContent="flex-start">
-                        <JsonView data={output.events} style={jsonStyle} shouldExpandNode={collapseAllNested} />
-                    </Grid>
-                </AccordionDetails>
-            </Accordion>
-            {debugInfo && (
-                <Accordion>
-                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography variant="subtitle2" component="p">
-                            Debug Info
-                        </Typography>
-                    </AccordionSummary>
-                    <AccordionDetails>
-                        <CopyIconButton text={JSON.stringify(debugInfo, null, 2)} label="Copy debug info" />
-                        <Grid item justifyContent="flex-start">
-                            <JsonView data={debugInfo} style={jsonStyle} shouldExpandNode={collapseAllNested} />
-                        </Grid>
-                    </AccordionDetails>
-                </Accordion>
-            )}
+            <LyricsDialog
+                open={lyricsOpen}
+                partLabel={partLabel}
+                lyrics={output.lyrics}
+                generatedLyrics={generatedLyrics.current}
+                onSave={saveLyrics}
+                onClose={() => setLyricsOpen(false)}
+                returnFocusTo={menuButtonRef}
+            />
+            <ConversionDetailsDialog
+                open={detailsOpen}
+                partLabel={partLabel}
+                events={output.events}
+                debugInfo={debugInfo}
+                onClose={() => setDetailsOpen(false)}
+                returnFocusTo={menuButtonRef}
+            />
         </Grid>
     );
 };

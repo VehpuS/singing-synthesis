@@ -13,6 +13,9 @@ describe("index.html", () => {
         const viewport = doc.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
         expect(viewport).toContain("width=device-width");
         expect(viewport).toContain("viewport-fit=cover");
+        // No `interactive-widget`: WebKit logs an error for keys it does not know, and the browser tests fail on
+        // console errors. The lyrics dialog follows the keyboard itself (`useKeepCaretInView`).
+        expect(viewport).not.toContain("interactive-widget");
     });
 
     it.each([
