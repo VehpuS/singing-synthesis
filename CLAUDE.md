@@ -11,7 +11,8 @@ npm install
 npm run dev:skip-oddvoices   # Vite only; `npm run dev` also builds both wasm modules (needs emcc)
 npm run build-oddvoices      # oddvoices module into src/oddvoices/js/
 npm run build-sinsy          # Sinsy module into src/sinsy/js/
-npm run test:sinsy-smoke     # Node build of the Sinsy module: sings a short score, checks length and repeatability
+npm run test:sinsy-smoke     # Node build of the Sinsy module: sings a short score, checks length and repeatability, and six other languages
+bash src/sinsy/scripts/build-espeak-data.sh  # rebuild the committed eSpeak NG data, language dictionaries and languages.json
 npm test                     # Vitest + Testing Library (jsdom), incl. e2e helper unit tests
 npm run lint
 npx tsc --noEmit

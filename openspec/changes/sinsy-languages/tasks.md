@@ -43,7 +43,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 - [ ] 6.1 Fast-lane scenario: a Hebrew sample score with a part on "sinsy" requests the Hebrew data once, and an English score requests none
 - [ ] 6.2 Full-lane scenario: a part sung in Hebrew on real Sinsy has the score's length and sound in its first half second
-- [ ] 6.3 README and CLAUDE.md: languages, the data layout, rebuilding the data
+- [x] 6.3 README and CLAUDE.md: languages, the data layout, rebuilding the data
+  - The app README's "How to run the App?" describes the three committed data parts and how `build-espeak-data.sh` rebuilds them; "Sinsy" under "How synthesis works" says how the lyrics language is guessed and how a dictionary is fetched once, with sizes (median 20 KB gzipped, nine in ten under 70 KB, Russian 4.7 MB). The root `CLAUDE.md` lists the data script and says the smoke test sings six other languages.
 
 ## 7. Manual checks (the user)
 
