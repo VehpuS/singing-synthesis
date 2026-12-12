@@ -61,19 +61,35 @@ export const sustainedVowelFor = (syllable: string): string => {
     return NO_LYRICS_SYLLABLE;
 };
 
+/**
+ * Edited lyrics as the syllables Sinsy sings, one for each note that starts a syllable. Syllables are separated by
+ * spaces or hyphens, as in the lyrics the app shows ("ol der" or "ol-der").
+ */
+export const lyricsToSyllables = (lyrics: string): string[] => lyrics.split(/[\s-]+/).filter(Boolean);
+
 type Line =
-    | { kind: "note"; ticks: number; syllable: string; midi: number; isStaccato: boolean }
+    | {
+          kind: "note";
+          ticks: number;
+          syllable: string;
+          midi: number;
+          isStaccato: boolean;
+      }
     | { kind: "rest"; ticks: number };
 
-/** The uscore text Sinsy sings for one split (part, voice and chord level) of the score. */
-export const generateUscoreForSplit = ({
-    splitParams,
-    noteEvents,
-}: {
+type UscoreParams = {
     splitParams: Pick<SplitParams, "partIdx" | "voice" | "chordLevel">;
     noteEvents: MusicXmlNoteEvent[];
-}): string => {
-    const splitNoteEvents = noteEvents
+    /**
+     * Lyrics the user wrote for the part, one syllable for each note that starts a syllable, in order. Replaces the
+     * score's words. When there are fewer syllables than such notes, the last syllable is held over the notes left;
+     * syllables beyond the last such note are not sung.
+     */
+    syllables?: string[];
+};
+
+const splitNotesOf = ({ splitParams, noteEvents }: Omit<UscoreParams, "syllables">) =>
+    noteEvents
         .filter(
             (e) =>
                 e.partIdx === splitParams.partIdx &&
@@ -81,7 +97,15 @@ export const generateUscoreForSplit = ({
                 e.chordLevel === splitParams.chordLevel
         )
         .sort((a, b) => a.time - b.time);
+
+const buildUscore = ({ splitParams, noteEvents, syllables }: UscoreParams) => {
+    const splitNoteEvents = splitNotesOf({ splitParams, noteEvents });
     const noWords = splitHasNoLyrics(splitNoteEvents);
+    // The user's syllables, taken in order by the notes that start a syllable (every note, in a wordless part).
+    const edited = syllables?.map(cleanSyllableForSinsy);
+    let editedIdx = 0;
+    let lastSyllable: string | undefined;
+    let syllableStarts = 0;
 
     const lines: Line[] = [];
     // Ticks are taken from the rounded running total, so rounding never adds up over a long part.
@@ -113,8 +137,32 @@ export const generateUscoreForSplit = ({
         const isStaccato = Boolean(event.isStaccato);
         const cleaned = cleanSyllableForSinsy(event.lyrics);
         const previous = lines[lines.length - 1];
-        if (noWords) {
-            lines.push({ kind: "note", ticks, syllable: NO_LYRICS_SYLLABLE, midi, isStaccato });
+        const startsSyllable = noWords || event.lyricsChanged || heldSyllable === undefined;
+        if (startsSyllable) syllableStarts += 1;
+        if (edited && startsSyllable && (editedIdx < edited.length || lastSyllable === undefined)) {
+            const syllable = edited[editedIdx++] || NO_LYRICS_SYLLABLE;
+            lines.push({ kind: "note", ticks, syllable, midi, isStaccato });
+            heldSyllable = lastSyllable = syllable;
+        } else if (edited) {
+            // A note within a syllable, or past the user's last syllable: the syllable is held on its vowel.
+            heldSyllable ??= lastSyllable ?? NO_LYRICS_SYLLABLE;
+            if (previous?.kind === "note" && previous.midi === midi && !previous.isStaccato) previous.ticks += ticks;
+            else
+                lines.push({
+                    kind: "note",
+                    ticks,
+                    syllable: sustainedVowelFor(heldSyllable),
+                    midi,
+                    isStaccato,
+                });
+        } else if (noWords) {
+            lines.push({
+                kind: "note",
+                ticks,
+                syllable: NO_LYRICS_SYLLABLE,
+                midi,
+                isStaccato,
+            });
             heldSyllable = NO_LYRICS_SYLLABLE;
         } else if (event.lyricsChanged || heldSyllable === undefined) {
             // A new syllable; a word Sinsy cannot read (no Latin letters) is sung on "ah" rather than left silent.
@@ -125,16 +173,33 @@ export const generateUscoreForSplit = ({
             // The same syllable on the same pitch: one longer note.
             previous.ticks += ticks;
         } else {
-            lines.push({ kind: "note", ticks, syllable: sustainedVowelFor(heldSyllable), midi, isStaccato });
+            lines.push({
+                kind: "note",
+                ticks,
+                syllable: sustainedVowelFor(heldSyllable),
+                midi,
+                isStaccato,
+            });
         }
         ticksSoFar += ticks;
     }
 
     // No newline after the last line: Sinsy-NG's reader reads past the end of an empty last line.
-    return [
+    const text = [
         "voice en",
         ...lines.map((l) =>
             l.kind === "rest" ? `rest ${l.ticks}` : NOTE_LINE(l.ticks, l.syllable, l.midi, l.isStaccato)
         ),
     ].join("\n");
+    return { text, syllableStarts };
 };
+
+/** The uscore text Sinsy sings for one split (part, voice and chord level) of the score. */
+export const generateUscoreForSplit = (params: UscoreParams): string => buildUscore(params).text;
+
+/**
+ * How many syllables Sinsy sings in a split: one for each note that starts a syllable (every note of a wordless part).
+ * Edited lyrics need this many syllables to cover the part.
+ */
+export const syllableCountForSplit = (params: Omit<UscoreParams, "syllables">): number =>
+    buildUscore(params).syllableStarts;

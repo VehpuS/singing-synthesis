@@ -74,7 +74,7 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 - [x] F.5 `synthesize_with_sinsy/setup.sh` lines 34 to 36 use `$a` where they mean `$1`. Seen in the feasibility review.
 - [ ] F.6 Sinsy-NG's uscore reader (`bin/sinsy.cpp`, `CommandHandler::parseCMD`) reads `argv[0]` of an empty line, which it always gets once at the end of the file (undefined behavior; harmless so far). Seen in 2.1 while reading the reader.
 - [ ] F.7 Guess a melisma's vowel from eSpeak's own phonemes for the syllable rather than its spelling (`love` gives `oh` today). Needs a second export from the module; eSpeak's `[[...]]` phoneme input gave different audio from the plain word in a quick check during 3.1, and `[[oU]]` came out as two syllables.
-- [ ] F.8 "Edit lyrics" changes only the oddvoices lyrics; a part sung by Sinsy keeps the score's syllables. Map edited words back onto the notes for Sinsy, or say in the dialog that edits apply to oddvoices voices only. Seen in 3.2.
+- [x] F.8 "Edit lyrics" changes only the oddvoices lyrics; a part sung by Sinsy keeps the score's syllables. Map edited words back onto the notes for Sinsy, or say in the dialog that edits apply to oddvoices voices only. Seen in 3.2. Done: saved lyrics are split into syllables at spaces and hyphens and sung one per note that starts a syllable (every note of a wordless part); a short list holds its last syllable, extra syllables are not sung, and "Restore generated lyrics" gives back the score's own syllables. The lyrics field says how many syllables a Sinsy part sings and how many the lyrics have. Lyrics in other writing systems still sing "ah" until sinsy-languages 4.1.
 
 ## Workflow follow-up
 

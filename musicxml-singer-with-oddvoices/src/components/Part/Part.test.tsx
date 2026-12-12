@@ -211,10 +211,16 @@ describe("Part", () => {
 
             expect(setOddVoiceOutputs).toHaveBeenCalledTimes(1);
             const update = setOddVoiceOutputs.mock.calls[0][0];
-            const before = [{}, {}, { output: { lyrics: "la", events: [] } }];
+            const noteEvents = [
+                { time: 0, eventSeconds: 1, frequency: 110, lyrics: " la", lyricsChanged: true, ...splitParams },
+            ];
+            const bass = { output: { lyrics: "la", events: [] }, splitParams, unparsedPartEvents: { noteEvents } };
+            const before = [{}, {}, { ...bass, uscore: "voice en\nnote 960 la 45 0 0 0 0 0" }];
             const after = update(before);
             expect(after[2].output.lyrics).toBe("do re mi");
-            expect(before[2]?.output?.lyrics).toBe("la");
+            // A part sung by Sinsy sings the edited words too (sinsy-wasm-engine F.8).
+            expect(after[2].uscore).toBe("voice en\nnote 960 do 45 0 0 0 0 0");
+            expect(bass.output.lyrics).toBe("la");
             await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
             await waitFor(() => expect(more).toHaveFocus());
         });

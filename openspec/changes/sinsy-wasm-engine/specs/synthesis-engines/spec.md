@@ -75,3 +75,16 @@ The system SHALL sing each note's lyric syllable with Sinsy, carry a syllable's 
 - **GIVEN** a syllable "night" sung over two notes of different pitch
 - **WHEN** it is sung with Sinsy
 - **THEN** the first note is sung on "night" and the second on its vowel, at the second note's pitch
+
+#### Scenario: Edited lyrics
+
+- **GIVEN** a part sung with "sinsy" whose score gives three syllables
+- **WHEN** the user saves "glo ri a" in "Edit lyrics"
+- **THEN** the part is sung again on "glo", "ri" and "a", one syllable on each note that starts one, with the score's melismas and rests
+- **AND** the lyrics field says how many syllables the part sings and how many the lyrics have
+
+#### Scenario: Edited lyrics with fewer syllables than the part
+
+- **GIVEN** a part sung with "sinsy" that sings five syllables
+- **WHEN** the user saves lyrics with three
+- **THEN** the third syllable's vowel is held over the notes left

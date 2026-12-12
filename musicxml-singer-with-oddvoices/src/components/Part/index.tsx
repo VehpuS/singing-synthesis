@@ -1,6 +1,5 @@
 import React from "react";
 import { Alert, Box, Button, Grid, Typography } from "@mui/material";
-import { cloneDeep } from "lodash";
 
 import { PartCurrentLyric } from "./PartCurrentLyric";
 import { PartToggles, PartVolume } from "./PartMixer";
@@ -11,20 +10,25 @@ import { partStatus } from "./partStatus";
 import { usePartMix } from "../../playback/usePartMix";
 import { SplitParams } from "../../oddVoiceJSON";
 import { OddVoiceJSON } from "../../oddVoiceJSON/oddVoiceHelpers";
-import { Voice } from "../../oddvoices/oddvoicesUtils";
+import { Voice, voiceEngine } from "../../oddvoices/oddvoicesUtils";
 import { MusicXmlLyricsEvent } from "../../musicXmlParsing/types";
 import { VoiceSelect } from "./VoiceSelect";
 import { PartMenu } from "./PartMenu";
 import { LyricsDialog } from "./LyricsDialog";
 import { ConversionDetailsDialog } from "./ConversionDetailsDialog";
 import type { PartGenerationError } from "../App/useGenerateAudio";
-import type { ScoreParts } from "../App/readScore";
+import { type ScoreParts, withEditedLyrics } from "../App/readScore";
 import { generationErrorText } from "./generationErrorText";
 import { partSectionId } from "./partSectionId";
 import { colors, focusRingOffset, focusRingWidth, radii } from "../../theme";
 
 // Rows wrap on the narrowest phones (320 px) rather than overflow.
-const rowSx = { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1 } as const;
+const rowSx = {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 1,
+} as const;
 
 export interface PartProps {
     output: OddVoiceJSON;
@@ -43,6 +47,8 @@ export interface PartProps {
     debugInfo?: object;
     /** The part's Sinsy input (uscore text), shown in the conversion details. */
     uscore?: string;
+    /** How many syllables Sinsy sings in the part, for the hint in "Edit lyrics" when the part's voice is Sinsy. */
+    sinsySyllableCount?: number;
     customVoiceForPart?: Voice;
     setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
     setOddVoiceOutputs: React.Dispatch<React.SetStateAction<ScoreParts>>;
@@ -60,6 +66,7 @@ export const Part: React.FC<PartProps> = ({
     splitIndex,
     debugInfo,
     uscore,
+    sinsySyllableCount,
     lyricsEvents,
     setCustomVoicePerPart,
     setOddVoiceOutputs,
@@ -67,7 +74,13 @@ export const Part: React.FC<PartProps> = ({
     const labels = partLabels(splitParams);
     const partLabel = labels.label;
     const { mix, anySoloed } = usePartMix(splitIndex);
-    const status = partStatus({ hasAudio: !!audioOutput, regenerating, failed: !!generationError, mix, anySoloed });
+    const status = partStatus({
+        hasAudio: !!audioOutput,
+        regenerating,
+        failed: !!generationError,
+        mix,
+        anySoloed,
+    });
     const headingId = `${partSectionId(splitIndex)}-heading`;
     const portrait = useLayout() === "portrait";
     const [lyricsOpen, setLyricsOpen] = React.useState(false);
@@ -82,8 +95,7 @@ export const Part: React.FC<PartProps> = ({
         if (lyrics && lyrics !== output.lyrics) {
             setOddVoiceOutputs((prev) => {
                 const next = [...prev];
-                next[splitIndex] = cloneDeep(next[splitIndex]);
-                next[splitIndex].output.lyrics = lyrics;
+                next[splitIndex] = withEditedLyrics(next[splitIndex], lyrics, generatedLyrics.current);
                 return next;
             });
         }
@@ -197,6 +209,9 @@ export const Part: React.FC<PartProps> = ({
                 partLabel={partLabel}
                 lyrics={output.lyrics}
                 generatedLyrics={generatedLyrics.current}
+                syllableCount={
+                    voiceEngine(customVoiceForPart ?? Voice.air) === "sinsy" ? sinsySyllableCount : undefined
+                }
                 onSave={saveLyrics}
                 onClose={() => setLyricsOpen(false)}
                 returnFocusTo={menuButtonRef}

@@ -97,4 +97,21 @@ describe("LyricsDialog", () => {
         await open();
         expect(screen.getByRole("button", { name: "Restore generated lyrics" })).toBeDisabled();
     });
+
+    it("says how many syllables a Sinsy part sings, and how many the lyrics have (sinsy-wasm-engine F.8)", async () => {
+        render(<Harness syllableCount={3} />);
+        const dialog = await open();
+        expect(dialog).toHaveTextContent("This part sings 3 syllables; separate them with spaces or hyphens.");
+        const field = screen.getByRole("textbox", { name: "Lyrics" });
+        await userEvent.clear(field);
+        await userEvent.type(field, "Sing-ing");
+        expect(dialog).toHaveTextContent("Your lyrics have 2, so the last one is held to the end.");
+        await userEvent.type(field, " we now");
+        expect(dialog).toHaveTextContent("Your lyrics have 4, so the last 1 won't be sung.");
+    });
+
+    it("gives no syllable hint for a part oddvoices sings", async () => {
+        render(<Harness />);
+        expect(await open()).not.toHaveTextContent("syllable");
+    });
 });
