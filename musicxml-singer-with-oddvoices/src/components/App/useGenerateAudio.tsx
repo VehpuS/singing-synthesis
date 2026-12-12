@@ -37,6 +37,8 @@ export const useGenerateAudio = () => {
     const latestRequests = React.useRef<Array<PartRequest | undefined>>([]);
     // The request whose audio each part currently has.
     const shownRequests = React.useRef<Array<PartRequest | undefined>>([]);
+    // The request that failed for each part, while that failure is the part's latest outcome (for `retryPart`).
+    const failedRequests = React.useRef<Array<PartRequest | undefined>>([]);
     const [partErrors, setPartErrors] = React.useState<Array<PartGenerationError | undefined>>([]);
     // Parts that have audio and are generating new audio for it (lyrics edited or voice changed).
     const [regeneratingParts, setRegeneratingParts] = React.useState<boolean[]>([]);
@@ -73,6 +75,9 @@ export const useGenerateAudio = () => {
             }
             const request: PartRequest = { oddVoiceJson, voice };
             latestRequests.current[splitIndex] = request;
+            // A new request replaces the last failure: the part shows it is generating, not the old error.
+            failedRequests.current[splitIndex] = undefined;
+            setPartError(splitIndex, undefined);
             if (shownRequests.current[splitIndex]) setRegenerating(splitIndex, true);
 
             let outputAudio: Uint8Array;
@@ -89,6 +94,7 @@ export const useGenerateAudio = () => {
                 const shown = shownRequests.current[splitIndex];
                 latestRequests.current[splitIndex] = shown;
                 const error: PartGenerationError = { voice, voiceInUse: shown?.voice, message };
+                failedRequests.current[splitIndex] = request;
                 setPartError(splitIndex, error);
                 setRegenerating(splitIndex, false);
                 return { ok: false, error };
@@ -109,9 +115,20 @@ export const useGenerateAudio = () => {
         [generateVoiceFromOddVoiceJson, setPartError, setRegenerating]
     );
 
+    /** Request a part's failed audio again (its Retry action). Does nothing unless its latest request failed. */
+    const retryPart = React.useCallback(
+        async (splitIndex: number): Promise<GenerateAudioResult> => {
+            const failed = failedRequests.current[splitIndex];
+            if (!failed) return { ok: "skipped" };
+            return generateAudioForPart(failed.oddVoiceJson, splitIndex, failed.voice);
+        },
+        [generateAudioForPart]
+    );
+
     const resetAudioOutputs = React.useCallback(() => {
         latestRequests.current = [];
         shownRequests.current = [];
+        failedRequests.current = [];
         setAudioOutputs([]);
         setPartErrors([]);
         setRegeneratingParts([]);
@@ -128,5 +145,6 @@ export const useGenerateAudio = () => {
         retryFailedVoices,
         resetAudioOutputs,
         generateAudioForPart,
+        retryPart,
     };
 };

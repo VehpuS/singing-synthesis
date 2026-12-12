@@ -111,4 +111,94 @@ describe("useGenerateAudio", () => {
         expect(result.current.regeneratingParts[0]).toBe(false);
         expect(result.current.audioOutputs[0]).toBe(AIR_AUDIO);
     });
+
+    it("retries a failed part: it shows it is generating again, then has its audio (spec: Retry)", async () => {
+        const pending: Array<{ resolve: (audio: Uint8Array) => void; reject: (error: Error) => void }> = [];
+        sing.mockImplementation(() => new Promise<Uint8Array>((resolve, reject) => pending.push({ resolve, reject })));
+        const { result } = renderHook(() => useGenerateAudio());
+
+        let first!: Promise<unknown>;
+        act(() => {
+            first = result.current.generateAudioForPart(JSON_A, 2, Voice.cicada);
+        });
+        await act(async () => {
+            pending[0].reject(new Error("Failed to fetch voice cicada: 404 Not Found"));
+            await first;
+        });
+        expect(result.current.partErrors[2]?.message).toBe("Failed to fetch voice cicada: 404 Not Found");
+
+        let retry!: Promise<unknown>;
+        act(() => {
+            retry = result.current.retryPart(2);
+        });
+        // Generating again: the same input was sent, and the error is gone while it runs.
+        expect(sing).toHaveBeenCalledTimes(2);
+        expect(sing).toHaveBeenLastCalledWith(JSON_A, Voice.cicada);
+        expect(result.current.partErrors[2]).toBeUndefined();
+        expect(result.current.audioOutputs[2]).toBeUndefined();
+
+        const audio = new Uint8Array([3]);
+        await act(async () => {
+            pending[1].resolve(audio);
+            expect(await retry).toEqual({ ok: true });
+        });
+        expect(result.current.audioOutputs[2]).toBe(audio);
+        expect(result.current.partErrors[2]).toBeUndefined();
+
+        // Nothing left to retry.
+        await act(async () => {
+            expect(await result.current.retryPart(2)).toEqual({ ok: "skipped" });
+        });
+        expect(sing).toHaveBeenCalledTimes(2);
+    });
+
+    it("ignores a failure that a newer request superseded: no error, nothing to retry", async () => {
+        const pending: Array<{ resolve: (audio: Uint8Array) => void; reject: (error: Error) => void }> = [];
+        sing.mockImplementation(() => new Promise<Uint8Array>((resolve, reject) => pending.push({ resolve, reject })));
+        const { result } = renderHook(() => useGenerateAudio());
+
+        let stale!: Promise<unknown>;
+        let latest!: Promise<unknown>;
+        act(() => {
+            stale = result.current.generateAudioForPart(JSON_A, 0, Voice.cicada);
+        });
+        act(() => {
+            latest = result.current.generateAudioForPart(JSON_A, 0, Voice.air);
+        });
+        await act(async () => {
+            pending[0].reject(new Error("Invalid magic word"));
+            expect(await stale).toEqual({ ok: "skipped" });
+        });
+        expect(result.current.partErrors[0]).toBeUndefined();
+        await act(async () => {
+            expect(await result.current.retryPart(0)).toEqual({ ok: "skipped" });
+        });
+        expect(sing).toHaveBeenCalledTimes(2);
+
+        await act(async () => {
+            pending[1].resolve(AIR_AUDIO);
+            await latest;
+        });
+        expect(result.current.audioOutputs[0]).toBe(AIR_AUDIO);
+        expect(result.current.partErrors[0]).toBeUndefined();
+    });
+
+    it("clears a part's error when it is asked for something new, before that finishes", async () => {
+        const pending: Array<(audio: Uint8Array) => void> = [];
+        sing.mockRejectedValueOnce(new Error("Invalid magic word"));
+        const { result } = renderHook(() => useGenerateAudio());
+        await act(() => result.current.generateAudioForPart(JSON_A, 0, Voice.cicada));
+        expect(result.current.partErrors[0]).toBeDefined();
+
+        sing.mockImplementation(() => new Promise<Uint8Array>((resolve) => pending.push(resolve)));
+        let next!: Promise<unknown>;
+        act(() => {
+            next = result.current.generateAudioForPart(JSON_A, 0, Voice.air);
+        });
+        expect(result.current.partErrors[0]).toBeUndefined();
+        await act(async () => {
+            pending[0](AIR_AUDIO);
+            await next;
+        });
+    });
 });

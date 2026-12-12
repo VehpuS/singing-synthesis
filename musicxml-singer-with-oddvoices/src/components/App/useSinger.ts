@@ -25,6 +25,7 @@ export const useSinger = () => {
         retryFailedVoices,
         resetAudioOutputs,
         generateAudioForPart,
+        retryPart,
     } = useGenerateAudio();
 
     const [uploadError, setUploadError] = React.useState<string | null>(null);
@@ -116,6 +117,8 @@ export const useSinger = () => {
         scoreVersion,
         resetForNewScore,
         retry,
+        /** A failed part's Retry: requests its audio again. */
+        retryPart,
         customVoicePerPart,
         setCustomVoicePerPart,
         status,
