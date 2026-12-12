@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { PartPlayback } from "./PartPlayback";
+import { PartCurrentLyric, PartPlayback } from "./PartPlayback";
 import type { MusicXmlLyricsEvent } from "../../musicXmlParsing/types";
 import { createToneWav } from "../../oddvoices/fakeOddvoicesClient";
 import { PlaybackEngine } from "../../playback/engine";
@@ -31,7 +31,8 @@ function setUp(lyricsEvents: MusicXmlLyricsEvent[] = []) {
     const audio = [createToneWav(440, 30, 1000), createToneWav(330, 30, 1000)];
     render(
         <PlaybackProvider engine={engine} audioOutputs={audio} scoreVersion={0}>
-            <PartPlayback splitIndex={0} lyricsEvents={lyricsEvents} />
+            <PartPlayback splitIndex={0} />
+            <PartCurrentLyric lyricsEvents={lyricsEvents} />
         </PlaybackProvider>
     );
     return { engine, factory };

@@ -8,14 +8,13 @@ import { usePlayback, usePlaybackPosition } from "../../playback/usePlayback";
 export interface PartPlaybackProps {
     /** The part's index, which is its id in the playback engine. */
     splitIndex: number;
-    lyricsEvents: MusicXmlLyricsEvent[];
 }
 
 /**
- * A part's place in the shared playback: a Mute / Solo pair, and the lyric sung at the current position. The full
- * mixer (volume, design) comes with accessible-part-mixer-controls.
+ * A part's Mute / Solo pair in the shared playback. The full mixer (volume, design) comes with
+ * accessible-part-mixer-controls 3.4.
  */
-export const PartPlayback: React.FC<PartPlaybackProps> = ({ splitIndex, lyricsEvents }) => {
+export const PartPlayback: React.FC<PartPlaybackProps> = ({ splitIndex }) => {
     const { engine, mix } = usePlayback();
     const { muted, soloed } = mix.get(splitIndex) ?? { muted: false, soloed: false };
 
@@ -39,7 +38,6 @@ export const PartPlayback: React.FC<PartPlaybackProps> = ({ splitIndex, lyricsEv
             >
                 Solo
             </Button>
-            <PartCurrentLyric lyricsEvents={lyricsEvents} />
         </Box>
     );
 };

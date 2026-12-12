@@ -195,7 +195,7 @@ function App() {
                     )}
 
                     {!isLoadingApp && oddVoiceOutputs.length > 0 && (
-                        <Box sx={{ display: "flex", flexDirection: "column", gap: 3, alignItems: "stretch" }}>
+                        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, alignItems: "stretch" }}>
                             {map(oddVoiceOutputs, (oddVoiceOutput, i) => (
                                 <Part
                                     key={i}
@@ -207,6 +207,8 @@ function App() {
                                     lyricsEvents={oddVoiceOutput?.unparsedPartEvents?.lyricsEvents}
                                     audioOutput={audioOutputs[i]}
                                     generationError={singer.partErrors[i]}
+                                    regenerating={!!singer.regeneratingParts[i]}
+                                    onRetry={() => singer.retryPart(i)}
                                     customVoiceForPart={singer.customVoicePerPart?.[i] ?? Voice.air}
                                     setCustomVoicePerPart={singer.setCustomVoicePerPart}
                                     setOddVoiceOutputs={singer.setOddVoiceOutputs}

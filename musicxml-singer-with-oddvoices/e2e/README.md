@@ -6,24 +6,24 @@ listen to what the page outputs, download the files and check them. Introduced b
 
 ## Lanes
 
-| Lane | Command | Server | Synthesis | Projects |
-| ---- | ------- | ------ | --------- | -------- |
-| Fast | `npm run e2e` | `vite --mode e2e` (dev server) | fake: one sine tone per part (`src/oddvoices/fakeOddvoicesClient.ts`); no voices, WebAssembly or worker | Chromium and WebKit × `phone-portrait` 390 × 844, `phone-landscape` 844 × 390, `desktop` 1440 × 900 |
-| Full | `npm run e2e:full` | `vite preview` of a production build in `dist-e2e/`, and of a second build with `--base /singing-synthesis/` in `dist-e2e-base/` | real oddvoices WebAssembly and the `air` voice | Chromium × `desktop`, `phone-portrait`; `base-path` (desktop, second build) |
-| Deploy gate | `npm run e2e:deploy` | `vite preview` of an existing Pages build (`E2E_DEPLOY_DIR`, default `dist`) under `/singing-synthesis/` | real | `base-path` only |
+| Lane        | Command              | Server                                                                                                                           | Synthesis                                                                                               | Projects                                                                                            |
+| ----------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Fast        | `npm run e2e`        | `vite --mode e2e` (dev server)                                                                                                   | fake: one sine tone per part (`src/oddvoices/fakeOddvoicesClient.ts`); no voices, WebAssembly or worker | Chromium and WebKit × `phone-portrait` 390 × 844, `phone-landscape` 844 × 390, `desktop` 1440 × 900 |
+| Full        | `npm run e2e:full`   | `vite preview` of a production build in `dist-e2e/`, and of a second build with `--base /singing-synthesis/` in `dist-e2e-base/` | real oddvoices WebAssembly and the `air` voice                                                          | Chromium × `desktop`, `phone-portrait`; `base-path` (desktop, second build)                         |
+| Deploy gate | `npm run e2e:deploy` | `vite preview` of an existing Pages build (`E2E_DEPLOY_DIR`, default `dist`) under `/singing-synthesis/`                         | real                                                                                                    | `base-path` only                                                                                    |
 
 The fake synthesizer replaces the real client only in `--mode e2e` (a Vite plugin in `vite.config.ts`);
 `npm run check:no-fake-client` proves a production build does not contain it.
 
 ### Scripts
 
-| Script | Does |
-| ------ | ---- |
-| `npm run e2e` | fast lane, every scenario not tagged `@full` |
-| `npm run e2e:full` | checks prerequisites, builds `dist-e2e/` and `dist-e2e-base/`, runs scenarios tagged `@full` or `@both` |
-| `npm run e2e:deploy` | checks prerequisites, runs `@deploy` scenarios against `$E2E_DEPLOY_DIR` (no build) |
-| `npm run check:full-lane` | the prerequisite check alone (`scripts/check-full-lane.mjs`) |
-| `npm run typecheck:e2e` | type-checks `e2e/` (the app's `tsc` covers only `src/`) |
+| Script                    | Does                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run e2e`             | fast lane, every scenario not tagged `@full`                                                            |
+| `npm run e2e:full`        | checks prerequisites, builds `dist-e2e/` and `dist-e2e-base/`, runs scenarios tagged `@full` or `@both` |
+| `npm run e2e:deploy`      | checks prerequisites, runs `@deploy` scenarios against `$E2E_DEPLOY_DIR` (no build)                     |
+| `npm run check:full-lane` | the prerequisite check alone (`scripts/check-full-lane.mjs`)                                            |
+| `npm run typecheck:e2e`   | type-checks `e2e/` (the app's `tsc` covers only `src/`)                                                 |
 
 Extra arguments go after `--`. Run one file on one project:
 
@@ -35,22 +35,22 @@ The cloud development environment has Chromium only; the WebKit projects run in 
 
 ### Tags
 
-| Tag | Meaning |
-| --- | ------- |
-| (none) | fast lane only |
-| `@full` | needs real synthesis: full lane only |
-| `@both` | runs in both lanes (fake audio in the fast lane, real in the full lane) |
-| `@nightly` | full lane, only when `E2E_NIGHTLY=1` (needs the `cicada` voice too) |
-| `@deploy` | also run by the deploy gate against the Pages build |
+| Tag        | Meaning                                                                 |
+| ---------- | ----------------------------------------------------------------------- |
+| (none)     | fast lane only                                                          |
+| `@full`    | needs real synthesis: full lane only                                    |
+| `@both`    | runs in both lanes (fake audio in the fast lane, real in the full lane) |
+| `@nightly` | full lane, only when `E2E_NIGHTLY=1` (needs the `cicada` voice too)     |
+| `@deploy`  | also run by the deploy gate against the Pages build                     |
 
 ### CI (`.github/workflows/`)
 
-| Job | Runs | When |
-| --- | ---- | ---- |
-| `e2e-fast` | `npm run e2e` (Chromium and WebKit) | every pull request touching the app, pushes to `main` |
-| `e2e-full` | `npm run e2e:full` with the module from `build-wasm` (the voices come with the checkout) | pull requests touching synthesis, conversion, playback, `e2e/`, the build or the workflow; pushes to `main`; manual runs |
-| `e2e-full` nightly | the same with `E2E_NIGHTLY=1` (`air` and `cicada`) | daily at 02:17 UTC, or a manual run with `nightly` checked |
-| deploy gate | `npm run e2e:deploy` on `dist_no_links/` | in the deploy workflow, before the Pages upload |
+| Job                | Runs                                                                                     | When                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `e2e-fast`         | `npm run e2e` (Chromium and WebKit)                                                      | every pull request touching the app, pushes to `main`                                                                    |
+| `e2e-full`         | `npm run e2e:full` with the module from `build-wasm` (the voices come with the checkout) | pull requests touching synthesis, conversion, playback, `e2e/`, the build or the workflow; pushes to `main`; manual runs |
+| `e2e-full` nightly | the same with `E2E_NIGHTLY=1` (`air` and `cicada`)                                       | daily at 02:17 UTC, or a manual run with `nightly` checked                                                               |
+| deploy gate        | `npm run e2e:deploy` on `dist_no_links/`                                                 | in the deploy workflow, before the Pages upload                                                                          |
 
 Reports and traces are uploaded as artifacts when a job fails.
 
@@ -111,15 +111,15 @@ position, `isPlaying`, `partGain` and `playedAudioSha256` from it; everything el
 changes mid-note (melismas). The thresholds are `AUDIO_THRESHOLDS`, tuned once (task 3.2) against oddvoices'
 `air` voice; change one only with a reason in the pull request.
 
-| Check | Threshold | Why |
-| ----- | --------- | --- |
-| Length | within 5% of the last event | measured exact (16.000 s for 16 s) |
-| Note level | median 20 ms RMS in the note's middle 60% ≥ −55 dBFS | short and high notes measured down to −46 (part medians −27 to −32); this catches silence |
-| Note dropout | no window in the middle 60% below −70 dBFS | consonants dip to about −55 |
-| Pitch | notes ≥ 0.3 s: median of 5 YIN readings within 50 cents | measured +2 to +27 cents (vibrato about ±15) |
-| YIN threshold | 0.15, falling back to 0.3 where 0.15 finds nothing | a quiet C♯6 needs 0.3; 0.3 everywhere let a glide pass as a short note's pitch |
-| Rest | middle 60% of gaps ≥ 1 s at least 30 dB below the part's median note level | rests measured as digital silence |
-| Distinct parts | parts with different notes must not have identical WAVs | |
+| Check          | Threshold                                                                  | Why                                                                                       |
+| -------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Length         | within 5% of the last event                                                | measured exact (16.000 s for 16 s)                                                        |
+| Note level     | median 20 ms RMS in the note's middle 60% ≥ −55 dBFS                       | short and high notes measured down to −46 (part medians −27 to −32); this catches silence |
+| Note dropout   | no window in the middle 60% below −70 dBFS                                 | consonants dip to about −55                                                               |
+| Pitch          | notes ≥ 0.3 s: median of 5 YIN readings within 50 cents                    | measured +2 to +27 cents (vibrato about ±15)                                              |
+| YIN threshold  | 0.15, falling back to 0.3 where 0.15 finds nothing                         | a quiet C♯6 needs 0.3; 0.3 everywhere let a glide pass as a short note's pitch            |
+| Rest           | middle 60% of gaps ≥ 1 s at least 30 dB below the part's median note level | rests measured as digital silence                                                         |
+| Distinct parts | parts with different notes must not have identical WAVs                    |                                                                                           |
 
 The helpers have their own unit tests (`helpers/audio-analysis.test.ts`, run by `npm test`).
 
@@ -152,8 +152,8 @@ Layout scenarios: `layout-no-horizontal-scroll`, `layout-safe-areas`, `layout-ph
 
 The page object works around these until the UI changes fix them. Each fix only needs the page object updated.
 
-| Control | Today | Fixed by |
-| ------- | ----- | -------- |
+| Control          | Today    | Fixed by                                         |
+| ---------------- | -------- | ------------------------------------------------ |
 | Lyrics text area | no label | `accessible-part-mixer-controls` (lyrics dialog) |
 
 Fixed by `accessible-part-mixer-controls` 2.3: each part is a region (`section`, id `part-<index>`) named by its level-2 heading, so `part(name)` is `getByRole("region", { name })` and `partNames()` reads the regions' headings.

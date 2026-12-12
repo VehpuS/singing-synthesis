@@ -28,7 +28,7 @@ test("after a file that is not MusicXML, the current score stays and a valid sco
 
     await app.upload(FIXTURES.notMusicXml);
     await expect(page.getByRole("alert")).toBeVisible();
-    await app.expectPartNames(["Piano - chord level 1/3", "Piano - chord level 2/3", "Piano - chord level 3/3"]);
+    await app.expectPartNames(["Piano, chord 1 of 3", "Piano, chord 2 of 3", "Piano, chord 3 of 3"]);
 
     await app.upload(FIXTURES.satbShort);
     await expect(page.getByRole("alert")).toHaveCount(0);

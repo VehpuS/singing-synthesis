@@ -11,7 +11,7 @@ const CASES = [
     { fixture: "satbShort", parts: ["Soprano", "Alto", "Tenor", "Bass"] },
     {
         fixture: "chordExample",
-        parts: ["Piano - chord level 1/3", "Piano - chord level 2/3", "Piano - chord level 3/3"],
+        parts: ["Piano, chord 1 of 3", "Piano, chord 2 of 3", "Piano, chord 3 of 3"],
     },
 ] as const;
 

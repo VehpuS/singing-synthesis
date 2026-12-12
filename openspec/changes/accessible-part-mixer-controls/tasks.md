@@ -4,9 +4,10 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 1. Approval
 
-- [ ] 1.1 Add the part card to `responsive-layout-and-design-tokens/mockups/layouts.html` (ready, generating, failed, soloed states; phone portrait and desktop); get the user's approval of the anatomy and menu order and record changes in `design.md`
+- [x] 1.1 Add the part card to `responsive-layout-and-design-tokens/mockups/layouts.html` (ready, generating, failed, soloed states; phone portrait and desktop); get the user's approval of the anatomy and menu order and record changes in `design.md`
   - Built (awaiting approval): a "Part card" board under the frames in `responsive-layout-and-design-tokens/mockups/layouts.html`, also published as a private page for review. It shows the card ready, playing, soloed, silenced by another part's solo, muted, split and regenerating, generating, failed, and with "More actions" open, at the phone portrait width and in the 400 px desktop column, plus all four SATB cards in the 764 px desktop column.
   - Proposed beyond `design.md`: in the 400 px desktop column (and phone landscape) Mute and Solo are icon-only, so the volume slider has room; on phones they keep the text "Mute" / "Solo". In every layout the state is also written in the card's status ("Muted", "Solo", "Silenced by solo"). The visible text never changes with the state, so the visible label stays part of the accessible name (WCAG 2.5.3).
+  - Approved as shown (2026-12-12), including icon-only Mute and Solo in the desktop column and phone landscape, and the menu order; recorded in `design.md` Decision 1.
 
 ## 2. Accessibility foundations
 
@@ -32,7 +33,11 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 - [x] 3.2 Per-part failure state and `retryPart(i)` in `useGenerateAudio`; hook tests for fail → retry → success and for a superseded failure being ignored
   - The per-part failure (`partErrors`, kept audio, superseded failures dropped) came with `multitrack-web-audio-playback`. New here: `retryPart(i)` re-sends the request that failed (a no-op unless the part's latest request failed), and a new request clears the part's error as it starts, so the part shows it is generating rather than the old error (design: "clears it on a new request"). A request that is skipped as a duplicate leaves the error. `useSinger` passes `retryPart` on for the part card (3.3).
   - `useGenerateAudio.test.tsx`: fail → Retry (same input re-sent, error gone while it runs) → audio; nothing left to retry afterwards; a failure superseded by a newer request shows no error and leaves nothing to retry; the error clears when something new is asked for.
-- [ ] 3.3 `PartCard` header and states (generating, ready, failed with Retry); component tests per state
+- [x] 3.3 `PartCard` header and states (generating, ready, failed with Retry); component tests per state
+  - The part (`Part/index.tsx`) is now a card: a `section` region named by the part's full label (`partLabels()`: heading "Soprano", secondary "Voice 2 · chord 1 of 2", label "Soprano, voice 2, chord 1 of 2"), with `PartHeader` (the `h2`, the secondary text, a status chip from `partStatus()`). The "Part N" label is gone.
+  - States: generating ("Generating…" chip, "Generating audio…" line, no controls); failed (a "Failed" chip with no audio; the error with "Retry <part>", which calls `retryPart`); regenerating ("Regenerating…" chip, controls kept); ready (no chip at the defaults, or "Muted" / "Solo" / "Silenced by solo" from the playback mix through `usePartMix`, which also works outside a provider). The current lyric moved out of `PartPlayback` into its own line, which keeps its height while stopped.
+  - The old controls (Mute / Solo pair, download chips, voice select, lyrics and JSON accordions) stay below the header until 3.4–4.5 replace them.
+  - Tests: `partLabels.test.ts`, `partStatus.test.ts`, and per state in `Part.test.tsx` (generating, failed with Retry, ready with each mix status, regenerating, split heading). The page object's `partNames()` reads the regions' names, so scenarios name split parts "Piano, chord 1 of 3" and "Women, voice 1".
 - [ ] 3.4 `PartMixer` (Mute, Solo, volume; names, `aria-pressed`, `aria-valuetext`, "Silenced by solo") wired to the playback provider, replacing the stop-gap pair; component tests and scenario `part-mixer.spec.ts` (effective gains via diagnostics, targets ≥ 44 px, phone portrait slider row)
 - [ ] 3.5 Labeled `VoiceSelect` with regenerating indicator; component test for the "Change voice" scenario
 

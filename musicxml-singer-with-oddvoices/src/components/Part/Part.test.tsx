@@ -1,8 +1,14 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import React from "react";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Part } from ".";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
+import { createToneWav } from "../../oddvoices/fakeOddvoicesClient";
+import { PlaybackEngine } from "../../playback/engine";
+import { PlaybackProvider } from "../../playback/PlaybackProvider";
+import { fakeContextFactory } from "../../playback/testing/fakeAudioContext";
 
 describe("Part", () => {
     it("renders the Part component", () => {
@@ -105,5 +111,89 @@ describe("Part", () => {
         expect(headings).toHaveLength(1);
         expect(headings[0]).toHaveTextContent("Alto");
         expect(headings[0].tagName).toBe("H2");
+    });
+
+    describe("card states (spec: part-cards)", () => {
+        const splitParams = { partIdx: 2, partName: "Bass", voice: 1, chordLevel: 1, largestChordLvl: 1, numVoices: 1 };
+        const card = (props: Partial<React.ComponentProps<typeof Part>> = {}) => (
+            <Part
+                splitIndex={2}
+                output={{ lyrics: "la", events: [] }}
+                splitParams={splitParams}
+                lyricsEvents={[]}
+                setOddVoiceOutputs={vi.fn()}
+                setCustomVoicePerPart={vi.fn()}
+                {...props}
+            />
+        );
+        beforeEach(() => {
+            // The download links make object URLs, which jsdom lacks.
+            URL.createObjectURL = vi.fn(() => "blob:part");
+            URL.revokeObjectURL = vi.fn();
+        });
+        const withEngine = () => {
+            const engine = new PlaybackEngine<number>({ createContext: fakeContextFactory().create });
+            const audio = [createToneWav(440, 1, 1000), createToneWav(330, 1, 1000), createToneWav(220, 1, 1000)];
+            const wrapper = ({ children }: { children: React.ReactNode }) => (
+                <PlaybackProvider engine={engine} audioOutputs={audio} scoreVersion={0}>
+                    {children}
+                </PlaybackProvider>
+            );
+            return { engine, wrapper, audio };
+        };
+
+        it("generating: says so in its status and its body, with no mixer yet", () => {
+            render(card());
+            const region = screen.getByRole("region", { name: "Bass" });
+            expect(within(region).getByText("Generating…")).toBeInTheDocument();
+            expect(within(region).getByText("Generating audio…")).toBeInTheDocument();
+            expect(within(region).queryByRole("button", { name: "Mute" })).toBeNull();
+        });
+
+        it("failed: shows the error and a Retry that requests the audio again (spec: Retry)", async () => {
+            const onRetry = vi.fn();
+            render(card({ generationError: { voice: Voice.air, message: "Failed to fetch voice air" }, onRetry }));
+            const region = screen.getByRole("region", { name: "Bass" });
+            expect(within(region).getByText("Failed")).toBeInTheDocument();
+            expect(within(region).getByRole("alert")).toHaveTextContent("Couldn't sing this part");
+            expect(within(region).queryByText("Generating audio…")).toBeNull();
+            await userEvent.click(within(region).getByRole("button", { name: "Retry Bass" }));
+            expect(onRetry).toHaveBeenCalledTimes(1);
+        });
+
+        it("ready: no status at its defaults, and the mixer state once muted, soloed or silenced", () => {
+            const { engine, wrapper, audio } = withEngine();
+            render(card({ audioOutput: audio[2] }), { wrapper });
+            const region = screen.getByRole("region", { name: "Bass" });
+            // The status chip (the Mute and Solo buttons also say "Mute" and "Solo").
+            const chip = () => region.querySelector("[data-part-status]")?.textContent;
+            expect(chip()).toBeUndefined();
+
+            act(() => engine.setPartMix(0, { soloed: true }));
+            expect(chip()).toBe("Silenced by solo");
+            act(() => engine.setPartMix(2, { soloed: true }));
+            expect(chip()).toBe("Solo");
+            act(() => engine.setPartMix(2, { muted: true }));
+            expect(chip()).toBe("Muted");
+        });
+
+        it("regenerating: keeps its controls and says it is regenerating", () => {
+            const { wrapper, audio } = withEngine();
+            render(card({ audioOutput: audio[2], regenerating: true }), { wrapper });
+            const region = screen.getByRole("region", { name: "Bass" });
+            expect(within(region).getByText("Regenerating…")).toBeInTheDocument();
+            expect(within(region).getByRole("button", { name: "Mute" })).toBeInTheDocument();
+        });
+
+        it("split part: the heading is the part name, with its voice and chord level as secondary text", () => {
+            render(
+                card({
+                    splitParams: { ...splitParams, partName: "Soprano", numVoices: 2, voice: 2, largestChordLvl: 2 },
+                })
+            );
+            const region = screen.getByRole("region", { name: "Soprano, voice 2, chord 1 of 2" });
+            expect(within(region).getByRole("heading", { level: 2 })).toHaveTextContent(/^Soprano$/);
+            expect(within(region).getByText("Voice 2 · chord 1 of 2")).toBeInTheDocument();
+        });
     });
 });

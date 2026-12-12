@@ -6,7 +6,7 @@ import { AppPage } from "./pages/app";
 // Self-test of the page object against today's UI with fake synthesis. Product behavior is
 // covered by the scenarios; this only proves each page-object method still finds its control.
 
-const PARTS = ["Piano - chord level 1/3", "Piano - chord level 2/3", "Piano - chord level 3/3"];
+const PARTS = ["Piano, chord 1 of 3", "Piano, chord 2 of 3", "Piano, chord 3 of 3"];
 
 test("page object drives every control in today's UI", async ({ page }) => {
     const app = new AppPage(page);

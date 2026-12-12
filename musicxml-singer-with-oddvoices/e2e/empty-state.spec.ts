@@ -71,7 +71,7 @@ test("desktop: a MusicXML file dropped anywhere on the page loads like an upload
     await target.dispatchEvent("drop", { dataTransfer: transfer });
 
     await expect(page.getByText("Drop the MusicXML file to load it")).toHaveCount(0);
-    await app.expectPartNames(["Women (voice 1)", "Women (voice 2)"]);
+    await app.expectPartNames(["Women, voice 1", "Women, voice 2"]);
     await app.waitAllReady();
     expect(errors).toEqual([]);
 });
