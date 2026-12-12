@@ -1,0 +1,47 @@
+# Design: Sinsy in every language eSpeak NG knows
+
+## Context
+
+`sinsy-wasm-engine` shipped Sinsy as an English-only voice built from Sinsy-NG's eSpeak NG fork. Measurements behind this design are in `proposal.md`; the scratch scripts that made them sang a uscore per language under Node and checked the exit code, length, loudness and pitch of each note.
+
+## Decisions
+
+### 1. Build on stock eSpeak NG 1.52.0, not the fork
+
+The fork's singing changes are three sample hooks in `wavegen.c`, a constant pitch, and the singer in `ecantorix.c` and `tn_fnds.c`. eSpeak NG 1.52.0 has the hooks and the constant pitch upstream (`espeak_ng_SetOutputHooks`, `espeak_ng_SetConstF0`), so only the singer moves: `ecantorix.c` registers the hooks in `sinsy_ng_Init` and speaks each note with `espeak_ng_SetConstF0` and `espeak_ng_Synthesize`; `sinsy_ng.h` declares the four `sinsy_ng_*` functions Sinsy-NG's CLI calls.
+
+The upstream constant pitch is in whole hertz; `tn_fnds` still re-times the pulses at the note's exact frequency, so the sung pitch is unchanged (checked: the SATB soprano's notes measure the same pitches as on the fork).
+
+Only `src/libespeak-ng`, `src/include` and `src/ucd-tools/src` are vendored (2.3 MB), pinned to tag 1.52.0 (commit 4870adfa25b1a32b4361592f1be8a40337c58d6c), with its COPYING.
+
+- *Alternative: port Hebrew's rules into the fork.* Lost: 1.52 adds 30 languages besides Hebrew and five years of rule fixes, and the port is smaller than one language's backport.
+- *Alternative: fetch eSpeak's sources in the build.* Lost: every build would need the network; vendoring matches how the fork is kept today.
+
+### 2. One preloaded language, the rest on demand
+
+`phondata`, `phonindex`, `phontab`, `intonations` and English stay in the module's preloaded data (about 440 KB gzipped, as today). Each other language is `espeak-ng-data/<code>_dict.gz` plus its `lang/` file, committed compiled and gzipped (all 117: 11.8 MB in the repo), served as static assets, and written into the module's file system before the part sings. The worker unzips with `DecompressionStream`, keeps fetched languages for the session, and reports a failed fetch like a failed engine download (Retry).
+
+`src/sinsy/scripts/build-espeak-data.sh` rebuilds the data natively from the vendored version and records it in `SOURCE.txt`.
+
+- *Alternative: preload every language.* Lost: 12 MB for everyone, 6 times today's Sinsy download.
+- *Alternative: build the dictionaries in CI.* Lost: 42 MB of dictionary sources or a network fetch in every build, and a native toolchain for `npm run dev`.
+
+### 3. How a part gets its language (pending the user's choice, task 1.2)
+
+Recommended: one lyrics language per score, guessed when the score is read and changeable in the top bar's More menu as "Lyrics language: Hebrew (guessed)", opening a searchable list of the languages by their own names. The guess uses MusicXML's `xml:lang` on lyrics when present, then the writing system of the lyrics (Hebrew, Arabic, Cyrillic, Greek, kana, Hangul, Han, Devanagari and so on), then English. A Latin-script score in another language (Latin, Spanish, German) is guessed as English and needs one change.
+
+- *Alternative: a language per part, in each part's More actions menu.* Lost for now: a choir score is almost always in one language, and a wrong guess would need one fix per part. Can come later as an override.
+- *Alternative: one Voice option per language under "Sinsy".* Lost: 117 options in a menu that has four today (Hick's law).
+
+### 4. Syllables keep their own letters
+
+`cleanSyllableForSinsy` keeps Unicode letters and marks (NFC) and drops only spaces, hyphens, digits and punctuation. English keeps today's cleaning (lower case, accents removed), so an English part's uscore does not change. Lower case stays: `ecantorix.c` sings a capitalised syllable louder.
+
+A melisma's later notes are sung on the held syllable's last vowel, read from eSpeak's phonemes for that syllable in that language (a new exported function), written as eSpeak phoneme input (`[[a:]]`), instead of the English spelling guess.
+
+## Risks / Trade-offs
+
+- **English sounds different.** Mitigation: the user compares `english-satb-sinsy-today.wav` and `english-satb-sinsy-new.wav` before the switch merges (task 1.1).
+- **Hebrew without vowel points is weak.** eSpeak reads unpointed Hebrew by rule; one-letter syllables ("ל", "ה") can come out nearly silent (5 of 16 notes in the unpointed sample). Pointed lyrics sang every note. The Voice menu's description and the README say so.
+- **Large dictionaries.** Russian's is 4.7 MB gzipped; it downloads only for a Russian score, and is still far below one oddvoices voice (59 to 94 MB).
+- **Pulse-search fix changes some notes.** It only changes notes that used to read past their samples or hang; English and Russian samples were byte-identical before and after it.
