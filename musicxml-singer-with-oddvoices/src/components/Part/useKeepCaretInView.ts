@@ -26,7 +26,7 @@ export function caretBottom(textarea: HTMLTextAreaElement): number {
 
 /**
  * While `field` has focus, keeps the caret's line inside `scroller` when the page resizes (the on-screen keyboard
- * opening with `interactive-widget=resizes-content`, or the visual viewport shrinking): scrolls `scroller` by as
+ * opening shrinks the window on Android and the visual viewport on iOS Safari): scrolls `scroller` by as
  * little as needed. `margin` leaves room below the line.
  */
 export function useKeepCaretInView(

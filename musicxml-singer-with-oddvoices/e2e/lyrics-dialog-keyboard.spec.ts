@@ -7,8 +7,8 @@ import { AppPage } from "./pages/app";
 // Spec: part-cards, "Lyrics are edited in a dialog", and ui-accessibility, "Dialogs manage focus"
 // (accessible-part-mixer-controls 4.2): Save closes the dialog, returns focus to the part's menu button and regenerates
 // the part; Escape closes it the same way; and on a phone with the on-screen keyboard up the field and Save stay in
-// view. The keyboard is simulated by shrinking the viewport to its upper half, as the page does with
-// `interactive-widget=resizes-content`.
+// view. The keyboard is simulated by shrinking the viewport to its upper half, as Android Chrome does when the
+// keyboard opens.
 
 test("Save regenerates the part and returns focus to its menu button; Escape closes without saving", async ({
     page,

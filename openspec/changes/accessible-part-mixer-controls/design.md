@@ -39,7 +39,7 @@ Approved with the mockup (task 1.1, "Build it as shown"; the "Part card" board i
 
 ### 3. Overflow menu and dialogs
 
-`PartMenu` is an MUI `Menu` from a `MoreVert` `IconButton` named "More actions for <part>". Downloads are `MenuItem component="a"` with `download` and the existing file-name logic (moved to a pure `partFileName()` with unit tests). "Copy lyrics" uses the existing clipboard hook and confirms with a snackbar announced via `role="status"`. `LyricsDialog` and `ConversionDetailsDialog` are MUI `Dialog`s (`fullScreen` below the portrait breakpoint) that rely on MUI's focus trap and restore focus to the menu button. The lyrics dialog's actions bar is sticky and the field uses `scroll-margin` so the caret stays above the keyboard (`interactive-widget=resizes-content` added to the viewport meta).
+`PartMenu` is an MUI `Menu` from a `MoreVert` `IconButton` named "More actions for <part>". Downloads are `MenuItem component="a"` with `download` and the existing file-name logic (moved to a pure `partFileName()` with unit tests). "Copy lyrics" uses the existing clipboard hook and confirms with a snackbar announced via `role="status"`. `LyricsDialog` and `ConversionDetailsDialog` are MUI `Dialog`s (`fullScreen` below the portrait breakpoint) that rely on MUI's focus trap and restore focus to the menu button. The lyrics dialog's actions bar is sticky and the field uses `scroll-margin` so the caret stays above the keyboard (`useKeepCaretInView` scrolls the dialog when the window or the visual viewport shrinks; `interactive-widget=resizes-content` was tried in the viewport meta and dropped because WebKit logs an error for it).
 
 ### 4. Failure state per part
 

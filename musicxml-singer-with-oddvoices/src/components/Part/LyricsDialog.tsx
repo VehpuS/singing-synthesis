@@ -30,8 +30,8 @@ export interface LyricsDialogProps {
 /**
  * Edits a part's lyrics (`part-cards` "Lyrics are edited in a dialog"): a labeled field, Save as the only primary
  * action (disabled until the text changes), Cancel, and "Restore generated lyrics" after a confirmation. Fills the
- * screen in phone portrait, where the actions stay above the on-screen keyboard (the page resizes with it:
- * `interactive-widget=resizes-content`). Focus returns to the menu button when it closes.
+ * screen in phone portrait, where the actions stay above the on-screen keyboard (`useKeepCaretInView` follows the
+ * window and the visual viewport). Focus returns to the menu button when it closes.
  */
 export const LyricsDialog: React.FC<LyricsDialogProps> = ({
     open,

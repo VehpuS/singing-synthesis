@@ -13,8 +13,9 @@ describe("index.html", () => {
         const viewport = doc.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
         expect(viewport).toContain("width=device-width");
         expect(viewport).toContain("viewport-fit=cover");
-        // The page shrinks with the on-screen keyboard, so a full-screen dialog's actions stay above it.
-        expect(viewport).toContain("interactive-widget=resizes-content");
+        // No `interactive-widget`: WebKit logs an error for keys it does not know, and the browser tests fail on
+        // console errors. The lyrics dialog follows the keyboard itself (`useKeepCaretInView`).
+        expect(viewport).not.toContain("interactive-widget");
     });
 
     it.each([
