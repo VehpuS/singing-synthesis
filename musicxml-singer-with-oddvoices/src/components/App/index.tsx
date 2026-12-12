@@ -206,6 +206,8 @@ function App() {
                                     debugInfo={oddVoiceOutput?.unparsedPartEvents}
                                     uscore={oddVoiceOutput.uscore}
                                     sinsySyllableCount={oddVoiceOutput.sinsySyllableCount}
+                                    generatedLyrics={oddVoiceOutput.generatedLyrics}
+                                    sinsyScoreLyrics={oddVoiceOutput.sinsyScoreLyrics}
                                     lyricsEvents={oddVoiceOutput?.unparsedPartEvents?.lyricsEvents}
                                     audioOutput={audioOutputs[i]}
                                     generationError={singer.partErrors[i]}

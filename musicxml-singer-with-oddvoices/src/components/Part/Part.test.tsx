@@ -225,6 +225,64 @@ describe("Part", () => {
             await waitFor(() => expect(more).toHaveFocus());
         });
 
+        it("edit lyrics in another language: a part Sinsy sings shows the score's own syllables, an oddvoices part its lyrics (sinsy-languages L.1)", async () => {
+            const { wrapper, audio } = withEngine();
+            const openLyrics = async () => {
+                const region = screen.getByRole("region", { name: "Bass" });
+                await userEvent.click(within(region).getByRole("button", { name: "More actions for Bass" }));
+                await userEvent.click(screen.getByRole("menuitem", { name: "Edit lyrics" }));
+                return screen.findByRole("dialog", { name: "Edit lyrics: Bass" });
+            };
+            const hebrew = { output: { lyrics: "", events: [] }, generatedLyrics: "", sinsyScoreLyrics: "שָׁ לוֹם" };
+
+            const { unmount } = render(card({ ...hebrew, audioOutput: audio[2], customVoiceForPart: Voice.sinsy }), {
+                wrapper,
+            });
+            let dialog = await openLyrics();
+            expect(within(dialog).getByRole("textbox", { name: "Lyrics" })).toHaveValue("שָׁ לוֹם");
+            unmount();
+
+            render(card({ ...hebrew, audioOutput: audio[2], customVoiceForPart: Voice.air }), { wrapper });
+            dialog = await openLyrics();
+            expect(within(dialog).getByRole("textbox", { name: "Lyrics" })).toHaveValue("");
+        });
+
+        it("edit lyrics in another language: once edited, the dialog shows the edit and restores the score's syllables", async () => {
+            const { wrapper, audio } = withEngine();
+            const setOddVoiceOutputs = vi.fn();
+            const props = {
+                output: { lyrics: "בּוֹקֶר טוֹב", events: [] },
+                generatedLyrics: "",
+                sinsyScoreLyrics: "שָׁ לוֹם",
+            };
+            render(card({ ...props, audioOutput: audio[2], customVoiceForPart: Voice.sinsy, setOddVoiceOutputs }), {
+                wrapper,
+            });
+            const region = screen.getByRole("region", { name: "Bass" });
+            await userEvent.click(within(region).getByRole("button", { name: "More actions for Bass" }));
+            await userEvent.click(screen.getByRole("menuitem", { name: "Edit lyrics" }));
+            const dialog = await screen.findByRole("dialog", { name: "Edit lyrics: Bass" });
+            expect(within(dialog).getByRole("textbox", { name: "Lyrics" })).toHaveValue("בּוֹקֶר טוֹב");
+            await userEvent.click(within(dialog).getByRole("button", { name: "Restore generated lyrics" }));
+            const confirm = await screen.findByRole("dialog", { name: "Restore the generated lyrics?" });
+            await userEvent.click(within(confirm).getByRole("button", { name: "Restore" }));
+
+            // Restoring gives the part back the oddvoices lyrics it was read with, and Sinsy the score's syllables.
+            const noteEvents = [
+                { time: 0, eventSeconds: 1, frequency: 110, lyrics: " שָׁ", lyricsChanged: true, ...splitParams },
+            ];
+            const bass = {
+                ...props,
+                splitParams,
+                unparsedPartEvents: { noteEvents },
+                lyricsLanguage: "he",
+                uscore: "voice he\nnote 960 בּוֹקֶר 45 0 0 0 0 0",
+            };
+            const after = setOddVoiceOutputs.mock.calls[0][0]([{}, {}, bass]);
+            expect(after[2].output.lyrics).toBe("");
+            expect(after[2].uscore).toBe("voice he\nnote 960 שָׁ 45 0 0 0 0 0");
+        });
+
         it("split part: the heading is the part name, with its voice and chord level as secondary text", () => {
             render(
                 card({

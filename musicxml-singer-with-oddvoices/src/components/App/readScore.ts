@@ -1,6 +1,12 @@
 import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
-import { generateUscoreForSplit, lyricsToSyllables, syllableCountForSplit } from "../../sinsyInput";
+import {
+    generateUscoreForSplit,
+    isEnglish,
+    lyricsToSyllables,
+    scoreSyllablesForSplit,
+    syllableCountForSplit,
+} from "../../sinsyInput";
 import { guessLyricsLanguage } from "../../sinsyInput/lyricsLanguage";
 
 /** One part of the score: its oddvoices input and, for the Sinsy engine, its uscore text. */
@@ -11,6 +17,14 @@ export type ScorePart = ReturnType<typeof createSplitOddVoiceJsonInputsFromMusic
     sinsySyllableCount: number;
     /** The Sinsy language its lyrics are sung in (sinsyInput/lyricsLanguage.ts), guessed for the whole score. */
     lyricsLanguage: string;
+    /** The oddvoices lyrics the score gave the part, before any edit, for "Restore generated lyrics". */
+    generatedLyrics: string;
+    /**
+     * In a language other than English, the score's own syllables as Sinsy sings them, joined with spaces: what
+     * "Edit lyrics" shows for a part sung by Sinsy, since the oddvoices lyrics keep only the letters a to z. Absent in
+     * English and in a wordless part.
+     */
+    sinsyScoreLyrics?: string;
 };
 export type ScoreParts = ScorePart[];
 
@@ -29,11 +43,14 @@ export const readScore = (fileName: string, text: string): { parts: ScoreParts }
                 noteEvents: part.unparsedPartEvents.noteEvents,
                 language: lyricsLanguage,
             };
+            const scoreSyllables = isEnglish(lyricsLanguage) ? [] : scoreSyllablesForSplit(params);
             return {
                 ...part,
                 uscore: generateUscoreForSplit(params),
                 sinsySyllableCount: syllableCountForSplit(params),
                 lyricsLanguage,
+                generatedLyrics: part.output.lyrics,
+                sinsyScoreLyrics: scoreSyllables.length > 0 ? scoreSyllables.join(" ") : undefined,
             };
         });
     } catch (error) {
@@ -48,20 +65,25 @@ export const readScore = (fileName: string, text: string): { parts: ScoreParts }
 
 /**
  * The part with lyrics the user wrote: oddvoices gets the text, and Sinsy gets its syllables, one for each note that
- * starts a syllable. Lyrics that are the score's own (`generatedLyrics`, after "Restore generated lyrics") give the
- * score's syllables back to Sinsy.
+ * starts a syllable. Lyrics that are the score's own (`generatedLyrics` or `sinsyScoreLyrics`, after "Restore generated
+ * lyrics") give the part back its score's lyrics, for both engines.
  */
-export const withEditedLyrics = (part: ScorePart, lyrics: string, generatedLyrics?: string): ScorePart => {
+export const withEditedLyrics = (part: ScorePart, lyrics: string): ScorePart => {
     const params = {
         splitParams: part.splitParams,
         noteEvents: part.unparsedPartEvents.noteEvents,
         language: part.lyricsLanguage,
     };
+    if (lyrics === part.generatedLyrics || lyrics === part.sinsyScoreLyrics) {
+        return {
+            ...part,
+            output: { ...part.output, lyrics: part.generatedLyrics },
+            uscore: generateUscoreForSplit(params),
+        };
+    }
     return {
         ...part,
         output: { ...part.output, lyrics },
-        uscore: generateUscoreForSplit(
-            lyrics === generatedLyrics ? params : { ...params, syllables: lyricsToSyllables(lyrics) }
-        ),
+        uscore: generateUscoreForSplit({ ...params, syllables: lyricsToSyllables(lyrics) }),
     };
 };

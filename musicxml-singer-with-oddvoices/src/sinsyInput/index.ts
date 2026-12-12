@@ -5,7 +5,8 @@ import { DEFAULT_LYRICS_LANGUAGE } from "./lyricsLanguage";
 import { SINSY_LANGUAGES } from "../sinsy/sinsyDictionaries";
 
 /** English in any accent: its syllables are cleaned and its melismas guessed from English spelling. */
-const isEnglish = (language: string) => SINSY_LANGUAGES[language]?.dictionary === "en";
+/** Whether a Sinsy language is sung with the English dictionary (`en`, `en-US`, ...). */
+export const isEnglish = (language: string) => SINSY_LANGUAGES[language]?.dictionary === "en";
 
 // Vowel letters of alphabets that write every vowel, after NFD (marks follow their letter).
 const ALPHABET_VOWEL_GROUP = /(?:[aeiouyæøœɛɔəаеёиоуыэюяіїєўαεηιουω]\p{M}*)+/giu;
@@ -134,6 +135,8 @@ const buildUscore = ({ splitParams, noteEvents, syllables, language = DEFAULT_LY
     let editedIdx = 0;
     let lastSyllable: string | undefined;
     let syllableStarts = 0;
+    // The score's own syllables, as sung, when the part has words and none were edited.
+    const scoreSyllables: string[] = [];
 
     const lines: Line[] = [];
     // Ticks are taken from the rounded running total, so rounding never adds up over a long part.
@@ -196,6 +199,7 @@ const buildUscore = ({ splitParams, noteEvents, syllables, language = DEFAULT_LY
             // A new syllable; a word with no letters left is sung on "ah" rather than left silent.
             const syllable = cleaned || NO_LYRICS_SYLLABLE;
             lines.push({ kind: "note", ticks, syllable, midi, isStaccato });
+            scoreSyllables.push(syllable);
             heldSyllable = syllable;
         } else if (previous?.kind === "note" && previous.midi === midi && !previous.isStaccato) {
             // The same syllable on the same pitch: one longer note.
@@ -219,7 +223,7 @@ const buildUscore = ({ splitParams, noteEvents, syllables, language = DEFAULT_LY
             l.kind === "rest" ? `rest ${l.ticks}` : NOTE_LINE(l.ticks, l.syllable, l.midi, l.isStaccato)
         ),
     ].join("\n");
-    return { text, syllableStarts };
+    return { text, syllableStarts, scoreSyllables };
 };
 
 /** The uscore text Sinsy sings for one split (part, voice and chord level) of the score. */
@@ -231,3 +235,11 @@ export const generateUscoreForSplit = (params: UscoreParams): string => buildUsc
  */
 export const syllableCountForSplit = (params: Omit<UscoreParams, "syllables">): number =>
     buildUscore(params).syllableStarts;
+
+/**
+ * The score's own syllables as Sinsy sings them, one for each note that starts a syllable, in the lyrics' own writing
+ * (`cleanSyllableForSinsy`); empty for a wordless part. Joined with spaces, they are lyrics that give the score's
+ * syllables back (`lyricsToSyllables`).
+ */
+export const scoreSyllablesForSplit = (params: Omit<UscoreParams, "syllables">): string[] =>
+    buildUscore(params).scoreSyllables;

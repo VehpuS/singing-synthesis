@@ -34,15 +34,19 @@ describe("readScore", () => {
         const generated = soprano.output.lyrics;
         expect(soprano.sinsySyllableCount).toBeGreaterThan(0);
 
-        const edited = withEditedLyrics(soprano, "zed zed zed", generated);
+        const edited = withEditedLyrics(soprano, "zed zed zed");
         expect(edited.output.lyrics).toBe("zed zed zed");
         expect(edited.uscore).not.toBe(soprano.uscore);
         expect(edited.uscore.split("\n").find((l) => l.startsWith("note "))).toMatch(/^note \d+ zed /);
         // The part read from the score is not changed.
         expect(soprano.output.lyrics).toBe(generated);
 
-        const restored = withEditedLyrics(edited, generated, generated);
+        const restored = withEditedLyrics(edited, generated);
         expect(restored.uscore).toBe(soprano.uscore);
+        expect(restored.output.lyrics).toBe(generated);
+        // English parts show the oddvoices lyrics in "Edit lyrics" for both engines.
+        expect(soprano.generatedLyrics).toBe(generated);
+        expect(soprano.sinsyScoreLyrics).toBeUndefined();
     });
 
     it("sings an English score in English (sinsy-languages 5.1)", () => {
@@ -61,9 +65,26 @@ describe("readScore", () => {
         const firstNote = hebrew.parts[0].uscore.split("\n").find((line) => line.startsWith("note "));
         expect(firstNote).toMatch(/^note \d+ לָה /);
         // Edited lyrics keep the score's language.
-        const edited = withEditedLyrics(hebrew.parts[0], "שָׁ לוֹם", undefined);
+        const edited = withEditedLyrics(hebrew.parts[0], "שָׁ לוֹם");
         expect(edited.uscore.split("\n")[0]).toBe("voice he");
         expect(edited.uscore).toMatch(/^note \d+ שָׁ /m);
+    });
+
+    it("keeps a non-English part's own syllables for Edit lyrics, and restores them (sinsy-languages L.1)", () => {
+        const hebrew = readScore("he.musicxml", SATB_SHORT.replace(/<text>[^<]*<\/text>/g, "<text>לָה</text>"));
+        if (!("parts" in hebrew)) throw new Error("expected parts");
+        const soprano = hebrew.parts[0];
+        // The oddvoices lyrics keep only a to z, so they have none of the Hebrew.
+        expect(soprano.generatedLyrics).not.toMatch(/\p{Script=Hebrew}/u);
+        const syllables = soprano.sinsyScoreLyrics?.split(" ") ?? [];
+        expect(syllables).toHaveLength(soprano.sinsySyllableCount);
+        expect(new Set(syllables)).toEqual(new Set(["לָה"]));
+
+        // Saving the score's syllables unchanged, or after an edit, gives the part back as read.
+        expect(withEditedLyrics(soprano, soprano.sinsyScoreLyrics!)).toEqual(soprano);
+        const edited = withEditedLyrics(soprano, "שָׁ לוֹם");
+        expect(edited.output.lyrics).toBe("שָׁ לוֹם");
+        expect(withEditedLyrics(edited, soprano.sinsyScoreLyrics!)).toEqual(soprano);
     });
 
     it("says when a file is not a MusicXML score", () => {
