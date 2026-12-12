@@ -61,7 +61,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 - [ ] 5.1 Axe scans with zero violations on every state in the `ui-accessibility` spec, both schemes, three viewports; wire them into the PR test workflow and verify the job fails on a deliberately unlabeled button (then remove it)
 - [ ] 5.2 Screen reader pass: VoiceOver (iOS Safari) and NVDA or VoiceOver (desktop) through upload → play → solo own part → edit lyrics → download; record findings as follow-ups
-- [ ] 5.3 Update `musicxml-singer-with-oddvoices/README.md` ("How to use the App" with the mixer and menu) and verify it matches the UI
+- [x] 5.3 Update `musicxml-singer-with-oddvoices/README.md` ("How to use the App" with the mixer and menu) and verify it matches the UI
+  - "How to use the App?" is now six steps (upload, wait or retry, play, mix, change voice, More actions); each control is named as the UI names it (checked against `App`, `TopBar`, `PartMixer`, `PartMenu` and `LyricsDialog`). "How playback works" mentions the volume slider.
 
 ## 6. Manual device checks
 

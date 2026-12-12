@@ -4,7 +4,18 @@ This app allows arrangers of choir music to generate synthesized voices based on
 
 ## How to use the App?
 
-Upload a music XML file with singing voices (musical notation and lyrics) and an initial version of the voices will be generated. If the result is acceptable - great :). Otherwise, try changing the lyrics, and perhaps report the needed change as an issue if you thing this can be resolved in conversion. If you're still having trouble - please report an issue with your file or add a relevant pull request with a new test.
+1. **Upload** a MusicXML file with singing voices (notes and lyrics) using "Upload MusicXML" in the top bar. Each part gets a card in the part list, and the score is shown beside it on desktop (the "Score" toggle opens it on phones).
+2. **Wait for the voices.** A card says "Generating…" until its audio is ready. If a part fails, its card shows why, with a "Retry" button for that part alone.
+3. **Play** with the transport bar at the bottom: play and pause, stop, skip 5 s back or ahead, or drag the position slider. Space and the arrow keys work too, except while typing. All parts play together from one position.
+4. **Mix** on each card: **Mute** silences the part, **Solo** plays only the soloed parts (for example, your own part), and the volume slider sets the part's level. The card's status says "Muted", "Solo" or "Silenced by solo"; on desktop and phone landscape, Mute and Solo are icon buttons, and their names are read out by screen readers. The card also shows the syllable the part sings at the current position.
+5. **Change the voice** with the card's "Voice" picker; the part says "Regenerating…" and rejoins playback when its new audio is ready.
+6. **More actions** (the "⋮" button on each card):
+   - **Edit lyrics** opens a dialog: change the words, then **Save** to regenerate the part; **Restore generated lyrics** brings back the ones taken from the score.
+   - **Download audio (.wav)** and **Download JSON** (the oddvoices input) save the part, named after the part, once it is ready.
+   - **Copy lyrics** copies the part's lyrics.
+   - **Show conversion details** shows the events and debug information sent to oddvoices, each with a Copy button, which helps when reporting a conversion problem.
+
+If the result is acceptable - great :). Otherwise, try changing the lyrics, and perhaps report the needed change as an issue if you think this can be resolved in conversion. If you're still having trouble - please report an issue with your file or add a relevant pull request with a new test.
 
 Conversion tests (with sample MusicXML files and their source MuseScore files) can be found in `musicxml-singer-with-oddvoices/src/oddVoiceJSON/tests`.
 
@@ -21,7 +32,7 @@ Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-sy
 
 ## How playback works
 
-- Every part plays through one Web Audio engine (`src/playback/engine.ts`), so all parts share one clock and one position: one transport bar plays, pauses, stops, skips 5 s and seeks the whole score (Space and the arrow keys work too, except while typing). Each part has Mute and Solo, and shows the syllable it sings at the current position.
+- Every part plays through one Web Audio engine (`src/playback/engine.ts`), so all parts share one clock and one position: one transport bar plays, pauses, stops, skips 5 s and seeks the whole score (Space and the arrow keys work too, except while typing). Each part has Mute, Solo and a volume slider (`src/components/Part/PartMixer.tsx`), and shows the syllable it sings at the current position.
 - The engine keeps each part's WAV as the bytes synthesis produced (`src/playback/wav.ts` reads them without copying) and turns 20 s at a time into an `AudioBuffer`, keeping 40 s scheduled ahead. All parts' chunks sit on one timeline, so they start, seek and end together. The `AudioContext` runs at the WAVs' sample rate so chunk seams fall on exact samples; if the browser refuses that rate, each part plays from one full-length buffer instead.
 - Phones: the context is created and resumed inside the tap on Play, and `navigator.audioSession.type` is set to `"playback"` where the browser has it (Safari 17+), so the iPhone silent switch does not mute the preview. If the browser still refuses to start audio, the transport says "Tap play to start audio". Playback with the screen locked, lock-screen controls and phone calls are not handled (see the `multitrack-web-audio-playback` change's follow-ups).
 - A part that is regenerating (lyrics or voice changed) is silent until its new audio is ready, then rejoins in step; a new upload stops playback and releases the previous score.
