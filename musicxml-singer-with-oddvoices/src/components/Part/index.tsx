@@ -9,7 +9,7 @@ import { PartHeader } from "./PartHeader";
 import { partLabels } from "./partLabels";
 import { partStatus } from "./partStatus";
 import { usePartMix } from "../../playback/usePartMix";
-import { SplitParams, createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
+import { SplitParams } from "../../oddVoiceJSON";
 import { OddVoiceJSON } from "../../oddVoiceJSON/oddVoiceHelpers";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { MusicXmlLyricsEvent } from "../../musicXmlParsing/types";
@@ -18,6 +18,7 @@ import { PartMenu } from "./PartMenu";
 import { LyricsDialog } from "./LyricsDialog";
 import { ConversionDetailsDialog } from "./ConversionDetailsDialog";
 import type { PartGenerationError } from "../App/useGenerateAudio";
+import type { ScoreParts } from "../App/readScore";
 import { generationErrorText } from "./generationErrorText";
 import { partSectionId } from "./partSectionId";
 import { colors, focusRingOffset, focusRingWidth, radii } from "../../theme";
@@ -40,11 +41,11 @@ export interface PartProps {
     splitIndex: number;
     lyricsEvents: MusicXmlLyricsEvent[];
     debugInfo?: object;
+    /** The part's Sinsy input (uscore text), shown in the conversion details. */
+    uscore?: string;
     customVoiceForPart?: Voice;
     setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
-    setOddVoiceOutputs: React.Dispatch<
-        React.SetStateAction<ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>>
-    >;
+    setOddVoiceOutputs: React.Dispatch<React.SetStateAction<ScoreParts>>;
 }
 
 export const Part: React.FC<PartProps> = ({
@@ -58,6 +59,7 @@ export const Part: React.FC<PartProps> = ({
     onRetry,
     splitIndex,
     debugInfo,
+    uscore,
     lyricsEvents,
     setCustomVoicePerPart,
     setOddVoiceOutputs,
@@ -203,6 +205,7 @@ export const Part: React.FC<PartProps> = ({
                 open={detailsOpen}
                 partLabel={partLabel}
                 events={output.events}
+                sinsyInput={uscore}
                 debugInfo={debugInfo}
                 onClose={() => setDetailsOpen(false)}
                 returnFocusTo={menuButtonRef}
