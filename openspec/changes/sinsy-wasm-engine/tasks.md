@@ -54,7 +54,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 - [x] 6.1 Copyrights footer: Sinsy (Nagoya Institute of Technology, modified BSD) and eSpeak NG (GPL v3); component test
   - Done with 4.2, since the deployed app bundles the Sinsy module from then on. Sinsy's copyright line comes from `Sinsy-NG-0.0.1/License` and eSpeak NG's from its sources' headers (`speech.c`); both licences link to the files in this repository, and the projects link to Sinsy-NG's and eSpeak NG's own repositories. Component test in `LicenseFooter.test.tsx`.
-- [ ] 6.2 README ("How to use the App" voice step, build commands, "How synthesis works" with both engines) and `CLAUDE.md` commands; verify they match the UI and scripts
+- [x] 6.2 README ("How to use the App" voice step, build commands, "How synthesis works" with both engines) and `CLAUDE.md` commands; verify they match the UI and scripts
+  - The app README's intro, voice step (the two groups) and "Show conversion details" (Sinsy input) match the UI; "How to run the App?" lists `build-oddvoices`, `build-sinsy`, `test:sinsy-smoke` and the committed eSpeak NG data; "How synthesis runs" became "How synthesis works" with the routing client and an oddvoices and a Sinsy part. `CLAUDE.md` names both engines and the build and smoke-test commands, checked against `package.json`.
 
 ## 7. Manual device checks
 
