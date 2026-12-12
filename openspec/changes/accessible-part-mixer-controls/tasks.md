@@ -5,6 +5,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 ## 1. Approval
 
 - [ ] 1.1 Add the part card to `responsive-layout-and-design-tokens/mockups/layouts.html` (ready, generating, failed, soloed states; phone portrait and desktop); get the user's approval of the anatomy and menu order and record changes in `design.md`
+  - Built (awaiting approval): a "Part card" board under the frames in `responsive-layout-and-design-tokens/mockups/layouts.html`, also published as a private page for review. It shows the card ready, playing, soloed, silenced by another part's solo, muted, split and regenerating, generating, failed, and with "More actions" open, at the phone portrait width and in the 400 px desktop column, plus all four SATB cards in the 764 px desktop column.
+  - Proposed beyond `design.md`: in the 400 px desktop column (and phone landscape) Mute and Solo are icon-only, so the volume slider has room; on phones they keep the text "Mute" / "Solo". In every layout the state is also written in the card's status ("Muted", "Solo", "Silenced by solo"). The visible text never changes with the state, so the visible label stays part of the accessible name (WCAG 2.5.3).
 
 ## 2. Accessibility foundations
 
