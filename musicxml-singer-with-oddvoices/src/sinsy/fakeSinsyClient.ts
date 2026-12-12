@@ -1,0 +1,61 @@
+// Fake Sinsy engine for the browser tests' fast lane (`vite --mode e2e`). vite.config.ts swaps it in for sinsyClient.ts
+// in that mode only, as it does fakeOddvoicesClient.ts for the oddvoices client, so no WebAssembly or worker is
+// needed. A part sings one sine tone at its first note's pitch, lasting as long as its uscore. Never included in
+// production builds (scripts/check-no-fake-client.mjs looks for the same marker).
+
+import { FAKE_SYNTHESIS_MARKER, FAIL_INIT, HOLD_SYNTHESIS, createToneWav } from "../oddvoices/fakeOddvoicesClient";
+import type { SinsyEngineClient } from "../oddvoices/synthesisClient";
+import { TICKS_PER_SECOND } from "../sinsyInput/constants";
+
+const DEFAULT_MIDI = 69;
+
+/** The tone a part is faked with: its first note's pitch, lasting the uscore's total length. */
+export const fakeToneForUscore = (uscore: string): { frequency: number; seconds: number } => {
+    let ticks = 0;
+    let midi: number | undefined;
+    for (const line of uscore.split("\n")) {
+        const [kind, length, , pitch] = line.trim().split(/\s+/);
+        if (kind !== "note" && kind !== "rest") continue;
+        ticks += Number(length) || 0;
+        if (kind === "note" && midi === undefined) midi = Number(pitch);
+    }
+    return { frequency: 440 * 2 ** (((midi ?? DEFAULT_MIDI) - 69) / 12), seconds: ticks / TICKS_PER_SECOND };
+};
+
+/** Drop-in replacement for the real `SinsyClient` (same export name, so the build alias can swap it). */
+export class SinsyClient implements SinsyEngineClient {
+    private terminated = false;
+    readonly marker = FAKE_SYNTHESIS_MARKER;
+
+    private settle<T>(value: () => T): Promise<T> {
+        // Resolve asynchronously, like the real worker, so loading states still render.
+        return new Promise((resolve, reject) =>
+            setTimeout(() => {
+                if (this.terminated) return reject(new Error("Sinsy worker terminated"));
+                try {
+                    resolve(value());
+                } catch (error) {
+                    reject(error);
+                }
+            }, 0)
+        );
+    }
+
+    init(): Promise<void> {
+        return this.settle(() => {
+            if ((globalThis as { [FAIL_INIT]?: boolean })[FAIL_INIT]) throw new Error("Fake Sinsy failed to load");
+        });
+    }
+
+    async sing(uscore: string): Promise<Uint8Array> {
+        await (globalThis as { [HOLD_SYNTHESIS]?: Promise<void> })[HOLD_SYNTHESIS];
+        return this.settle(() => {
+            const { frequency, seconds } = fakeToneForUscore(uscore);
+            return createToneWav(frequency, seconds);
+        });
+    }
+
+    terminate() {
+        this.terminated = true;
+    }
+}

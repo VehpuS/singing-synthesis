@@ -3,23 +3,28 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 
-const REAL_SYNTHESIS_CLIENT = "/src/oddvoices/oddvoicesClient.ts";
-const FAKE_SYNTHESIS_CLIENT = "/src/oddvoices/fakeOddvoicesClient.ts";
+/** The real synthesis clients and the fakes `vite --mode e2e` swaps in for them. */
+const FAKE_SYNTHESIS_CLIENTS: Array<[real: string, fake: string]> = [
+    ["/src/oddvoices/oddvoicesClient.ts", "/src/oddvoices/fakeOddvoicesClient.ts"],
+    ["/src/sinsy/sinsyClient.ts", "/src/sinsy/fakeSinsyClient.ts"],
+];
 
 /**
- * In `vite --mode e2e` (the browser tests' fast lane), resolve every import of the real oddvoices
- * client to the fake one, so the app runs without voice files, WebAssembly or the worker.
+ * In `vite --mode e2e` (the browser tests' fast lane), resolve every import of a real synthesis client (oddvoices
+ * or Sinsy) to its fake, so the app runs without voice files, WebAssembly or the workers.
  */
 const fakeSynthesisInE2eMode = (): Plugin => ({
     name: "fake-synthesis-in-e2e-mode",
     enforce: "pre",
     async resolveId(source, importer, options) {
-        if (!importer || !source.includes("oddvoicesClient")) {
+        if (!importer || !/(oddvoicesClient|sinsyClient)/.test(source)) {
             return null;
         }
         const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
         const id = resolved?.id.replace(/\\/g, "/");
-        return id?.endsWith(REAL_SYNTHESIS_CLIENT) ? id.slice(0, -REAL_SYNTHESIS_CLIENT.length) + FAKE_SYNTHESIS_CLIENT : null;
+        if (!id) return null;
+        const swap = FAKE_SYNTHESIS_CLIENTS.find(([real]) => id.endsWith(real));
+        return swap ? id.slice(0, -swap[0].length) + swap[1] : null;
     },
 });
 

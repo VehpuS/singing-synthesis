@@ -1,3 +1,4 @@
+import type { SinsyEngineClient } from "../oddvoices/synthesisClient";
 import type { SinsyWorkerRequest, SinsyWorkerResponse } from "./workerProtocol";
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
@@ -6,7 +7,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
  * Promise-based wrapper around the Sinsy web worker (openspec/changes/sinsy-wasm-engine, design Decision 4). The
  * worker starts when the client is made; the routing client (design Decision 5) makes it on first use of the voice.
  */
-export class SinsyClient {
+export class SinsyClient implements SinsyEngineClient {
     private worker: Worker;
     private nextId = 0;
     private pending = new Map<
