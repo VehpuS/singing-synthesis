@@ -59,7 +59,9 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 5. Integration checks
 
-- [ ] 5.1 Axe scans with zero violations on every state in the `ui-accessibility` spec, both schemes, three viewports; wire them into the PR test workflow and verify the job fails on a deliberately unlabeled button (then remove it)
+- [x] 5.1 Axe scans with zero violations on every state in the `ui-accessibility` spec, both schemes, three viewports; wire them into the PR test workflow and verify the job fails on a deliberately unlabeled button (then remove it)
+  - `a11y-axe.spec.ts` also scans the part menu, the lyrics dialog and the details dialog; the fast lane (`npm run e2e`) already runs it on every pull request. The details dialog showed react-json-view-lite 1.2's list markup as critical `aria-required-children`; 2.5 renders a tree, named after each section.
+  - Canary: a throwaway branch (`claude/axe-canary-1797064282`) with one unlabeled button in each part card; the dispatched test workflow (run 48952725301) failed its fast-lane job with `button-name (critical)` in every Chromium a11y-axe run. The branch was then deleted, never merged.
 - [ ] 5.2 Screen reader pass: VoiceOver (iOS Safari) and NVDA or VoiceOver (desktop) through upload → play → solo own part → edit lyrics → download; record findings as follow-ups
 - [x] 5.3 Update `musicxml-singer-with-oddvoices/README.md` ("How to use the App" with the mixer and menu) and verify it matches the UI
   - "How to use the App?" is now six steps (upload, wait or retry, play, mix, change voice, More actions); each control is named as the UI names it (checked against `App`, `TopBar`, `PartMixer`, `PartMenu` and `LyricsDialog`). "How playback works" mentions the volume slider.
