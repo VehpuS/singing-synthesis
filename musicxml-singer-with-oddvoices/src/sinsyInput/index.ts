@@ -1,0 +1,142 @@
+import type { MusicXmlNoteEvent } from "../musicXmlParsing/types";
+import { NO_LYRICS_SYLLABLE, type SplitParams, splitHasNoLyrics } from "../oddVoiceJSON";
+
+/**
+ * Sinsy input for one split, as "uscore" text (openspec/changes/sinsy-wasm-engine, design Decision 1).
+ *
+ * Sinsy-NG reads one line per note or rest:
+ *   voice en
+ *   note <ticks> <syllable> <midi pitch> <accent> <staccato> <tie> <slur> <syllabic>
+ *   rest <ticks>
+ * The song is sung at {@link SINSY_TEMPO} bpm, so {@link TICKS_PER_SECOND} ticks are one second and the app's
+ * own clock (seconds, with every tempo change already applied) maps straight onto ticks.
+ */
+
+/** The tempo passed to Sinsy with `-t`. At 60 bpm a beat is one second. */
+export const SINSY_TEMPO = 60;
+/** Sinsy's ticks per beat, so ticks per second at {@link SINSY_TEMPO}. */
+export const TICKS_PER_SECOND = 960;
+
+const NOTE_LINE = (ticks: number, syllable: string, midi: number, isStaccato: boolean) =>
+    `note ${ticks} ${syllable} ${midi} 0 ${isStaccato ? 1 : 0} 0 0 0`;
+
+/** MIDI note number for a frequency, or undefined when there is no usable pitch. */
+export const frequencyToMidi = (frequency: number | undefined): number | undefined => {
+    if (!frequency || !Number.isFinite(frequency) || frequency <= 0) return undefined;
+    const midi = Math.round(69 + 12 * Math.log2(frequency / 440));
+    return Math.min(127, Math.max(0, midi));
+};
+
+/**
+ * A syllable as Sinsy should read it: lower-case, accents removed, only letters and apostrophes.
+ * Lower case matters: ecantorix.c sings a syllable that starts with a capital about 2.4 times louder.
+ * Spaces and hyphens would split the uscore line, so they go too ("ol-" and " der" become "ol" and "der").
+ */
+export const cleanSyllableForSinsy = (lyrics: string | undefined): string =>
+    (lyrics ?? "")
+        .normalize("NFD")
+        .toLowerCase()
+        .replace(/[^a-z']/g, "")
+        .replace(/^'+|'+$/g, "");
+
+/**
+ * The vowel to sing on the later notes of a melisma, from the syllable being held. It is a guess from the spelling
+ * ("love" gives "oh"), since only espeak knows the pronunciation.
+ *
+ * Sinsy-NG's tie does not help here: it joins the tied notes into one note at the last note's pitch, so a melisma
+ * over different pitches would lose its tune. Each later note is sung instead on a vowel with no consonant, which
+ * sounds like the syllable held across the notes.
+ */
+export const sustainedVowelFor = (syllable: string): string => {
+    const letters = syllable.replace(/'/g, "");
+    if (/igh|^[^aeiou]*y$|^i$|ie$/.test(letters)) return "eye";
+    // A silent final "e" ("love", "time") is not the vowel being held.
+    const withoutSilentE = letters.replace(/([^aeiou])e$/, "$1");
+    const vowels = (/[aeiou]/.test(withoutSilentE) ? withoutSilentE : letters).match(/[aeiou]+y?/g);
+    const group = vowels?.[vowels.length - 1];
+    if (!group) return NO_LYRICS_SYLLABLE;
+    if (/^(ai|ay|ei|ey)$/.test(group)) return "ay";
+    if (/^(ee|ea|ie|i|y)$/.test(group)) return "ee";
+    if (/^(oo|ou|u|ue|ew)$/.test(group)) return "oo";
+    if (group.startsWith("o")) return "oh";
+    if (group.startsWith("e")) return "eh";
+    return NO_LYRICS_SYLLABLE;
+};
+
+type Line =
+    | { kind: "note"; ticks: number; syllable: string; midi: number; isStaccato: boolean }
+    | { kind: "rest"; ticks: number };
+
+/** The uscore text Sinsy sings for one split (part, voice and chord level) of the score. */
+export const generateUscoreForSplit = ({
+    splitParams,
+    noteEvents,
+}: {
+    splitParams: Pick<SplitParams, "partIdx" | "voice" | "chordLevel">;
+    noteEvents: MusicXmlNoteEvent[];
+}): string => {
+    const splitNoteEvents = noteEvents
+        .filter(
+            (e) =>
+                e.partIdx === splitParams.partIdx &&
+                e.voice === splitParams.voice &&
+                e.chordLevel === splitParams.chordLevel
+        )
+        .sort((a, b) => a.time - b.time);
+    const noWords = splitHasNoLyrics(splitNoteEvents);
+
+    const lines: Line[] = [];
+    // Ticks are taken from the rounded running total, so rounding never adds up over a long part.
+    let ticksSoFar = 0;
+    const ticksUntil = (seconds: number) => Math.max(ticksSoFar, Math.round(seconds * TICKS_PER_SECOND));
+    // The syllable being sung, for melismas; cleared by a rest.
+    let heldSyllable: string | undefined;
+
+    const addRest = (ticks: number) => {
+        if (ticks <= 0) return;
+        const previous = lines[lines.length - 1];
+        if (previous?.kind === "rest") previous.ticks += ticks;
+        else lines.push({ kind: "rest", ticks });
+        ticksSoFar += ticks;
+        heldSyllable = undefined;
+    };
+
+    for (const event of splitNoteEvents) {
+        // A gap between the last event's end and this one's start is silence on the score's clock.
+        addRest(ticksUntil(event.time) - ticksSoFar);
+        const ticks = ticksUntil(event.time + (event.eventSeconds ?? 0)) - ticksSoFar;
+        const midi = frequencyToMidi(event.frequency);
+        if (event.isRest || midi === undefined) {
+            addRest(ticks);
+            continue;
+        }
+        if (ticks <= 0) continue;
+
+        const isStaccato = Boolean(event.isStaccato);
+        const cleaned = cleanSyllableForSinsy(event.lyrics);
+        const previous = lines[lines.length - 1];
+        if (noWords) {
+            lines.push({ kind: "note", ticks, syllable: NO_LYRICS_SYLLABLE, midi, isStaccato });
+            heldSyllable = NO_LYRICS_SYLLABLE;
+        } else if (event.lyricsChanged || heldSyllable === undefined) {
+            // A new syllable; a word Sinsy cannot read (no Latin letters) is sung on "ah" rather than left silent.
+            const syllable = cleaned || NO_LYRICS_SYLLABLE;
+            lines.push({ kind: "note", ticks, syllable, midi, isStaccato });
+            heldSyllable = syllable;
+        } else if (previous?.kind === "note" && previous.midi === midi && !previous.isStaccato) {
+            // The same syllable on the same pitch: one longer note.
+            previous.ticks += ticks;
+        } else {
+            lines.push({ kind: "note", ticks, syllable: sustainedVowelFor(heldSyllable), midi, isStaccato });
+        }
+        ticksSoFar += ticks;
+    }
+
+    // No newline after the last line: Sinsy-NG's reader reads past the end of an empty last line.
+    return [
+        "voice en",
+        ...lines.map((l) =>
+            l.kind === "rest" ? `rest ${l.ticks}` : NOTE_LINE(l.ticks, l.syllable, l.midi, l.isStaccato)
+        ),
+    ].join("\n");
+};

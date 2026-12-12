@@ -62,10 +62,16 @@ The system SHALL produce the same audio for the same part input and voice every 
 
 ### Requirement: Words a part has, or "ah"
 
-The system SHALL sing each note's lyric syllable with Sinsy, hold a syllable across a melisma rather than repeating it, and sing "ah" on every note of a part that has no words.
+The system SHALL sing each note's lyric syllable with Sinsy, carry a syllable's vowel across a melisma rather than repeating the whole syllable on each note, and sing "ah" on every note of a part that has no words.
 
 #### Scenario: Wordless part
 
 - **GIVEN** a part with notes and no lyrics
 - **WHEN** it is sung with Sinsy
 - **THEN** every note is sung on "ah"
+
+#### Scenario: Melisma over two pitches
+
+- **GIVEN** a syllable "night" sung over two notes of different pitch
+- **WHEN** it is sung with Sinsy
+- **THEN** the first note is sung on "night" and the second on its vowel, at the second note's pitch
