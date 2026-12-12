@@ -35,6 +35,8 @@ export interface PartProps {
     splitParams: SplitParams;
     /** The score gives this part no words, so it is sung on "ah". */
     hasNoLyrics?: boolean;
+    /** Some of the score's words are written in letters oddvoices cannot read, so its voices sing them on "ah". */
+    hasNonLatinLyrics?: boolean;
     audioOutput?: Uint8Array;
     /** Set when the part's latest generation failed; its previous audio, if any, is kept. */
     generationError?: PartGenerationError;
@@ -63,6 +65,7 @@ export const Part: React.FC<PartProps> = ({
     output,
     splitParams,
     hasNoLyrics,
+    hasNonLatinLyrics,
     audioOutput,
     generationError,
     regenerating,
@@ -203,6 +206,12 @@ export const Part: React.FC<PartProps> = ({
                 <Box sx={{ minHeight: 24 }}>
                     <PartCurrentLyric lyricsEvents={lyricsEvents} />
                 </Box>
+            )}
+            {hasNonLatinLyrics && !hasNoLyrics && !sungBySinsy && (
+                <Typography variant="body2" color="text.secondary">
+                    This voice reads only English letters, so it sings this part&rsquo;s words on &ldquo;ah&rdquo;. The
+                    Sinsy voice sings them.
+                </Typography>
             )}
             {hasNoLyrics && (
                 <Typography variant="body2" color="text.secondary">

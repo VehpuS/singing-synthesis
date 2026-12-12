@@ -704,6 +704,17 @@ export const splitHasNoLyrics = (splitNoteEvents: MusicXmlNoteEvent[]): boolean 
     return notes.length > 0 && notes.every((e) => !e.lyrics?.trim());
 };
 
+/**
+ * True when a note's words are written only in letters oddvoices cannot read (it reads a to z): Hebrew, Russian or
+ * Greek, say. Punctuation alone, or no words at all, does not count.
+ */
+const isNonLatinSyllable = (lyrics: string | undefined): boolean =>
+    Boolean(lyrics && /\p{L}/u.test(lyrics) && !modifyLyricsForOddvoices(lyrics).trim());
+
+/** True when some note of the part has words that oddvoices cannot read, so it sings them on {@link NO_LYRICS_SYLLABLE}. */
+export const splitHasNonLatinLyrics = (splitNoteEvents: MusicXmlNoteEvent[]): boolean =>
+    splitNoteEvents.some((e) => !e.isRest && isNonLatinSyllable(e.lyrics));
+
 export const generateOddVoiceJsonForSplit = ({
     splitParams,
     noteEvents,
@@ -721,9 +732,12 @@ export const generateOddVoiceJsonForSplit = ({
             e.chordLevel === splitParams.chordLevel
     );
     // A part with no words at all is sung on "ah", one syllable per note, instead of staying silent.
+    // So is each syllable written in letters oddvoices cannot read, so every note still has a syllable.
     const splitNoteEvents = splitHasNoLyrics(scoreNoteEvents)
         ? map(scoreNoteEvents, (e) => (e.isRest ? e : { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}`, lyricsChanged: true }))
-        : scoreNoteEvents;
+        : map(scoreNoteEvents, (e) =>
+              !e.isRest && isNonLatinSyllable(e.lyrics) ? { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}` } : e
+          );
 
     partJson.lyrics = modifyLyricsForOddvoices(
         map(reject(splitNoteEvents, "isRest"), (e) => e.lyrics ?? "")
@@ -818,6 +832,8 @@ export const createSplitOddVoiceJsonInputsFromMusicXml = (
     splitParams: SplitParams;
     /** The score gives this part no words, so it is sung on {@link NO_LYRICS_SYLLABLE}. */
     hasNoLyrics: boolean;
+    /** Some of the part's words are written in letters oddvoices cannot read, so it sings them on "ah". */
+    hasNonLatinLyrics: boolean;
     unparsedPartEvents: {
         lyricsEvents: MusicXmlLyricsEvent[];
         tempoEvents: MusicXmlTempoEvent[];
@@ -853,6 +869,7 @@ export const createSplitOddVoiceJsonInputsFromMusicXml = (
             splitParams,
             output: generateOddVoiceJsonForSplit({ splitParams, ...parsedEvents }),
             hasNoLyrics: splitHasNoLyrics(splitNoteEvents),
+            hasNonLatinLyrics: splitHasNonLatinLyrics(splitNoteEvents),
             unparsedPartEvents: {
                 tempoEvents: parsedEvents?.tempoEvents,
                 noteEvents: splitNoteEvents,
