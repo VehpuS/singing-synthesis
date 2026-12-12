@@ -1,7 +1,7 @@
 import type { MusicXmlNoteEvent } from "../musicXmlParsing/types";
 import { NO_LYRICS_SYLLABLE, type SplitParams, splitHasNoLyrics } from "../oddVoiceJSON";
 import { TICKS_PER_SECOND } from "./constants";
-import { DEFAULT_LYRICS_LANGUAGE } from "./lyricsLanguage";
+import { DEFAULT_LYRICS_LANGUAGE, type LyricsContext, scriptOf, wordLanguage } from "./lyricsLanguage";
 import { SINSY_LANGUAGES } from "../sinsy/sinsyDictionaries";
 
 /** English in any accent: its syllables are cleaned and its melismas guessed from English spelling. */
@@ -15,7 +15,8 @@ const ALPHABET_VOWEL_GROUP = /(?:[aeiouyæøœɛɔəаеёиоуыэюяіїєў
  * Sinsy input for one split, as "uscore" text (openspec/changes/sinsy-wasm-engine, design Decision 1).
  *
  * Sinsy-NG reads one line per note or rest:
- *   voice <language>          (lyricsLanguage.ts; "en" unless the score says otherwise)
+ *   voice <language>          (lyricsLanguage.ts; "en" unless the score says otherwise; again before a word in
+ *                             another language, which Sinsy-NG sings from then on)
  *   note <ticks> <syllable> <midi pitch> <accent> <staccato> <tie> <slur> <syllabic>
  *   rest <ticks>
  * The song is sung at {@link SINSY_TEMPO} bpm, so {@link TICKS_PER_SECOND} ticks are one second and the app's
@@ -101,6 +102,8 @@ type Line =
           syllable: string;
           midi: number;
           isStaccato: boolean;
+          /** The language the note is sung in (`wordLanguage`). */
+          language: string;
       }
     | { kind: "rest"; ticks: number };
 
@@ -115,6 +118,12 @@ type UscoreParams = {
     syllables?: string[];
     /** The Sinsy language the lyrics are sung in (lyricsLanguage.ts); English by default. */
     language?: string;
+    /**
+     * What the lyrics `language` was chosen for are mostly written in, so a word in another writing system, or one the
+     * score tags with another language, is sung in its own language (`wordLanguage`). The split's own lyrics when
+     * script is absent.
+     */
+    context?: LyricsContext;
 };
 
 const splitNotesOf = ({ splitParams, noteEvents }: Omit<UscoreParams, "syllables">) =>
@@ -127,13 +136,30 @@ const splitNotesOf = ({ splitParams, noteEvents }: Omit<UscoreParams, "syllables
         )
         .sort((a, b) => a.time - b.time);
 
-const buildUscore = ({ splitParams, noteEvents, syllables, language = DEFAULT_LYRICS_LANGUAGE }: UscoreParams) => {
+const buildUscore = ({
+    splitParams,
+    noteEvents,
+    syllables,
+    language = DEFAULT_LYRICS_LANGUAGE,
+    context: givenContext,
+}: UscoreParams) => {
     const splitNoteEvents = splitNotesOf({ splitParams, noteEvents });
     const noWords = splitHasNoLyrics(splitNoteEvents);
-    // The user's syllables, taken in order by the notes that start a syllable (every note, in a wordless part).
-    const edited = syllables?.map((syllable) => cleanSyllableForSinsy(syllable, language));
+    const context = {
+        ...givenContext,
+        script:
+            givenContext?.script ??
+            scriptOf(syllables ? syllables.join(" ") : splitNoteEvents.map((e) => e.lyrics ?? "").join(" ")),
+    };
+    const languageOf = (syllable: string | undefined, xmlLang?: string) =>
+        wordLanguage({ syllable: syllable ?? "", xmlLang, baseLanguage: language, context });
+    // The user's syllables, taken in order by the notes that start a syllable (every note, in a wordless part), each
+    // in its own language.
+    const editedLanguages = syllables?.map((syllable) => languageOf(syllable));
+    const edited = syllables?.map((syllable, i) => cleanSyllableForSinsy(syllable, editedLanguages![i]));
     let editedIdx = 0;
     let lastSyllable: string | undefined;
+    let lastLanguage = language;
     let syllableStarts = 0;
     // The score's own syllables, as sung, when the part has words and none were edited.
     const scoreSyllables: string[] = [];
@@ -142,8 +168,9 @@ const buildUscore = ({ splitParams, noteEvents, syllables, language = DEFAULT_LY
     // Ticks are taken from the rounded running total, so rounding never adds up over a long part.
     let ticksSoFar = 0;
     const ticksUntil = (seconds: number) => Math.max(ticksSoFar, Math.round(seconds * TICKS_PER_SECOND));
-    // The syllable being sung, for melismas; cleared by a rest.
+    // The syllable being sung, for melismas, and its language; cleared by a rest.
     let heldSyllable: string | undefined;
+    let heldLanguage = language;
 
     const addRest = (ticks: number) => {
         if (ticks <= 0) return;
@@ -166,41 +193,43 @@ const buildUscore = ({ splitParams, noteEvents, syllables, language = DEFAULT_LY
         if (ticks <= 0) continue;
 
         const isStaccato = Boolean(event.isStaccato);
-        const cleaned = cleanSyllableForSinsy(event.lyrics, language);
         const previous = lines[lines.length - 1];
         const startsSyllable = noWords || event.lyricsChanged || heldSyllable === undefined;
         if (startsSyllable) syllableStarts += 1;
         if (edited && startsSyllable && (editedIdx < edited.length || lastSyllable === undefined)) {
+            const syllableLanguage = editedLanguages![editedIdx] ?? language;
             const syllable = edited[editedIdx++] || NO_LYRICS_SYLLABLE;
-            lines.push({ kind: "note", ticks, syllable, midi, isStaccato });
+            lines.push({ kind: "note", ticks, syllable, midi, isStaccato, language: syllableLanguage });
             heldSyllable = lastSyllable = syllable;
+            heldLanguage = lastLanguage = syllableLanguage;
         } else if (edited) {
             // A note within a syllable, or past the user's last syllable: the syllable is held on its vowel.
-            heldSyllable ??= lastSyllable ?? NO_LYRICS_SYLLABLE;
+            if (heldSyllable === undefined) {
+                heldSyllable = lastSyllable ?? NO_LYRICS_SYLLABLE;
+                heldLanguage = lastLanguage;
+            }
             if (previous?.kind === "note" && previous.midi === midi && !previous.isStaccato) previous.ticks += ticks;
             else
                 lines.push({
                     kind: "note",
                     ticks,
-                    syllable: sustainedVowelFor(heldSyllable, language),
+                    syllable: sustainedVowelFor(heldSyllable, heldLanguage),
                     midi,
                     isStaccato,
+                    language: heldLanguage,
                 });
         } else if (noWords) {
-            lines.push({
-                kind: "note",
-                ticks,
-                syllable: NO_LYRICS_SYLLABLE,
-                midi,
-                isStaccato,
-            });
+            lines.push({ kind: "note", ticks, syllable: NO_LYRICS_SYLLABLE, midi, isStaccato, language });
             heldSyllable = NO_LYRICS_SYLLABLE;
+            heldLanguage = language;
         } else if (event.lyricsChanged || heldSyllable === undefined) {
-            // A new syllable; a word with no letters left is sung on "ah" rather than left silent.
-            const syllable = cleaned || NO_LYRICS_SYLLABLE;
-            lines.push({ kind: "note", ticks, syllable, midi, isStaccato });
+            // A new syllable, in its own language; a word with no letters left is sung on "ah" rather than left silent.
+            const syllableLanguage = languageOf(event.lyrics, event.lyricsLang);
+            const syllable = cleanSyllableForSinsy(event.lyrics, syllableLanguage) || NO_LYRICS_SYLLABLE;
+            lines.push({ kind: "note", ticks, syllable, midi, isStaccato, language: syllableLanguage });
             scoreSyllables.push(syllable);
             heldSyllable = syllable;
+            heldLanguage = syllableLanguage;
         } else if (previous?.kind === "note" && previous.midi === midi && !previous.isStaccato) {
             // The same syllable on the same pitch: one longer note.
             previous.ticks += ticks;
@@ -208,22 +237,30 @@ const buildUscore = ({ splitParams, noteEvents, syllables, language = DEFAULT_LY
             lines.push({
                 kind: "note",
                 ticks,
-                syllable: sustainedVowelFor(heldSyllable, language),
+                syllable: sustainedVowelFor(heldSyllable, heldLanguage),
                 midi,
                 isStaccato,
+                language: heldLanguage,
             });
         }
         ticksSoFar += ticks;
     }
 
+    // A `voice` line before each note whose language differs from the one being sung.
     // No newline after the last line: Sinsy-NG's reader reads past the end of an empty last line.
-    const text = [
-        `voice ${language}`,
-        ...lines.map((l) =>
-            l.kind === "rest" ? `rest ${l.ticks}` : NOTE_LINE(l.ticks, l.syllable, l.midi, l.isStaccato)
-        ),
-    ].join("\n");
-    return { text, syllableStarts, scoreSyllables };
+    const out = [`voice ${language}`];
+    const languages = new Set<string>();
+    let voice = language;
+    for (const l of lines) {
+        if (l.kind === "rest") {
+            out.push(`rest ${l.ticks}`);
+            continue;
+        }
+        languages.add(l.language);
+        if (l.language !== voice) out.push(`voice ${(voice = l.language)}`);
+        out.push(NOTE_LINE(l.ticks, l.syllable, l.midi, l.isStaccato));
+    }
+    return { text: out.join("\n"), syllableStarts, scoreSyllables, languages };
 };
 
 /** The uscore text Sinsy sings for one split (part, voice and chord level) of the score. */
@@ -243,3 +280,6 @@ export const syllableCountForSplit = (params: Omit<UscoreParams, "syllables">): 
  */
 export const scoreSyllablesForSplit = (params: Omit<UscoreParams, "syllables">): string[] =>
     buildUscore(params).scoreSyllables;
+
+/** Every language a split's notes are sung in, its words' own languages included (`wordLanguage`). */
+export const languagesForSplit = (params: UscoreParams): string[] => [...buildUscore(params).languages];

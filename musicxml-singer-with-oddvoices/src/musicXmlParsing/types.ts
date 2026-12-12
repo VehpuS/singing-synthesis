@@ -195,6 +195,8 @@ export interface MusicXmlNoteEvent {
     isRest?: boolean;
     lyricsChanged?: boolean;
     lyrics?: string;
+    /** The language the score names for the note's lyric (`<text xml:lang>`), when it names one. */
+    lyricsLang?: string;
     isStaccato?: boolean;
     isUnpitched?: boolean;
 }

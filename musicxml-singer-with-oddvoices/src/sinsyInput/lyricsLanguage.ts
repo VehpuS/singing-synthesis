@@ -39,32 +39,35 @@ export const sinsyLanguageForCode = (code: string | undefined): string | undefin
 };
 
 // Writing systems that point to one language. Latin script says nothing (English, Spanish and Vietnamese share it).
-// Japanese is checked before Chinese: Japanese mixes kana with the Han characters Chinese uses.
-const SCRIPTS: Array<[RegExp, string]> = [
-    [/[\p{Script=Hiragana}\p{Script=Katakana}]/u, "ja"],
-    [/\p{Script=Han}/u, "cmn"],
-    [/\p{Script=Hangul}/u, "ko"],
-    [/\p{Script=Hebrew}/u, "he"],
-    [/\p{Script=Arabic}/u, "ar"],
-    [/\p{Script=Cyrillic}/u, "ru"],
-    [/\p{Script=Greek}/u, "el"],
-    [/\p{Script=Armenian}/u, "hy"],
-    [/\p{Script=Georgian}/u, "ka"],
-    [/\p{Script=Thai}/u, "th"],
-    [/\p{Script=Devanagari}/u, "hi"],
-    [/\p{Script=Bengali}/u, "bn"],
-    [/\p{Script=Gurmukhi}/u, "pa"],
-    [/\p{Script=Gujarati}/u, "gu"],
-    [/\p{Script=Oriya}/u, "or"],
-    [/\p{Script=Tamil}/u, "ta"],
-    [/\p{Script=Telugu}/u, "te"],
-    [/\p{Script=Kannada}/u, "kn"],
-    [/\p{Script=Malayalam}/u, "ml"],
-    [/\p{Script=Sinhala}/u, "si"],
-    [/\p{Script=Myanmar}/u, "my"],
-    [/\p{Script=Ethiopic}/u, "am"],
-    [/\p{Script=Cherokee}/u, "chr"],
+// Japanese is checked before Chinese: Japanese mixes kana with the Han characters Chinese uses. Kana and Han are one
+// writing system ("cjk") when telling a word's language from the lyrics around it (`wordLanguage`).
+const SCRIPTS: Array<[RegExp, string, string]> = [
+    [/[\p{Script=Hiragana}\p{Script=Katakana}]/u, "ja", "cjk"],
+    [/\p{Script=Han}/u, "cmn", "cjk"],
+    [/\p{Script=Hangul}/u, "ko", "hangul"],
+    [/\p{Script=Hebrew}/u, "he", "hebrew"],
+    [/\p{Script=Arabic}/u, "ar", "arabic"],
+    [/\p{Script=Cyrillic}/u, "ru", "cyrillic"],
+    [/\p{Script=Greek}/u, "el", "greek"],
+    [/\p{Script=Armenian}/u, "hy", "armenian"],
+    [/\p{Script=Georgian}/u, "ka", "georgian"],
+    [/\p{Script=Thai}/u, "th", "thai"],
+    [/\p{Script=Devanagari}/u, "hi", "devanagari"],
+    [/\p{Script=Bengali}/u, "bn", "bengali"],
+    [/\p{Script=Gurmukhi}/u, "pa", "gurmukhi"],
+    [/\p{Script=Gujarati}/u, "gu", "gujarati"],
+    [/\p{Script=Oriya}/u, "or", "oriya"],
+    [/\p{Script=Tamil}/u, "ta", "tamil"],
+    [/\p{Script=Telugu}/u, "te", "telugu"],
+    [/\p{Script=Kannada}/u, "kn", "kannada"],
+    [/\p{Script=Malayalam}/u, "ml", "malayalam"],
+    [/\p{Script=Sinhala}/u, "si", "sinhala"],
+    [/\p{Script=Myanmar}/u, "my", "myanmar"],
+    [/\p{Script=Ethiopic}/u, "am", "ethiopic"],
+    [/\p{Script=Cherokee}/u, "chr", "cherokee"],
 ];
+
+const LATIN = /\p{Script=Latin}/u;
 
 /** The language a writing system points to, from the lyrics' letters, or undefined for Latin or no letters. */
 export const languageFromScript = (lyrics: string): string | undefined => {
@@ -81,6 +84,59 @@ export const languageFromScript = (lyrics: string): string | undefined => {
     let best: string | undefined;
     for (const [language, count] of counts) if (!best || count > counts.get(best)!) best = language;
     return best;
+};
+
+/** The writing system most of the text's letters use ("latin", "hebrew", "cjk" and so on), or undefined for none. */
+export const scriptOf = (text: string): string | undefined => {
+    const counts = new Map<string, number>();
+    for (const char of text) {
+        const script = LATIN.test(char) ? "latin" : SCRIPTS.find(([pattern]) => pattern.test(char))?.[2];
+        if (script) counts.set(script, (counts.get(script) ?? 0) + 1);
+    }
+    let best: string | undefined;
+    for (const [script, count] of counts) if (!best || count > counts.get(best)!) best = script;
+    return best;
+};
+
+/** The writing system a language is known to be written in: English in Latin letters, Hebrew in Hebrew and so on. */
+const scriptOfLanguage = (language: string): string | undefined =>
+    SINSY_LANGUAGES[language]?.dictionary === "en" ? "latin" : SCRIPTS.find(([, known]) => known === language)?.[2];
+
+/**
+ * What the score's lyrics are mostly written in, for telling each word's language (`wordLanguage`): the writing system
+ * most of the letters use, and the `xml:lang` most of the lyrics carry.
+ */
+export interface LyricsContext {
+    script?: string;
+    xmlLang?: string;
+}
+
+/**
+ * The language one word is sung in, for songs in more than one language (sinsy-languages task 5.4). A language the
+ * score names for the word (`xml:lang`) comes first, unless it is the one most of the lyrics carry, which the chosen
+ * language replaces. Otherwise a word in the writing system most of the lyrics use is sung in the chosen language, and
+ * a word in another writing system in that writing system's language: Hebrew letters in Hebrew, Latin letters in
+ * English.
+ */
+export const wordLanguage = ({
+    syllable,
+    xmlLang,
+    baseLanguage,
+    context = {},
+}: {
+    syllable: string;
+    xmlLang?: string;
+    baseLanguage: string;
+    context?: LyricsContext;
+}): string => {
+    const tagged = xmlLang && xmlLang !== context.xmlLang ? sinsyLanguageForCode(xmlLang) : undefined;
+    if (tagged) return tagged;
+    const script = scriptOf(syllable);
+    // A language known to be written in one writing system says what it was chosen for, whatever most lyrics use.
+    const baseScript = scriptOfLanguage(baseLanguage) ?? context.script;
+    if (!script || !baseScript || script === baseScript) return baseLanguage;
+    if (script === "latin") return DEFAULT_LYRICS_LANGUAGE;
+    return languageFromScript(syllable) ?? baseLanguage;
 };
 
 /** The `xml:lang` values a MusicXML score gives its lyric text, most used first. */

@@ -409,6 +409,8 @@ export const musicXMLToEvents = (
                         partChordLyricsTexts[`${partIdx}_${currChordLvl}`] =
                             partChordLyricsTexts[`${partIdx}_${currChordLvl}`] ?? "";
                         let newLyricText = "";
+                        // The language the score names for this note's lyric (sinsy-languages 5.4), if any.
+                        let newLyricLang: string | undefined;
 
                         const timeElapsedForPartAndVoice =
                             timeElapsedPerPartAndVoice?.[partIdx]?.[currentVoice] ?? timeElapsedAtStartOfMeasure;
@@ -440,6 +442,7 @@ export const musicXMLToEvents = (
                             }
 
                             const newTextString = getTextNode(textEl as OrderedXMLNode<string, TextNode>)?.trim() ?? "";
+                            if (newTextString) newLyricLang ??= getAttributeValue(textEl, "xml:lang");
                             if (!newTextString || LYRICS_TO_CONSIDER_AS_CONTINUATIONS.includes(newTextString)) {
                                 console.log("Lyrics are continuation strings, no need to add them", {
                                     lyricEl,
@@ -671,6 +674,7 @@ export const musicXMLToEvents = (
                                 isRest: false,
                                 lyricsChanged,
                                 lyrics: newLyricText,
+                                ...(newLyricLang ? { lyricsLang: newLyricLang } : {}),
                                 isStaccato: Boolean(staccatoEl),
                                 isUnpitched,
                             });

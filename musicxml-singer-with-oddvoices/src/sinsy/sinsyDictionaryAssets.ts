@@ -5,7 +5,7 @@
 
 import { createDictionaryLoader } from "./sinsyDictionaries";
 
-export { voiceOfUscore } from "./sinsyDictionaries";
+export { voiceOfUscore, voicesOfUscore } from "./sinsyDictionaries";
 
 const dictionaryUrls = import.meta.glob<string>("./espeak-ng-dicts/*_dict.gz", { query: "?url", import: "default" });
 

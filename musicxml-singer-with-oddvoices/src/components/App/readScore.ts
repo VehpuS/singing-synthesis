@@ -3,11 +3,17 @@ import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
 import {
     generateUscoreForSplit,
     isEnglish,
+    languagesForSplit,
     lyricsToSyllables,
     scoreSyllablesForSplit,
     syllableCountForSplit,
 } from "../../sinsyInput";
-import { guessLyricsLanguage } from "../../sinsyInput/lyricsLanguage";
+import {
+    type LyricsContext,
+    guessLyricsLanguage,
+    lyricsLanguageCodes,
+    scriptOf,
+} from "../../sinsyInput/lyricsLanguage";
 
 /** One part of the score: its oddvoices input and, for the Sinsy engine, its uscore text. */
 export type ScorePart = ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>[number] & {
@@ -22,12 +28,17 @@ export type ScorePart = ReturnType<typeof createSplitOddVoiceJsonInputsFromMusic
     lyricsLanguage: string;
     /** Set when the part has a language of its own, chosen in its menu, instead of the score's. */
     lyricsLanguageOverride?: string;
+    /**
+     * What the whole score's lyrics are mostly written in, so a word in another writing system, or tagged with another
+     * language, is sung in its own language (sinsy-languages 5.4).
+     */
+    scoreLyricsContext: LyricsContext;
     /** The oddvoices lyrics the score gave the part, before any edit, for "Restore generated lyrics". */
     generatedLyrics: string;
     /**
-     * In a language other than English, the score's own syllables as Sinsy sings them, joined with spaces: what
-     * "Edit lyrics" shows for a part sung by Sinsy, since the oddvoices lyrics keep only the letters a to z. Absent in
-     * English and in a wordless part.
+     * When any of its words is sung in a language other than English, the score's own syllables as Sinsy sings them,
+     * joined with spaces: what "Edit lyrics" shows for a part sung by Sinsy, since the oddvoices lyrics keep only the
+     * letters a to z. Absent in English and in a wordless part.
      */
     sinsyScoreLyrics?: string;
 };
@@ -35,18 +46,22 @@ export type ScoreParts = ScorePart[];
 
 type SinsyFields = Pick<ScorePart, "uscore" | "sinsySyllableCount" | "lyricsLanguage" | "sinsyScoreLyrics">;
 
-/** A part's Sinsy input in a language; `syllables` are edited lyrics, sung instead of the score's. */
+/**
+ * A part's Sinsy input in a language; `syllables` are edited lyrics, sung instead of the score's. The score's language
+ * goes by what the score's lyrics are mostly written in, and a part's own language by the part's (`override`).
+ */
 const sinsyFields = (
-    part: Pick<ScorePart, "splitParams" | "unparsedPartEvents">,
+    part: Pick<ScorePart, "splitParams" | "unparsedPartEvents" | "scoreLyricsContext">,
     language: string,
-    syllables?: string[]
+    { syllables, override }: { syllables?: string[]; override?: boolean } = {}
 ): SinsyFields => {
     const params = {
         splitParams: part.splitParams,
         noteEvents: part.unparsedPartEvents.noteEvents,
         language,
+        context: override ? { xmlLang: part.scoreLyricsContext.xmlLang } : part.scoreLyricsContext,
     };
-    const scoreSyllables = isEnglish(language) ? [] : scoreSyllablesForSplit(params);
+    const scoreSyllables = languagesForSplit(params).every(isEnglish) ? [] : scoreSyllablesForSplit(params);
     return {
         uscore: generateUscoreForSplit(syllables ? { ...params, syllables } : params),
         sinsySyllableCount: syllableCountForSplit(params),
@@ -71,9 +86,11 @@ export const readScore = (
             .flatMap((part) => part.unparsedPartEvents.noteEvents.map((e) => e.lyrics ?? ""))
             .join(" ");
         lyricsLanguage = guessLyricsLanguage(text, lyrics);
+        const scoreLyricsContext = { script: scriptOf(lyrics), xmlLang: lyricsLanguageCodes(text)[0] };
         parts = splits.map((part) => ({
             ...part,
-            ...sinsyFields(part, lyricsLanguage),
+            scoreLyricsContext,
+            ...sinsyFields({ ...part, scoreLyricsContext }, lyricsLanguage),
             generatedLyrics: part.output.lyrics,
         }));
     } catch (error) {
@@ -95,13 +112,16 @@ export const withEditedLyrics = (part: ScorePart, lyrics: string): ScorePart => 
     if (lyrics === part.generatedLyrics || lyrics === part.sinsyScoreLyrics) {
         return {
             ...part,
-            ...sinsyFields(part, part.lyricsLanguage),
+            ...sinsyFields(part, part.lyricsLanguage, { override: Boolean(part.lyricsLanguageOverride) }),
             output: { ...part.output, lyrics: part.generatedLyrics },
         };
     }
     return {
         ...part,
-        ...sinsyFields(part, part.lyricsLanguage, lyricsToSyllables(lyrics)),
+        ...sinsyFields(part, part.lyricsLanguage, {
+            syllables: lyricsToSyllables(lyrics),
+            override: Boolean(part.lyricsLanguageOverride),
+        }),
         output: { ...part.output, lyrics },
     };
 };
@@ -114,7 +134,10 @@ export const withLyricsLanguage = (part: ScorePart, language: string, override?:
     const edited = part.output.lyrics !== part.generatedLyrics;
     return {
         ...part,
-        ...sinsyFields(part, language, edited ? lyricsToSyllables(part.output.lyrics) : undefined),
+        ...sinsyFields(part, language, {
+            syllables: edited ? lyricsToSyllables(part.output.lyrics) : undefined,
+            override: override !== undefined,
+        }),
         lyricsLanguageOverride: override,
     };
 };

@@ -5,6 +5,7 @@ import {
     cleanSyllableForSinsy,
     frequencyToMidi,
     generateUscoreForSplit,
+    languagesForSplit,
     lyricsToSyllables,
     scoreSyllablesForSplit,
     sustainedVowelFor,
@@ -129,10 +130,10 @@ describe("generateUscoreForSplit", () => {
             noteEvents: [
                 note(0, 1, { lyrics: " You'll," }),
                 note(1, 1, { lyrics: "-Der!" }),
-                note(2, 1, { lyrics: " שלום" }),
+                note(2, 1, { lyrics: " ?!" }),
             ],
         });
-        // A syllable with no Latin letters is sung on "ah" rather than left silent.
+        // A syllable with no letters left is sung on "ah" rather than left silent.
         expect(
             linesOf(uscore)
                 .slice(1)
@@ -405,5 +406,79 @@ describe("lyrics in other languages", () => {
         expect(held("cmn", " 好")).toBe("好");
         expect(held("he", " לוֹם")).toBe("לוֹם");
         expect(held("en", " night")).toBe("eye");
+    });
+});
+
+describe("words in another language (sinsy-languages 5.4)", () => {
+    const params = (language: string, lyrics: string[], extra: Partial<MusicXmlNoteEvent>[] = []) => ({
+        splitParams: SPLIT,
+        noteEvents: lyrics.map((l, i) => note(i, 1, { lyrics: l, ...extra[i] })),
+        language,
+    });
+
+    it("switches the voice before a word in another writing system and back after it", () => {
+        const english = params("en", [" sing", " שָׁ", " לוֹם", " a", " men"]);
+        expect(linesOf(generateUscoreForSplit(english)).map((l) => l.split(" ").slice(0, 3).join(" "))).toEqual([
+            "voice en",
+            "note 960 sing",
+            "voice he",
+            "note 960 שָׁ",
+            "note 960 לוֹם",
+            "voice en",
+            "note 960 a",
+            "note 960 men",
+        ]);
+        expect(languagesForSplit(english)).toEqual(["en", "he"]);
+    });
+
+    it("sings Latin letters in English inside a score in another writing system", () => {
+        const hebrew = params("he", [" שָׁ", " לוֹם", " Ha", " le", " lu", " jah"]);
+        // Even where the part's own lyrics are mostly Latin letters, Hebrew is known to be written in Hebrew.
+        const lines = linesOf(generateUscoreForSplit(hebrew));
+        expect(lines[0]).toBe("voice he");
+        expect(lines[3]).toBe("voice en");
+        expect(lines[4]).toContain(" ha ");
+    });
+
+    it("keeps the chosen language for the writing system most of the lyrics use", () => {
+        // A Spanish choice for a Latin-script score: Latin words stay Spanish, Russian words are Russian.
+        const spanish = params("es", [" can", " ción", " пе", " sí"]);
+        expect(languagesForSplit(spanish)).toEqual(["es", "ru"]);
+        // A language with no single known writing system goes by what most of the lyrics use: the score's for the
+        // score's language, the part's own for a part's language.
+        const ukrainian = params("uk", [" пі", " сня", " la"]);
+        expect(languagesForSplit(ukrainian)).toEqual(["uk", "en"]);
+        expect(languagesForSplit({ ...params("uk", [" la", " la"]), context: { script: "cyrillic" } })).toEqual(["en"]);
+        expect(languagesForSplit(params("uk", [" la", " la"]))).toEqual(["uk"]);
+    });
+
+    it("sings a word the score tags with another language in that language", () => {
+        const tagged = params("en", [" Ky", " ri", " e"], [{ lyricsLang: "el" }, { lyricsLang: "el" }, {}]);
+        expect(languagesForSplit(tagged)).toEqual(["el", "en"]);
+        // A tag most of the lyrics carry gives way to the language chosen for the score.
+        expect(languagesForSplit({ ...tagged, language: "de", context: { script: "latin", xmlLang: "el" } })).toEqual([
+            "de",
+        ]);
+    });
+
+    it("holds a melisma in the held word's own language", () => {
+        const uscore = generateUscoreForSplit(
+            params("en", [" sing", " לוֹם", ""], [{}, {}, { lyricsChanged: false, frequency: B4 }])
+        );
+        expect(linesOf(uscore).slice(2)).toEqual([
+            "voice he",
+            "note 960 לוֹם 69 0 0 0 0 0",
+            "note 960 לוֹם 71 0 0 0 0 0",
+        ]);
+    });
+
+    it("gives each edited syllable its own language too", () => {
+        const uscore = generateUscoreForSplit({ ...params("en", [" a", " b"]), syllables: ["hi", "שָׁ"] });
+        expect(linesOf(uscore).map((l) => l.split(" ").slice(0, 3).join(" "))).toEqual([
+            "voice en",
+            "note 960 hi",
+            "voice he",
+            "note 960 שָׁ",
+        ]);
     });
 });

@@ -130,6 +130,33 @@ describe("createSinsyEngine", () => {
         expect(instances[1].files.has("/espeak-ng-data/he_dict")).toBe(false);
     });
 
+    it("writes every dictionary a uscore with words in other languages needs (sinsy-languages 5.4)", async () => {
+        const { instances, createModule } = setup();
+        const loadDictionary = vi.fn(async (voice: string) =>
+            voice === "en"
+                ? undefined
+                : { path: `/espeak-ng-data/${voice}_dict`, bytes: new Uint8Array([voice.length]) }
+        );
+        const engine = createSinsyEngine({
+            createModule,
+            wasmUrl: "/sinsy.wasm",
+            dataUrl: "/sinsy.data",
+            fetch: (async (url: string) =>
+                new Response(url.endsWith(".data") ? DATA : new Uint8Array([0]))) as typeof fetch,
+            compile: async () => ({}) as WebAssembly.Module,
+            loadDictionary,
+        });
+        await engine.sing(
+            "voice en\nnote 960 la 69 0 0 0 0 0\nvoice he\nnote 960 לָה 69 0 0 0 0 0\nvoice ja\nvoice en"
+        );
+        expect(loadDictionary.mock.calls).toEqual([["en"], ["he"], ["ja"]]);
+        expect([...instances[0].files.keys()]).toEqual([
+            "/espeak-ng-data/he_dict",
+            "/espeak-ng-data/ja_dict",
+            "/part.uscore",
+        ]);
+    });
+
     it("fails a part whose language can't be loaded, without starting an instance", async () => {
         const { createModule } = setup();
         const engine = createSinsyEngine({

@@ -71,3 +71,28 @@ test("an English score's Sinsy part downloads no dictionary", async ({ page, con
     expect(dictionaries).toEqual([]);
     expect(errors).toEqual([]);
 });
+
+test("a Hebrew word in an English score downloads the Hebrew dictionary for that word (sinsy-languages 5.4)", async ({
+    page,
+    context,
+}) => {
+    const errors = collectPageErrors(page);
+    const dictionaries = watchDictionaries(context);
+    const app = new AppPage(page);
+    await app.open();
+    await app.uploadScoreText(
+        "mixed.musicxml",
+        readFileSync(FIXTURES.satbShort, "utf8").replace(/<text>song<\/text>/g, "<text>שִׁיר</text>")
+    );
+    await app.waitAllReady();
+
+    const before = await app.playedAudioSha256("Soprano");
+    await app.setVoice("Soprano", "sinsy");
+    await expect.poll(() => app.playedAudioSha256("Soprano"), { timeout: 60_000 }).not.toBe(before);
+    await app.waitReady("Soprano");
+
+    await expect(page.getByText("Sinsy sings the lyrics in")).toContainText("English (Great Britain)");
+    expect(dictionaries).toEqual(["he_dict"]);
+    expect((await app.lyrics("Soprano")).split(" ")).toContain("שִׁיר");
+    expect(errors).toEqual([]);
+});
