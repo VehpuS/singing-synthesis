@@ -25,6 +25,8 @@ describe("ConversionDetailsDialog", () => {
                 .map((h) => h.textContent)
         ).toEqual(["Events", "Debug information"]);
 
+        expect(within(dialog).getByRole("tree", { name: "Events" })).toBeInTheDocument();
+        expect(within(dialog).getByRole("tree", { name: "Debug information" })).toBeInTheDocument();
         await userEvent.click(within(dialog).getByRole("button", { name: "Copy events" }));
         expect(JSON.parse(copied.at(-1)!)).toEqual([{ time: 0, pitch: 60 }]);
         expect(await screen.findByRole("status")).toHaveTextContent("Events of Soprano copied");

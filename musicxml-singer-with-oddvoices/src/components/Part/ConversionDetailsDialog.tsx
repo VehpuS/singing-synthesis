@@ -54,7 +54,12 @@ const DetailsSection: React.FC<{
                 </Button>
             </Box>
             <Box sx={{ overflowX: "auto" }}>
-                <JsonView data={data as object} style={jsonStyle} shouldExpandNode={collapseAllNested} />
+                <JsonView
+                    data={data as object}
+                    style={jsonStyle}
+                    shouldExpandNode={collapseAllNested}
+                    aria-label={title}
+                />
             </Box>
         </Box>
     );
