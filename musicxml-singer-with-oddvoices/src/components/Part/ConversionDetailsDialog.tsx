@@ -21,6 +21,8 @@ export interface ConversionDetailsDialogProps {
     partLabel: string;
     /** The oddvoices events the part is sung from. */
     events: unknown;
+    /** The part's Sinsy input (uscore text), if it has one. */
+    sinsyInput?: string;
     /** What the MusicXML conversion read for the part, if available. */
     debugInfo?: object;
     onClose: () => void;
@@ -31,11 +33,14 @@ export interface ConversionDetailsDialogProps {
 const DetailsSection: React.FC<{
     title: string;
     copyName: string;
-    data: unknown;
+    /** Shown as a collapsible JSON tree and copied as JSON. */
+    data?: unknown;
+    /** Shown and copied as it is, instead of data. */
+    text?: string;
     onCopied: (what: string) => void;
-}> = ({ title, copyName, data, onCopied }) => {
+}> = ({ title, copyName, data, text, onCopied }) => {
     const jsonStyle = useTheme().palette.mode === "dark" ? darkStyles : defaultStyles;
-    const [, copy] = useClipboard(JSON.stringify(data, null, 2));
+    const [, copy] = useClipboard(text ?? JSON.stringify(data, null, 2));
     return (
         <Box component="section" sx={{ display: "grid", gap: 1 }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
@@ -53,26 +58,39 @@ const DetailsSection: React.FC<{
                     Copy
                 </Button>
             </Box>
-            <Box sx={{ overflowX: "auto" }}>
-                <JsonView
-                    data={data as object}
-                    style={jsonStyle}
-                    shouldExpandNode={collapseAllNested}
-                    aria-label={title}
-                />
-            </Box>
+            {text !== undefined ? (
+                // Wrapped rather than scrolled sideways: the lines are short, and the dialog already scrolls.
+                <Typography
+                    component="pre"
+                    variant="body2"
+                    sx={{ m: 0, fontFamily: "monospace", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                >
+                    {text}
+                </Typography>
+            ) : (
+                <Box sx={{ overflowX: "auto" }}>
+                    <JsonView
+                        data={data as object}
+                        style={jsonStyle}
+                        shouldExpandNode={collapseAllNested}
+                        aria-label={title}
+                    />
+                </Box>
+            )}
         </Box>
     );
 };
 
 /**
  * A part's conversion details (`part-cards` "Conversion details are available but out of the way"): the oddvoices
- * events and the debug information, each with a Copy action confirmed by a status message.
+ * events, the Sinsy input (sinsy-wasm-engine 3.2) and the debug information, each with a Copy action confirmed by a
+ * status message.
  */
 export const ConversionDetailsDialog: React.FC<ConversionDetailsDialogProps> = ({
     open,
     partLabel,
     events,
+    sinsyInput,
     debugInfo,
     onClose,
     returnFocusTo,
@@ -95,6 +113,14 @@ export const ConversionDetailsDialog: React.FC<ConversionDetailsDialogProps> = (
             <DialogTitle id={titleId}>Conversion details: {partLabel}</DialogTitle>
             <DialogContent dividers sx={{ display: "grid", gap: 3 }}>
                 <DetailsSection title="Events" copyName="Copy events" data={events} onCopied={setCopied} />
+                {sinsyInput && (
+                    <DetailsSection
+                        title="Sinsy input"
+                        copyName="Copy Sinsy input"
+                        text={sinsyInput}
+                        onCopied={setCopied}
+                    />
+                )}
                 {debugInfo && (
                     <DetailsSection
                         title="Debug information"

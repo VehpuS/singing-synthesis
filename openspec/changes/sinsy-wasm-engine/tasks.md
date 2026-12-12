@@ -26,7 +26,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 - [x] 3.1 `src/sinsyInput/` `generateUscoreForSplit` (design Decision 1) with unit tests: notes and rests, gaps become rests, tempo change (120 → 60 bpm gives the spec's 12 s), melisma, wordless part on "ah", lower-casing and dropped characters, staccato, rounding against the running total over a long part
   - Melismas: the CLI's tie joins tied notes into one note at the last note's pitch, so Decision 1 now joins a same-pitch continuation into the previous note and sings a new pitch on the held syllable's vowel, guessed from the spelling. Checked under Node that `rest`, `note` and no final newline give the expected length.
   - Not checked by ear yet: how the vowel notes sound against the syllable before them (7.2).
-- [ ] 3.2 Make the uscore with the oddvoices JSON when a score is read (`SynthesisInput`), and show it in "Show conversion details" next to the events; component test
+- [x] 3.2 Make the uscore with the oddvoices JSON when a score is read (`SynthesisInput`), and show it in "Show conversion details" next to the events; component test
+  - `readScore` adds `uscore` to each part (`ScorePart`), so the part list carries both inputs; `SynthesisInput` itself comes with the client in 4.2. The dialog shows "Sinsy input" as wrapped text between "Events" and "Debug information", and copies it as it is. Unit test in `readScore.test.ts`, component test in `ConversionDetailsDialog.test.tsx`; the dialog's axe scan in `a11y-axe.spec.ts` now covers the new section.
 
 ## 4. Engine client
 
@@ -60,6 +61,7 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 - [ ] F.5 `synthesize_with_sinsy/setup.sh` lines 34 to 36 use `$a` where they mean `$1`. Seen in the feasibility review.
 - [ ] F.6 Sinsy-NG's uscore reader (`bin/sinsy.cpp`, `CommandHandler::parseCMD`) reads `argv[0]` of an empty line, which it always gets once at the end of the file (undefined behavior; harmless so far). Seen in 2.1 while reading the reader.
 - [ ] F.7 Guess a melisma's vowel from eSpeak's own phonemes for the syllable rather than its spelling (`love` gives `oh` today). Needs a second export from the module; eSpeak's `[[...]]` phoneme input gave different audio from the plain word in a quick check during 3.1, and `[[oU]]` came out as two syllables.
+- [ ] F.8 "Edit lyrics" changes only the oddvoices lyrics; a part sung by Sinsy keeps the score's syllables. Map edited words back onto the notes for Sinsy, or say in the dialog that edits apply to oddvoices voices only. Seen in 3.2.
 
 ## Workflow follow-up
 
