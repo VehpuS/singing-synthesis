@@ -52,7 +52,7 @@ test("a part split by chords downloads with its chord level in the file names @b
     await app.waitAllReady(150_000);
 
     for (const level of [1, 2, 3]) {
-        const part = `Piano - chord level ${level}/3`;
+        const part = `Piano, chord ${level} of 3`;
         const wav = await app.downloadAudio(part);
         expect(wav.suggestedFilename()).toBe(`Piano_chord-level_${level}-3.wav`);
         expect(sha256(await readFile((await wav.path())!))).toBe(await app.playedAudioSha256(part));
@@ -65,12 +65,12 @@ test("a part with two voices downloads each voice with its voice number in the f
     const app = new AppPage(page);
     await app.open();
     await app.upload(FIXTURES.twoVoices);
-    expect(await app.partNames()).toEqual(["Women (voice 1)", "Women (voice 2)"]);
+    expect(await app.partNames()).toEqual(["Women, voice 1", "Women, voice 2"]);
     await app.waitAllReady(150_000);
 
     const lyricsByVoice: Record<number, string> = { 1: "high and bright skies", 2: "low and deep seas" };
     for (const voice of [1, 2]) {
-        const part = `Women (voice ${voice})`;
+        const part = `Women, voice ${voice}`;
         const wav = await app.downloadAudio(part);
         expect(wav.suggestedFilename()).toBe(`Women_(voice_${voice}).wav`);
         expect(sha256(await readFile((await wav.path())!))).toBe(await app.playedAudioSha256(part));

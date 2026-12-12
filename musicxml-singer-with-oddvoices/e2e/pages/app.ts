@@ -35,17 +35,20 @@ export class AppPage {
 
     // --- Parts --------------------------------------------------------------------------------
 
-    /** Every part's region (a `section` named by its level-2 heading, id `part-<index>`), in score order. */
+    /** Every part's region (a `section` named by its full label, id `part-<index>`), in score order. */
     get parts(): Locator {
         return this.page.locator('section[id^="part-"]');
     }
 
-    /** Part names as shown, e.g. "Soprano" or "Piano - chord level 1/3": each part region's heading. */
+    /**
+     * Part names, e.g. "Soprano" or "Piano, chord 1 of 3": each part region's accessible name. A split part's heading
+     * is the part name alone, with its voice and chord level as secondary text; the region's name holds both.
+     */
     async partNames(): Promise<string[]> {
         await expect(this.parts.first()).toBeVisible();
         const names: string[] = [];
         for (const part of await this.parts.all()) {
-            names.push((await part.getByRole("heading", { level: 2 }).innerText()).trim());
+            names.push(((await part.getAttribute("aria-label")) ?? "").trim());
         }
         return names;
     }
@@ -71,7 +74,7 @@ export class AppPage {
     }
 
     async isGenerating(name: string): Promise<boolean> {
-        return this.part(name).getByText("Generating audio output...").isVisible();
+        return this.part(name).getByText("Generating audio…").isVisible();
     }
 
     // --- Transport ----------------------------------------------------------------------------

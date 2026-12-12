@@ -14,7 +14,7 @@ test("a part without lyrics is sung on 'ah' and says so @both", async ({ page })
     const app = new AppPage(page);
     await app.open();
     await app.upload(FIXTURES.noLyrics);
-    const parts = [1, 2, 3, 4].map((level) => `Piano - chord level ${level}/4`);
+    const parts = [1, 2, 3, 4].map((level) => `Piano, chord ${level} of 4`);
     await app.expectPartNames(parts);
     await app.waitAllReady(150_000);
     for (const part of parts) {

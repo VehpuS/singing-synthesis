@@ -4,7 +4,8 @@ import {
     AccordionDetails,
     AccordionSummary,
     Alert,
-    CircularProgress,
+    Box,
+    Button,
     Grid,
     Typography,
     useTheme,
@@ -12,7 +13,11 @@ import {
 import { JsonView, collapseAllNested, darkStyles, defaultStyles } from "react-json-view-lite";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
-import { PartPlayback } from "./PartPlayback";
+import { PartCurrentLyric, PartPlayback } from "./PartPlayback";
+import { PartHeader } from "./PartHeader";
+import { partLabels } from "./partLabels";
+import { partStatus } from "./partStatus";
+import { usePartMix } from "../../playback/usePartMix";
 import { SplitParams, createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { OddVoiceJSON } from "../../oddVoiceJSON/oddVoiceHelpers";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
@@ -24,7 +29,7 @@ import { PartLyrics } from "./PartLyrics";
 import type { PartGenerationError } from "../App/useGenerateAudio";
 import { generationErrorText } from "./generationErrorText";
 import { partSectionId } from "./partSectionId";
-import { colors, focusRingOffset, focusRingWidth } from "../../theme";
+import { colors, focusRingOffset, focusRingWidth, radii } from "../../theme";
 
 export interface PartProps {
     output: OddVoiceJSON;
@@ -34,6 +39,10 @@ export interface PartProps {
     audioOutput?: Uint8Array;
     /** Set when the part's latest generation failed; its previous audio, if any, is kept. */
     generationError?: PartGenerationError;
+    /** The part has audio and new audio is being made for it (lyrics edited or voice changed). */
+    regenerating?: boolean;
+    /** Requests the failed audio again (the error's Retry). */
+    onRetry?: () => void;
     splitIndex: number;
     lyricsEvents: MusicXmlLyricsEvent[];
     debugInfo?: object;
@@ -51,6 +60,8 @@ export const Part: React.FC<PartProps> = ({
     hasNoLyrics,
     audioOutput,
     generationError,
+    regenerating,
+    onRetry,
     splitIndex,
     debugInfo,
     lyricsEvents,
@@ -58,9 +69,11 @@ export const Part: React.FC<PartProps> = ({
     setOddVoiceOutputs,
 }) => {
     const jsonStyle = useTheme().palette.mode === "dark" ? darkStyles : defaultStyles;
-    const partLabel = `${splitParams.partName}${splitParams.numVoices > 1 ? ` (voice ${splitParams.voice})` : ""}${
-        splitParams.largestChordLvl > 1 ? ` - chord level ${splitParams.chordLevel}/${splitParams.largestChordLvl}` : ""
-    }`;
+    const labels = partLabels(splitParams);
+    const partLabel = labels.label;
+    const { mix, anySoloed } = usePartMix(splitIndex);
+    const status = partStatus({ hasAudio: !!audioOutput, regenerating, failed: !!generationError, mix, anySoloed });
+    const headingId = `${partSectionId(splitIndex)}-heading`;
     return (
         <Grid
             item
@@ -68,11 +81,17 @@ export const Part: React.FC<PartProps> = ({
             direction="column"
             component="section"
             id={partSectionId(splitIndex)}
-            aria-labelledby={`${partSectionId(splitIndex)}-heading`}
+            // The full label, not the heading alone: split parts share a heading ("Soprano").
+            aria-label={partLabel}
             // The target of "Skip to parts"; not a Tab stop of its own.
             tabIndex={-1}
             sx={(theme) => ({
-                borderRadius: 1,
+                gap: 0.75,
+                paddingBlock: 1.25,
+                paddingInline: 1.5,
+                borderRadius: `${radii.md}px`,
+                backgroundColor: "background.paper",
+                boxShadow: theme.shadows[1],
                 "&:focus": { outline: "none" },
                 "&:focus-visible": {
                     outline: `${focusRingWidth}px solid ${colors[theme.palette.mode].focusRing}`,
@@ -80,32 +99,41 @@ export const Part: React.FC<PartProps> = ({
                 },
             })}
         >
-            <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={2} pb={1}>
-                <Grid item>
-                    <Typography variant="subtitle1" component="p">
-                        Part {splitIndex + 1}
-                    </Typography>
-                </Grid>
-                <Grid item>
-                    <Typography variant="h6" component="h2" id={`${partSectionId(splitIndex)}-heading`} color="primary">
-                        {partLabel}
-                    </Typography>
-                </Grid>
-            </Grid>
-            {hasNoLyrics && (
-                <Typography variant="body2" color="text.secondary" pb={1}>
-                    This part has no lyrics in the score, so it is sung on &ldquo;ah&rdquo;.
+            <PartHeader labels={labels} status={status} headingId={headingId} />
+            {status.state === "generating" && (
+                <Typography variant="body2" color="text.secondary">
+                    Generating audio…
                 </Typography>
             )}
             {generationError && (
-                <Alert severity="error" sx={{ marginBlockEnd: 1 }}>
+                <Alert
+                    severity="error"
+                    action={
+                        onRetry && (
+                            <Button color="inherit" aria-label={`Retry ${partLabel}`} onClick={onRetry}>
+                                Retry
+                            </Button>
+                        )
+                    }
+                >
                     {generationErrorText(generationError)}
                 </Alert>
             )}
-            {audioOutput ? (
+            {audioOutput && (
+                // Its height is kept while stopped, so the card does not jump when playback starts.
+                <Box sx={{ minHeight: 24 }}>
+                    <PartCurrentLyric lyricsEvents={lyricsEvents} />
+                </Box>
+            )}
+            {hasNoLyrics && (
+                <Typography variant="body2" color="text.secondary">
+                    This part has no lyrics in the score, so it is sung on &ldquo;ah&rdquo;.
+                </Typography>
+            )}
+            {audioOutput && (
                 <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={1}>
                     <Grid item>
-                        <PartPlayback splitIndex={splitIndex} lyricsEvents={lyricsEvents} />
+                        <PartPlayback splitIndex={splitIndex} />
                     </Grid>
                     <PartDownloads output={output} splitParams={splitParams} audioOutput={audioOutput} />
                     <Grid item>
@@ -116,13 +144,6 @@ export const Part: React.FC<PartProps> = ({
                             setCustomVoicePerPart={setCustomVoicePerPart}
                         />
                     </Grid>
-                </Grid>
-            ) : generationError ? null : (
-                <Grid item container direction="row" justifyContent="flex-start" alignItems="center" p={1} gap={3}>
-                    <CircularProgress size={20} aria-hidden="true" />
-                    <Typography variant="subtitle1" component="p">
-                        Generating audio output...
-                    </Typography>
                 </Grid>
             )}
             <PartLyrics output={output} splitIndex={splitIndex} setOddVoiceOutputs={setOddVoiceOutputs} />

@@ -23,6 +23,14 @@ See proposal.md (Why). `Part/index.tsx` composes `PartAudio` (replaced by `PartC
 
 `PartCard` = header (`h2` part name; secondary line from `splitParams`; status chip when not ready) → `PartMixer` → `PartCurrentLyric` → footer (`VoiceSelect`, `PartMenu` button). Tab order follows visual order: Mute, Solo, volume, Voice, More actions. The header is not interactive. On desktop the card is a compact row-like card in the mixer column; on phones it is full width.
 
+Approved with the mockup (task 1.1, "Build it as shown"; the "Part card" board in `responsive-layout-and-design-tokens/mockups/layouts.html`):
+
+- Header: the part name as the `h2`; a split part's voice and chord level as secondary text ("Voice 2 · chord 1 of 2"); a status chip on the right, "Generating…", "Regenerating…", "Failed", or for a ready part "Muted", "Solo" or "Silenced by solo" (muted first: a muted part is silent even when soloed). No "Part N" label.
+- The card is a region named by the part's full label ("Soprano, voice 2, chord 1 of 2"), since split parts share a heading; controls name their target with the same label.
+- Phone portrait: Mute and Solo with text, then Voice and More at the end of the row; the volume slider on its own row; then the current lyric. Phone landscape and the 400 px desktop column: one row of icon-only Mute and Solo, the slider, Voice and More, then the current lyric. The current-lyric line keeps its height while stopped.
+- Generating: "Generating audio…" in place of the lyric, controls unavailable. Failed: the error and a Retry in place of the lyric.
+- Menu order: Edit lyrics | Download audio (.wav), Download JSON, Copy lyrics | Show conversion details (dividers between the groups); downloads and copy are unavailable until the part is ready.
+
 - *Alternative: keep accordions for Lyrics / Events / Debug.* Lost: accordions with buttons in their summaries produce the nesting bug, and three disclosures per part on an 8-part score is a long, uniform list (Miller, jobs filter).
 
 ### 2. Mixer controls
