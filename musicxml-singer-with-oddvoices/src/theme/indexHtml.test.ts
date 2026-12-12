@@ -13,6 +13,8 @@ describe("index.html", () => {
         const viewport = doc.querySelector('meta[name="viewport"]')?.getAttribute("content") ?? "";
         expect(viewport).toContain("width=device-width");
         expect(viewport).toContain("viewport-fit=cover");
+        // The page shrinks with the on-screen keyboard, so a full-screen dialog's actions stay above it.
+        expect(viewport).toContain("interactive-widget=resizes-content");
     });
 
     it.each([

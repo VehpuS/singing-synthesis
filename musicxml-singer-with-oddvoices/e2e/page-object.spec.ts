@@ -44,6 +44,11 @@ test("page object drives every control in today's UI", async ({ page }) => {
     expect((await app.downloadAudio(PARTS[0])).suggestedFilename()).toBe("Piano_chord-level_1-3.wav");
     expect((await app.downloadJson(PARTS[0])).suggestedFilename()).toBe("Piano_chord-level_1-3.json");
 
+    const details = await app.openConversionDetails(PARTS[0]);
+    await expect(details.getByRole("button", { name: "Copy events" })).toBeVisible();
+    await details.getByRole("button", { name: "Close" }).click();
+    await expect(details).toBeHidden();
+
     await app.editLyrics(PARTS[1], "la la la");
     await app.waitReady(PARTS[1]);
     expect(await app.lyrics(PARTS[1])).toBe("la la la");

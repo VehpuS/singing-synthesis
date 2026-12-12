@@ -1,0 +1,43 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import { ConversionDetailsDialog } from "./ConversionDetailsDialog";
+
+const { copied } = vi.hoisted(() => ({ copied: [] as string[] }));
+vi.mock("react-use-clipboard", () => ({ default: (text: string) => [false, () => copied.push(text)] }));
+
+describe("ConversionDetailsDialog", () => {
+    it("shows the events and the debug information, each with a Copy button (spec: Arranger reporting a bug)", async () => {
+        render(
+            <ConversionDetailsDialog
+                open
+                partLabel="Soprano"
+                events={[{ time: 0, pitch: 60 }]}
+                debugInfo={{ lyricsEvents: [] }}
+                onClose={vi.fn()}
+            />
+        );
+        const dialog = screen.getByRole("dialog", { name: "Conversion details: Soprano" });
+        expect(
+            within(dialog)
+                .getAllByRole("heading", { level: 3 })
+                .map((h) => h.textContent)
+        ).toEqual(["Events", "Debug information"]);
+
+        await userEvent.click(within(dialog).getByRole("button", { name: "Copy events" }));
+        expect(JSON.parse(copied.at(-1)!)).toEqual([{ time: 0, pitch: 60 }]);
+        expect(await screen.findByRole("status")).toHaveTextContent("Events of Soprano copied");
+
+        await userEvent.click(within(dialog).getByRole("button", { name: "Copy debug information" }));
+        expect(JSON.parse(copied.at(-1)!)).toEqual({ lyricsEvents: [] });
+    });
+
+    it("leaves out the debug section when there is none, and closes", async () => {
+        const onClose = vi.fn();
+        render(<ConversionDetailsDialog open partLabel="Soprano" events={[]} onClose={onClose} />);
+        expect(screen.queryByRole("heading", { name: "Debug information" })).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: "Close" }));
+        expect(onClose).toHaveBeenCalled();
+    });
+});

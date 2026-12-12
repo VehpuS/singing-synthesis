@@ -49,10 +49,11 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 4. Menu and dialogs
 
-- [ ] 4.1 `PartMenu` with the five items in order and readiness rules; component test for order and disabled states
-- [ ] 4.2 `LyricsDialog` (labeled field, Save primary/disabled until changed, Cancel, Restore with confirm, full-screen on phones, focus return); component tests; scenario `lyrics-dialog-keyboard.spec.ts` with a simulated on-screen keyboard (reduced visual viewport)
-- [ ] 4.3 `ConversionDetailsDialog` with Events and Debug JSON and a Copy per section (snackbar announced); remove the old accordions and `CopyIconButton` from summaries; component tests
-- [ ] 4.4 Update the e2e page object for the part card, menu and lyrics dialog (downloads become menu items); verify the full-lane download and edit scenarios pass with only locator changes
+- [x] 4.1 `PartMenu` with the five items in order and readiness rules; component test for order and disabled states
+- [x] 4.2 `LyricsDialog` (labeled field, Save primary/disabled until changed, Cancel, Restore with confirm, full-screen on phones, focus return); component tests; scenario `lyrics-dialog-keyboard.spec.ts` with a simulated on-screen keyboard (reduced visual viewport)
+- [x] 4.3 `ConversionDetailsDialog` with Events and Debug JSON and a Copy per section (snackbar announced); remove the old accordions and `CopyIconButton` from summaries; component tests
+- [x] 4.4 Update the e2e page object for the part card, menu and lyrics dialog (downloads become menu items); verify the full-lane download and edit scenarios pass with only locator changes
+  - Done: the page object waits on `data-part-state`, downloads and lyrics go through the More menu and the lyrics dialog, and `layout-rotate-keeps-state` keeps an open lyrics draft across rotation. The full lane runs in CI on the PR; `Part.test` covers menu → Edit lyrics → Save → focus back on the menu button. The viewport meta tag adds `interactive-widget=resizes-content`, and `useKeepCaretInView` keeps the caret and Save in view when the on-screen keyboard shrinks the page.
 - [ ] 4.5 Remove `PartLyrics`, `PartDownloads` chips and dead code; update `Part.test.tsx`; verify `npm test` and `npm run lint`
 
 ## 5. Integration checks

@@ -96,6 +96,10 @@ export const createAppTheme = (scheme: ColorScheme, { reducedMotion = false } = 
             MuiIconButton: {
                 styleOverrides: { root: { minHeight: minTarget, minWidth: minTarget } },
             },
+            MuiMenuItem: {
+                // MUI drops menu items to their content's height (about 36 px) from the small breakpoint up.
+                styleOverrides: { root: { minHeight: minTarget, "@media (min-width: 0px)": { minHeight: minTarget } } },
+            },
             MuiSlider: {
                 styleOverrides: {
                     thumb: {

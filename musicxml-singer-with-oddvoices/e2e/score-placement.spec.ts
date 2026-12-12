@@ -106,9 +106,17 @@ test("desktop: the score is shown beside the part list, both at once, without sc
     expect(partsBox.width, "part list column 380–440 px").toBeGreaterThanOrEqual(380);
     expect(partsBox.width).toBeLessThanOrEqual(440);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), "page scrolls").toBe(true);
-    // Every part is in the part list column (the compact cards that fit all four on screen come with
-    // accessible-part-mixer-controls; until then the column scrolls).
+    // Every part is in the part list column, and all four compact cards are in view at once, without scrolling the
+    // column (responsive-layout-and-design-tokens F.5, done by accessible-part-mixer-controls).
     await app.expectPartNames(["Soprano", "Alto", "Tenor", "Bass"]);
+    for (const part of ["Soprano", "Alto", "Tenor", "Bass"]) {
+        const card = await box(app.part(part));
+        expect(card.y, `${part} card starts in the column`).toBeGreaterThanOrEqual(partsBox.y - 1);
+        expect(card.y + card.height, `${part} card ends in the column`).toBeLessThanOrEqual(
+            partsBox.y + partsBox.height + 1
+        );
+    }
+    expect(await page.getByRole("main").evaluate((main) => main.scrollTop), "the column is not scrolled").toBe(0);
 
     // The toggle hides and shows it.
     await app.scoreToggle().click();

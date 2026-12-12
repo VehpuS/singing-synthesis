@@ -62,9 +62,9 @@ export class AppPage {
         return this.page.getByRole("region", { name, exact: true });
     }
 
-    /** Wait until the part's audio is generated (its audio download becomes available). */
+    /** Wait until the part's audio is generated and current (its card is ready, not generating or regenerating). */
     async waitReady(name: string, timeout?: number) {
-        await expect(this.part(name).getByRole("link", { name: "Download Audio (.wav)" })).toBeVisible({ timeout });
+        await expect(this.part(name)).toHaveAttribute("data-part-state", "ready", { timeout });
     }
 
     async waitAllReady(timeout?: number) {
@@ -74,7 +74,22 @@ export class AppPage {
     }
 
     async isGenerating(name: string): Promise<boolean> {
-        return this.part(name).getByText("Generating audio…").isVisible();
+        return (await this.part(name).getAttribute("data-part-state")) === "generating";
+    }
+
+    /** Open a part's "More actions" menu; returns the menu. */
+    async openPartMenu(name: string): Promise<Locator> {
+        await this.part(name)
+            .getByRole("button", { name: `More actions for ${name}`, exact: true })
+            .click();
+        const menu = this.page.getByRole("menu", { name: `More actions for ${name}`, exact: true });
+        await expect(menu).toBeVisible();
+        return menu;
+    }
+
+    /** Choose an item of a part's "More actions" menu. */
+    async choosePartAction(name: string, item: string) {
+        await (await this.openPartMenu(name)).getByRole("menuitem", { name: item, exact: true }).click();
     }
 
     // --- Transport ----------------------------------------------------------------------------
@@ -211,14 +226,14 @@ export class AppPage {
         return (await read())!;
     }
 
-    private async download(name: string, linkName: string): Promise<Download> {
+    private async download(name: string, item: string): Promise<Download> {
         const downloadEvent = this.page.waitForEvent("download");
-        await this.part(name).getByRole("link", { name: linkName }).click();
+        await this.choosePartAction(name, item);
         return downloadEvent;
     }
 
     downloadAudio(name: string): Promise<Download> {
-        return this.download(name, "Download Audio (.wav)");
+        return this.download(name, "Download audio (.wav)");
     }
 
     downloadJson(name: string): Promise<Download> {
@@ -227,19 +242,24 @@ export class AppPage {
 
     // --- Edits --------------------------------------------------------------------------------
 
-    /** Open a part's lyrics editor without changing anything; returns its text area. */
+    /** A part's lyrics dialog ("Edit lyrics: <part>"). */
+    lyricsDialog(name: string): Locator {
+        return this.page.getByRole("dialog", { name: `Edit lyrics: ${name}`, exact: true });
+    }
+
+    /** Open a part's lyrics dialog (More actions → Edit lyrics) without changing anything; returns its "Lyrics" field. */
     async openLyricsEditor(name: string): Promise<Locator> {
-        const part = this.part(name);
-        await part.getByRole("button", { name: "Lyrics", exact: true }).click();
-        await part.getByRole("button", { name: "Edit", exact: true }).click();
-        // The lyrics text area has no label; TextareaAutosize's hidden twin is not a textbox.
-        return part.getByRole("textbox");
+        await this.choosePartAction(name, "Edit lyrics");
+        const field = this.lyricsDialog(name).getByRole("textbox", { name: "Lyrics" });
+        await expect(field).toBeVisible();
+        return field;
     }
 
     /** Replace a part's lyrics and save; the part then regenerates. */
     async editLyrics(name: string, lyrics: string) {
         await (await this.openLyricsEditor(name)).fill(lyrics);
-        await this.part(name).getByRole("button", { name: "Save", exact: true }).click();
+        await this.lyricsDialog(name).getByRole("button", { name: "Save", exact: true }).click();
+        await expect(this.lyricsDialog(name)).toBeHidden();
     }
 
     /** The note a part shows when the score gives it no words and it is sung on "ah". */
@@ -247,17 +267,20 @@ export class AppPage {
         return this.part(name).getByText(/has no lyrics in the score/);
     }
 
+    /** A part's lyrics, read from its lyrics dialog, which is then cancelled. */
     async lyrics(name: string): Promise<string> {
-        const part = this.part(name);
-        const editButton = part.getByRole("button", { name: "Edit", exact: true });
-        if (!(await editButton.isVisible())) {
-            await part.getByRole("button", { name: "Lyrics", exact: true }).click();
-        }
-        // In view mode the lyrics are the paragraph after the Edit / Restore buttons. textContent, not innerText: in
-        // CI WebKit gave an empty innerText for the visible paragraph of a just-opened accordion.
-        const lyrics = part.locator(".MuiAccordionDetails-root p").first();
-        await expect(lyrics).toBeVisible();
-        return ((await lyrics.textContent()) ?? "").trim();
+        const value = await (await this.openLyricsEditor(name)).inputValue();
+        await this.lyricsDialog(name).getByRole("button", { name: "Cancel", exact: true }).click();
+        await expect(this.lyricsDialog(name)).toBeHidden();
+        return value;
+    }
+
+    /** Open a part's conversion details (More actions → Show conversion details); returns the dialog. */
+    async openConversionDetails(name: string): Promise<Locator> {
+        await this.choosePartAction(name, "Show conversion details");
+        const dialog = this.page.getByRole("dialog", { name: `Conversion details: ${name}`, exact: true });
+        await expect(dialog).toBeVisible();
+        return dialog;
     }
 
     /** Change a part's voice; the part then regenerates. */

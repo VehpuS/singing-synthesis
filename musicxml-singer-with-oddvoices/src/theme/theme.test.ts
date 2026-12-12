@@ -22,11 +22,13 @@ describe.each<ColorScheme>(["light", "dark"])("createAppTheme(%s)", (scheme) => 
         expect(theme.typography.button.textTransform).toBe("none");
     });
 
-    it("gives icon buttons and buttons a 44 px minimum target", () => {
+    it("gives icon buttons, buttons and menu items a 44 px minimum target", () => {
         const iconButton = theme.components?.MuiIconButton?.styleOverrides?.root as Record<string, unknown>;
         const button = theme.components?.MuiButton?.styleOverrides?.root as Record<string, unknown>;
         expect(iconButton).toMatchObject({ minWidth: minTarget, minHeight: minTarget });
         expect(button).toMatchObject({ minWidth: minTarget, minHeight: minTarget });
+        const menuItem = theme.components?.MuiMenuItem?.styleOverrides?.root as Record<string, unknown>;
+        expect(menuItem).toMatchObject({ minHeight: minTarget });
     });
 
     it("draws a focus-visible ring in the focus colour", () => {
