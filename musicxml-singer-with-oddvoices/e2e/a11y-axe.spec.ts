@@ -6,7 +6,7 @@ import { axeViolations } from "./helpers/axe";
 import { AppPage } from "./pages/app";
 
 // CLAUDE.md UI rules (WCAG 2.2 AA), responsive-layout-and-design-tokens 6.1 and accessible-part-mixer-controls 5.1
-// (ui-accessibility spec): axe finds no violations in the empty, generating, ready, playing, part-menu, lyrics-dialog,
+// (ui-accessibility spec): axe finds no violations in the empty, generating, ready, playing, voice-menu, part-menu, lyrics-dialog,
 // details-dialog and score-open states, in both colour schemes, at each reference viewport (one project per viewport).
 // The fast lane runs this file on every pull request.
 
@@ -50,6 +50,13 @@ for (const scheme of ["light", "dark"] as const) {
         await expect.poll(() => app.isPlaying()).toBe(true);
         expect(await scan(page), "playing").toEqual([]);
         await app.pause();
+
+        // The Voice menu, grouped by engine (sinsy-wasm-engine 5.1).
+        await app.part("Alto").getByRole("combobox", { name: "Voice for Alto" }).click();
+        await expect(page.getByRole("listbox")).toBeVisible();
+        expect(await scan(page), "voice menu").toEqual([]);
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("listbox")).toBeHidden();
 
         await app.openPartMenu("Alto");
         expect(await scan(page), "part menu").toEqual([]);

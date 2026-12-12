@@ -70,9 +70,9 @@ The compiled English data subset (`phondata`, `phonindex`, `phontab`, `intonatio
 
 ### 6. Sinsy is one more option in the Voice select, in its own group
 
-The menu lists two groups: "oddvoices" with air, cicada and quake, then "Sinsy" with one option, "sinsy", whose secondary text reads "English only · robotic · small download". Group labels are `ListSubheader`s (not focusable, announced as group labels). The closed select shows "sinsy" like any voice. Same control, same place and same size in phone portrait, phone landscape and desktop, so no layout changes; the menu's rows stay 44 px tall.
+The menu lists two groups: "oddvoices" with air, cicada and quake, then "Sinsy" with one option, "sinsy", whose secondary text reads "English only · robotic · small download". Group labels are `ListSubheader`s (not focusable, skipped by the arrow keys, and each a `role="group"` that owns its options, so screen readers announce the group). The closed select shows "sinsy" like any voice. Same control, same place and same size in phone portrait, phone landscape and desktop, so no layout changes; the menu's rows stay 44 px tall.
 
-To be approved in task 1.1 with a screenshot of the open menu in each layout, after the user has listened to the spike's WAVs.
+Approved on 2026-12-12 (task 1.1): the user listened to the spike's WAVs and approved the open menu from screenshots in all three layouts, with one change from this text: each option is named by all it shows ("sinsy" then its secondary text), because axe requires an option's name to contain its visible label.
 
 - *Alternative: a separate "Engine" select per part.* Lost: Hick's law and `ui-consistency` (a second control per part on every card, with one option on one side).
 - *Alternative: a score-wide engine switch in the top bar.* Lost for now: mixing engines per part is free with the routing client, and a top-bar control costs room on phone portrait. Can come later as "use for all parts".

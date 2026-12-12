@@ -169,6 +169,14 @@ jobs:
               run: npx playwright install-deps chromium webkit
             - name: Browser tests
               run: npm run e2e
+            - name: Upload the pictures of the open Voice menu
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: voice-menu-screenshots
+                  path: musicxml-singer-with-oddvoices/test-results/e2e/**/voice-menu-*.png
+                  if-no-files-found: ignore
+                  retention-days: 14
             - name: Upload report and traces
               if: failure()
               uses: actions/upload-artifact@v4
