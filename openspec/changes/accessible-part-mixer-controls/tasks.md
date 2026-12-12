@@ -14,7 +14,10 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - `plugin:jsx-a11y/recommended` is on. Today's code passes it unchanged, since MUI renders the native elements. A throwaway `<img>` without `alt` confirmed the rule runs.
   - `e2e/helpers/axe.ts` (`axeViolations`) replaces the scan in `a11y-axe.spec.ts`. `e2e/helpers/targets.ts` (`targetProblems`) finds controls under 44 × 44 px and overlapping controls.
   - `e2e/a11y-helpers.spec.ts` self-tests both on fixed pages. Each check fails on its bad page and passes on the clean one.
-- [ ] 2.2 Make upload keyboard-reachable (remove `tabIndex={-1}`); component test that Tab reaches it and Enter opens the chooser (input `click` spy); scenario `upload-keyboard.spec.ts`
+- [x] 2.2 Make upload keyboard-reachable (remove `tabIndex={-1}`); component test that Tab reaches it and Enter opens the chooser (input `click` spy); scenario `upload-keyboard.spec.ts`
+  - Already a real button: `responsive-layout-and-design-tokens` 3.3 rewrote `UploadButton` (no `tabIndex={-1}`; it calls the hidden input's `click()`). This slice adds the tests.
+  - `UploadButton.test.tsx`: Tab reaches the button (text and icon-only forms), Enter and Space each open the chooser, and the hidden input is never a Tab stop.
+  - `e2e/upload-keyboard.spec.ts` runs on a fresh page in every project: Tab until an upload control has focus, Enter opens the file chooser, and the chosen score loads. The scenario must listen for the chooser before the first key press: a listener added just before Enter misses it at random (Playwright switches on interception asynchronously).
 - [ ] 2.3 Heading outline and `SkipLink`; component test of heading levels; scenario for "Skip to parts"
 
 ## 3. Part card
