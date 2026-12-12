@@ -7,6 +7,7 @@ on:
         paths:
             - ".github/workflows/deploy-musicxml-singer-with-oddvoices.yml"
             - "musicxml-singer-with-oddvoices/src/**"
+            - "musicxml-singer-with-oddvoices/index.html"
             - "musicxml-singer-with-oddvoices/package.json"
             - "musicxml-singer-with-oddvoices/package-lock.json"
             - "musicxml-singer-with-oddvoices/public/**"
