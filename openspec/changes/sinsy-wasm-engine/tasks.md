@@ -43,10 +43,11 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 ## 5. Voice select
 
 - [x] 5.1 Group the Voice menu as approved in 1.1, listing every voice in place of `menuVoices` (`ListSubheader` group labels, Sinsy secondary text, 44 px rows); component tests for group labels, option names and the closed value; axe and `layout-*` scenarios with the menu open in all three layouts
-  - `voiceGroups` and `voiceDescriptions` in `oddvoicesUtils.tsx` replace `menuVoices`. A group label takes none of the props MUI `Select` gives its children, so it is not an option and choosing nothing on click; it is a `role="group"` owning its options (`aria-owns`) and is skipped by the arrow keys (`muiSkipListHighlight`).
+  - `voiceGroups` and `voiceDescriptions` in `oddvoicesUtils.tsx` replace `menuVoices`. A group label takes none of the props MUI `Select` gives its children, so it is not an option and a click on it chooses nothing; it is a `role="group"` owning its options (`aria-owns`) and is skipped by the arrow keys (`muiSkipListHighlight`).
   - Options are named by all their text, so the Sinsy option's name starts "sinsy" and goes on with its description (axe `label-content-name-mismatch` flagged a name of "sinsy" alone). The page object's `setVoice` matches the voice at the start of the name.
   - Tests: `VoiceSelect.test.tsx` (groups, owned options, names, closed value, label click, arrow keys), the axe scan in `a11y-axe.spec.ts` with the menu open, and `layout-voice-menu.spec.ts` (fits each layout, 44 px rows, keyboard), which also saves a picture of the open menu, uploaded as the `voice-menu-screenshots` artifact.
-- [ ] 5.2 Fast-lane scenario `voice-sinsy.spec.ts` (`@both`): choose "sinsy" for the bass, it regenerates, the other parts keep their audio, no Sinsy request before the choice
+- [x] 5.2 Fast-lane scenario `voice-sinsy.spec.ts` (`@both`): choose "sinsy" for the bass, it regenerates, the other parts keep their audio, no Sinsy request before the choice
+  - "Sinsy was used" is either lane's sign: the fast lane's fake Sinsy logs each start, init and sing to `globalThis.__fakeSinsyCalls` (`SINSY_CALLS`), and the full lane fetches the real module or worker (`sinsy_wasm`, `sinsy.worker`). Both are empty until the bass chooses "sinsy". The fake Sinsy tone is quieter than the fake oddvoices tone (`FAKE_SINSY_AMPLITUDE`), so a part switched to Sinsy plays different bytes in the fast lane too. Being `@both`, the scenario is also the first run of the real module in a browser.
 - [ ] 5.3 Full-lane scenario `@full`: sing the SATB sample with the alto on Sinsy in Chromium; the alto WAV's length matches the soprano's within the spec's tolerance, and switching away and back gives identical bytes
 
 ## 6. Credits and docs

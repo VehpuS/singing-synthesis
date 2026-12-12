@@ -39,7 +39,12 @@ export const fakeToneForPart = (oddVoiceJson: OddVoiceJSON): { frequency: number
 };
 
 /** A mono 16-bit PCM WAV file holding a sine tone. */
-export const createToneWav = (frequency: number, seconds: number, sampleRate = FAKE_SAMPLE_RATE): Uint8Array => {
+export const createToneWav = (
+    frequency: number,
+    seconds: number,
+    sampleRate = FAKE_SAMPLE_RATE,
+    amplitude = AMPLITUDE
+): Uint8Array => {
     const frames = Math.max(1, Math.round(seconds * sampleRate));
     const dataBytes = frames * 2;
     const buffer = new ArrayBuffer(44 + dataBytes);
@@ -61,7 +66,7 @@ export const createToneWav = (frequency: number, seconds: number, sampleRate = F
     writeAscii(36, "data");
     view.setUint32(40, dataBytes, true);
     for (let i = 0; i < frames; i++) {
-        const sample = Math.sin((2 * Math.PI * frequency * i) / sampleRate) * AMPLITUDE;
+        const sample = Math.sin((2 * Math.PI * frequency * i) / sampleRate) * amplitude;
         view.setInt16(44 + i * 2, Math.round(sample * 0x7fff), true);
     }
     return new Uint8Array(buffer);
