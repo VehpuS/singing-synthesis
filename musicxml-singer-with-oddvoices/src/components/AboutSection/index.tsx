@@ -21,7 +21,9 @@ export const AboutSection: React.FC = () => {
             </Grid>
 
             <Grid item>
-                <Typography variant="h6">Phonetic entry</Typography>
+                <Typography variant="h6" component="h3">
+                    Phonetic entry
+                </Typography>
             </Grid>
             <Grid item container gap={3}>
                 <Typography textAlign="start" variant="body1">

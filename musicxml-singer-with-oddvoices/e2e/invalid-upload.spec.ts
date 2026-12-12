@@ -15,7 +15,7 @@ test("a file that is not MusicXML is reported to the user, without an uncaught e
     await app.upload(FIXTURES.notMusicXml);
 
     await expect(page.getByRole("alert")).toHaveText("“not-musicxml.xml” is not a MusicXML score this app can read.");
-    expect(await page.getByRole("heading", { name: /^Part \d+$/ }).count()).toBe(0);
+    await expect(app.parts).toHaveCount(0);
     expect(errors).toEqual([]);
 });
 

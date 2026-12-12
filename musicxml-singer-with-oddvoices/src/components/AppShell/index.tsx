@@ -7,6 +7,8 @@ export interface AppShellProps {
     layout: Layout;
     /** The top bar. */
     top: React.ReactNode;
+    /** Links rendered before the top bar, so the first Tab reaches them (`SkipLinks`). */
+    skipLinks?: React.ReactNode;
     /** The part list (and, on phones, About); it scrolls on its own. */
     children: React.ReactNode;
     /** The score pane while the score is shown; it scrolls on its own. */
@@ -54,6 +56,7 @@ const arrangement = (layout: Layout, withScore: boolean, scoreExpanded: boolean)
 export const AppShell: React.FC<AppShellProps> = ({
     layout,
     top,
+    skipLinks,
     children,
     score,
     scoreExpanded = false,
@@ -113,6 +116,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     boxShadow: (theme) => `inset 0 -1px 0 ${theme.palette.divider}`,
                 }}
             >
+                {skipLinks}
                 {top}
             </Box>
             <Box

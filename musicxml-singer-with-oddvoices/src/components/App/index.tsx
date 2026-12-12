@@ -20,6 +20,8 @@ import { AboutSection } from "../AboutSection";
 import { AppShell } from "../AppShell";
 import { LicenseFooter } from "../LicenseFooter";
 import { Part } from "../Part";
+import { partSectionId } from "../Part/partSectionId";
+import { SkipLinks } from "../SkipLinks";
 import { StatusArea } from "../StatusArea";
 import { TopBar } from "../TopBar";
 import { TransportBar } from "../TransportBar";
@@ -81,6 +83,10 @@ function App() {
         </>
     );
 
+    const hasParts = !isLoadingApp && oddVoiceOutputs.length > 0;
+    // The parts are covered by the score in phone portrait and hidden while it is expanded in landscape.
+    const partsShown = hasParts && !(scoreOpen && layout === "portrait") && !(scoreExpanded && layout === "landscape");
+
     return (
         <PlaybackProvider
             audioOutputs={audioOutputs}
@@ -89,6 +95,29 @@ function App() {
         >
             <AppShell
                 layout={layout}
+                skipLinks={
+                    hasParts && (
+                        <SkipLinks
+                            links={[
+                                ...(partsShown
+                                    ? [
+                                          {
+                                              label: "Skip to parts",
+                                              target: () => document.getElementById(partSectionId(0)),
+                                          },
+                                      ]
+                                    : []),
+                                {
+                                    label: "Skip to playback",
+                                    target: () =>
+                                        document.querySelector<HTMLElement>(
+                                            '[role="group"][aria-label="Playback"] button:not(:disabled)'
+                                        ),
+                                },
+                            ]}
+                        />
+                    )
+                }
                 top={
                     <TopBar
                         layout={layout}
@@ -190,11 +219,10 @@ function App() {
                     {layout !== "desktop" && (
                         <>
                             <Accordion>
-                                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                                    <Typography variant="h6" component="h2">
-                                        About Oddvoices
-                                    </Typography>
-                                </AccordionSummary>
+                                {/* The heading wraps the button: a heading inside a button is not listed as one. */}
+                                <Typography variant="h6" component="h2">
+                                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>About Oddvoices</AccordionSummary>
+                                </Typography>
                                 <AccordionDetails>
                                     <AboutSection />
                                 </AccordionDetails>

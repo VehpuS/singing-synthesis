@@ -55,7 +55,9 @@ export const PartLyrics: React.FC<PartLyricsProps> = ({ output, splitIndex, setO
         <Accordion>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
                 {/* Copy lives in the details: a button inside the summary's button is nested interactive content. */}
-                <Typography variant="subtitle2">Lyrics</Typography>
+                <Typography variant="subtitle2" component="p">
+                    Lyrics
+                </Typography>
             </AccordionSummary>
             <AccordionDetails>
                 {

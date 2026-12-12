@@ -58,7 +58,9 @@ export const PhonemeGuide: React.FC = () => {
     return (
         <Accordion>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                <Typography variant="subtitle1">Phoneme Guide</Typography>
+                <Typography variant="subtitle1" component="p">
+                    Phoneme Guide
+                </Typography>
             </AccordionSummary>
             <AccordionDetails sx={{ paddingInline: 0 }}>
                 {/* Sized from the type scale with tight cells, so the table fits a 320 px screen (the comma lists wrap). */}

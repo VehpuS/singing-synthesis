@@ -26,13 +26,21 @@ const problems = (page: Page) =>
             }
             return null;
         };
+        // Shown to screen readers only (1 px, clipped): a skip link until it is focused, a title that does not fit.
+        const visuallyHidden = (element: Element) => {
+            for (let node: Element | null = element; node; node = node.parentElement) {
+                if (getComputedStyle(node).clipPath === "inset(50%)" && node.getBoundingClientRect().width <= 1)
+                    return true;
+            }
+            return false;
+        };
         const controls = document.querySelectorAll<HTMLElement>(
             "button, [role=button], [role=combobox], [role=slider], input[type=range], a[href], [role=menuitem]"
         );
         for (const control of controls) {
             const box = control.getBoundingClientRect();
             if (box.width === 0 && box.height === 0) continue; // hidden (e.g. a closed section's contents)
-            if (control.closest("[aria-hidden=true]")) continue;
+            if (control.closest("[aria-hidden=true]") || visuallyHidden(control)) continue;
             if (box.left < -0.5 || box.right > width + 0.5) {
                 found.push(`${describe(control)}: off-screen sideways`);
                 continue;
@@ -58,7 +66,7 @@ const problems = (page: Page) =>
             const hasText = [...element.childNodes].some(
                 (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim()
             );
-            if (hasText && element.scrollWidth > element.clientWidth + 1)
+            if (hasText && element.scrollWidth > element.clientWidth + 1 && !visuallyHidden(element))
                 found.push(`${describe(element)}: text cut off`);
         }
         return found;

@@ -23,6 +23,8 @@ import { PartDownloads } from "./PartDownloads";
 import { PartLyrics } from "./PartLyrics";
 import type { PartGenerationError } from "../App/useGenerateAudio";
 import { generationErrorText } from "./generationErrorText";
+import { partSectionId } from "./partSectionId";
+import { colors, focusRingOffset, focusRingWidth } from "../../theme";
 
 export interface PartProps {
     output: OddVoiceJSON;
@@ -60,13 +62,32 @@ export const Part: React.FC<PartProps> = ({
         splitParams.largestChordLvl > 1 ? ` - chord level ${splitParams.chordLevel}/${splitParams.largestChordLvl}` : ""
     }`;
     return (
-        <Grid item container direction="column">
+        <Grid
+            item
+            container
+            direction="column"
+            component="section"
+            id={partSectionId(splitIndex)}
+            aria-labelledby={`${partSectionId(splitIndex)}-heading`}
+            // The target of "Skip to parts"; not a Tab stop of its own.
+            tabIndex={-1}
+            sx={(theme) => ({
+                borderRadius: 1,
+                "&:focus": { outline: "none" },
+                "&:focus-visible": {
+                    outline: `${focusRingWidth}px solid ${colors[theme.palette.mode].focusRing}`,
+                    outlineOffset: focusRingOffset,
+                },
+            })}
+        >
             <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={2} pb={1}>
                 <Grid item>
-                    <Typography variant="subtitle1">Part {splitIndex + 1}</Typography>
+                    <Typography variant="subtitle1" component="p">
+                        Part {splitIndex + 1}
+                    </Typography>
                 </Grid>
                 <Grid item>
-                    <Typography variant="h6" color="primary">
+                    <Typography variant="h6" component="h2" id={`${partSectionId(splitIndex)}-heading`} color="primary">
                         {partLabel}
                     </Typography>
                 </Grid>
@@ -99,13 +120,17 @@ export const Part: React.FC<PartProps> = ({
             ) : generationError ? null : (
                 <Grid item container direction="row" justifyContent="flex-start" alignItems="center" p={1} gap={3}>
                     <CircularProgress size={20} aria-hidden="true" />
-                    <Typography variant="subtitle1">Generating audio output...</Typography>
+                    <Typography variant="subtitle1" component="p">
+                        Generating audio output...
+                    </Typography>
                 </Grid>
             )}
             <PartLyrics output={output} splitIndex={splitIndex} setOddVoiceOutputs={setOddVoiceOutputs} />
             <Accordion>
                 <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography variant="subtitle2">Events</Typography>
+                    <Typography variant="subtitle2" component="p">
+                        Events
+                    </Typography>
                 </AccordionSummary>
                 <AccordionDetails>
                     <CopyIconButton text={JSON.stringify(output.events, null, 2)} label="Copy events" />
@@ -117,7 +142,9 @@ export const Part: React.FC<PartProps> = ({
             {debugInfo && (
                 <Accordion>
                     <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                        <Typography variant="subtitle2">Debug Info</Typography>
+                        <Typography variant="subtitle2" component="p">
+                            Debug Info
+                        </Typography>
                     </AccordionSummary>
                     <AccordionDetails>
                         <CopyIconButton text={JSON.stringify(debugInfo, null, 2)} label="Copy debug info" />
