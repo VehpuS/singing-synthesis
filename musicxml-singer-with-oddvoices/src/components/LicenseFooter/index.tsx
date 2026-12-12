@@ -33,6 +33,12 @@ export const LicenseFooter: React.FC = () => {
                     available under the{" "}
                     <a href="http://svn.code.sf.net/p/cmusphinx/code/trunk/cmudict/">BSD 2-Clause License</a>.
                 </Typography>
+
+                <Typography textAlign="start" variant="caption">
+                    The app icon uses the &ldquo;Lyrics&rdquo; symbol from Google&rsquo;s{" "}
+                    <a href="https://github.com/google/material-design-icons">Material Symbols</a>, available under the{" "}
+                    <a href="https://github.com/google/material-design-icons/blob/master/LICENSE">Apache License 2.0</a>.
+                </Typography>
             </Grid>
         </Grid>
     );
