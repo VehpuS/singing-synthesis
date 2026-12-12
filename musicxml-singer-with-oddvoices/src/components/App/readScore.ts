@@ -1,6 +1,7 @@
 import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
 import { generateUscoreForSplit, lyricsToSyllables, syllableCountForSplit } from "../../sinsyInput";
+import { guessLyricsLanguage } from "../../sinsyInput/lyricsLanguage";
 
 /** One part of the score: its oddvoices input and, for the Sinsy engine, its uscore text. */
 export type ScorePart = ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>[number] & {
@@ -8,6 +9,8 @@ export type ScorePart = ReturnType<typeof createSplitOddVoiceJsonInputsFromMusic
     uscore: string;
     /** How many syllables Sinsy sings in the part, for the hint in "Edit lyrics". */
     sinsySyllableCount: number;
+    /** The Sinsy language its lyrics are sung in (sinsyInput/lyricsLanguage.ts), guessed for the whole score. */
+    lyricsLanguage: string;
 };
 export type ScoreParts = ScorePart[];
 
@@ -15,15 +18,22 @@ export type ScoreParts = ScorePart[];
 export const readScore = (fileName: string, text: string): { parts: ScoreParts } | { error: string } => {
     let parts: ScoreParts;
     try {
-        parts = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(text)).map((part) => {
+        const splits = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(text));
+        const lyrics = splits
+            .flatMap((part) => part.unparsedPartEvents.noteEvents.map((e) => e.lyrics ?? ""))
+            .join(" ");
+        const lyricsLanguage = guessLyricsLanguage(text, lyrics);
+        parts = splits.map((part) => {
             const params = {
                 splitParams: part.splitParams,
                 noteEvents: part.unparsedPartEvents.noteEvents,
+                language: lyricsLanguage,
             };
             return {
                 ...part,
                 uscore: generateUscoreForSplit(params),
                 sinsySyllableCount: syllableCountForSplit(params),
+                lyricsLanguage,
             };
         });
     } catch (error) {
@@ -45,6 +55,7 @@ export const withEditedLyrics = (part: ScorePart, lyrics: string, generatedLyric
     const params = {
         splitParams: part.splitParams,
         noteEvents: part.unparsedPartEvents.noteEvents,
+        language: part.lyricsLanguage,
     };
     return {
         ...part,

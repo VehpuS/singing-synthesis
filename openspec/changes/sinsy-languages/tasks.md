@@ -25,13 +25,16 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 4. Part input
 
-- [ ] 4.1 `cleanSyllableForSinsy` keeps any script's letters and marks for non-English languages; English unchanged; unit tests per script
-- [ ] 4.2 The uscore's `voice` line comes from the score's lyrics language
+- [x] 4.1 `cleanSyllableForSinsy` keeps any script's letters and marks for non-English languages; English unchanged; unit tests per script
+  - Other languages keep `\p{L}\p{M}` in NFC, lower-cased. Until 4.3, a melisma outside English holds the syllable's last vowel letters in alphabets that write vowels (Latin, Cyrillic, Greek: "can" gives "a", "bạn" gives "ạ") and repeats the syllable in other writing systems.
+- [x] 4.2 The uscore's `voice` line comes from the score's lyrics language
+  - `ScorePart.lyricsLanguage`, used for the score's uscore and for edited lyrics.
 - [ ] 4.3 Melisma vowels from eSpeak's phonemes (sinsy-wasm-engine F.7)
 
 ## 5. Lyrics language
 
-- [ ] 5.1 Guess the lyrics language when the score is read (`xml:lang`, then writing system, then English); unit tests
+- [x] 5.1 Guess the lyrics language when the score is read (`xml:lang`, then writing system, then English); unit tests
+  - `sinsyInput/lyricsLanguage.ts`, one guess for the whole score (each part gets it; 5.2 can change it per score or per part). Latin script alone says nothing, so a Spanish score without `xml:lang` is sung in English until the user changes it in 5.2.
 - [ ] 5.2 The control chosen in 1.2; regenerates only Sinsy parts on change; layout and axe scenarios in all three layouts
 - [ ] 5.3 The Sinsy option's description names the number of languages
 
@@ -44,3 +47,7 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 ## 7. Manual checks (the user)
 
 - [ ] 7.1 Listen to a Hebrew score sung by Sinsy in the app on a phone
+
+## Follow-ups
+
+- [ ] L.1 "Edit lyrics" shows the oddvoices lyrics, which keep only a to z, so a Hebrew or Russian part opens with an empty field. For a part sung by Sinsy in another language, show the score's own syllables.
