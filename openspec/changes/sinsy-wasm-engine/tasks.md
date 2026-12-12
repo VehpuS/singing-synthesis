@@ -4,7 +4,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 1. Approval
 
-- [ ] 1.1 Listen to the spike's SATB WAVs (soprano alone, all four mixed) and approve the Voice menu in design Decision 6: a screenshot of the open menu with the "oddvoices" and "Sinsy" groups in phone portrait, phone landscape and desktop; record changes in `design.md`
+- [x] 1.1 Listen to the spike's SATB WAVs (soprano alone, all four mixed) and approve the Voice menu in design Decision 6: a screenshot of the open menu with the "oddvoices" and "Sinsy" groups in phone portrait, phone landscape and desktop; record changes in `design.md`
+  - Approved 2026-12-12: the WAVs first, then the menu from screenshots of PR 46 (taken in CI by `layout-voice-menu.spec.ts`). The one change, options named by all they show, is recorded in Decision 6.
 
 ## 2. Engine build
 
@@ -41,7 +42,10 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 5. Voice select
 
-- [ ] 5.1 Group the Voice menu as approved in 1.1, listing every voice in place of `menuVoices` (`ListSubheader` group labels, Sinsy secondary text, 44 px rows); component tests for group labels, option names and the closed value; axe and `layout-*` scenarios with the menu open in all three layouts
+- [x] 5.1 Group the Voice menu as approved in 1.1, listing every voice in place of `menuVoices` (`ListSubheader` group labels, Sinsy secondary text, 44 px rows); component tests for group labels, option names and the closed value; axe and `layout-*` scenarios with the menu open in all three layouts
+  - `voiceGroups` and `voiceDescriptions` in `oddvoicesUtils.tsx` replace `menuVoices`. A group label takes none of the props MUI `Select` gives its children, so it is not an option and choosing nothing on click; it is a `role="group"` owning its options (`aria-owns`) and is skipped by the arrow keys (`muiSkipListHighlight`).
+  - Options are named by all their text, so the Sinsy option's name starts "sinsy" and goes on with its description (axe `label-content-name-mismatch` flagged a name of "sinsy" alone). The page object's `setVoice` matches the voice at the start of the name.
+  - Tests: `VoiceSelect.test.tsx` (groups, owned options, names, closed value, label click, arrow keys), the axe scan in `a11y-axe.spec.ts` with the menu open, and `layout-voice-menu.spec.ts` (fits each layout, 44 px rows, keyboard), which also saves a picture of the open menu, uploaded as the `voice-menu-screenshots` artifact.
 - [ ] 5.2 Fast-lane scenario `voice-sinsy.spec.ts` (`@both`): choose "sinsy" for the bass, it regenerates, the other parts keep their audio, no Sinsy request before the choice
 - [ ] 5.3 Full-lane scenario `@full`: sing the SATB sample with the alto on Sinsy in Chromium; the alto WAV's length matches the soprano's within the spec's tolerance, and switching away and back gives identical bytes
 
