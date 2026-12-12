@@ -17,7 +17,7 @@ The system SHALL offer exactly one set of transport controls for the score, avai
 #### Scenario: Nothing ready yet
 
 - **GIVEN** a score was uploaded and no part has audio yet
-- **THEN** the transport is visible but disabled, and says that audio is being generated
+- **THEN** the transport is visible but disabled, and the app's status area says that audio is being generated (the transport does not repeat it)
 
 ### Requirement: Play and pause are one toggle
 
@@ -61,13 +61,19 @@ The system SHALL provide a seek slider named "Position" spanning the score lengt
 
 ### Requirement: Keyboard operation
 
-The system SHALL let every transport control be reached and operated by keyboard, and SHALL toggle play/pause with the Space key and seek 5 seconds with the Left and Right arrow keys while focus is not in a text field, slider or button.
+The system SHALL let every transport control be reached and operated by keyboard, and SHALL toggle play/pause with the Space key and seek 5 seconds with the Left and Right arrow keys while focus is not in a text field, slider or button. On the position slider, the arrow keys SHALL seek 5 seconds from the exact playback position, not from a position rounded to a whole second.
 
 #### Scenario: Space toggles
 
 - **GIVEN** focus is on the page body and playback is paused
 - **WHEN** the user presses Space
 - **THEN** playback starts
+
+#### Scenario: Arrow keys on the position slider
+
+- **GIVEN** playback is at 0:00.6 and focus is on the position slider
+- **WHEN** the user presses the Right arrow key
+- **THEN** the position becomes about 0:05.6
 
 #### Scenario: Typing lyrics
 

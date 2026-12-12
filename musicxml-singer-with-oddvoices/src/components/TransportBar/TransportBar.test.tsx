@@ -39,14 +39,14 @@ describe("TransportBar", () => {
         expect(screen.getByText("0:00 / 3:05")).toBeInTheDocument();
     });
 
-    it("is disabled and says audio is being generated until a part is ready (spec: Nothing ready yet)", () => {
+    it("is disabled until a part is ready, leaving the progress to the status area (spec: Nothing ready yet)", () => {
         setUp([undefined, undefined]);
 
         for (const name of ["Play", "Stop", "Back 5 seconds", "Forward 5 seconds"]) {
             expect(button(name)).toBeDisabled();
         }
         expect(slider()).toBeDisabled();
-        expect(screen.getByRole("status")).toHaveTextContent("Audio is being generated…");
+        expect(screen.getByRole("status")).toHaveTextContent("");
     });
 
     it("toggles one control between Play and Pause (spec: Toggle)", () => {
@@ -97,6 +97,25 @@ describe("TransportBar", () => {
         expect(engine.getPosition()).toBe(90);
         expect(slider()).toHaveAttribute("aria-valuetext", "1:30 of 3:05");
         expect(screen.getByText("1:30 / 3:05")).toBeInTheDocument();
+    });
+
+    it("arrow keys on the slider move 5 s from the exact position, not from a whole second (responsive F.6)", () => {
+        const { engine } = setUp([createToneWav(440, 60, 1000)]);
+        act(() => engine.seek(0.6));
+
+        fireEvent.keyDown(slider(), { key: "ArrowRight" });
+        expect(engine.getPosition()).toBeCloseTo(5.6);
+        fireEvent.keyDown(slider(), { key: "ArrowUp" });
+        expect(engine.getPosition()).toBeCloseTo(10.6);
+        fireEvent.keyDown(slider(), { key: "ArrowLeft" });
+        fireEvent.keyDown(slider(), { key: "ArrowDown" });
+        fireEvent.keyDown(slider(), { key: "ArrowDown" });
+        expect(engine.getPosition()).toBe(0);
+        expect(slider()).toHaveAttribute("aria-valuetext", "0:00 of 1:00");
+
+        act(() => engine.seek(58));
+        fireEvent.keyDown(slider(), { key: "ArrowRight" });
+        expect(engine.getPosition()).toBe(60);
     });
 
     it("asks for a tap when the browser refuses to start audio (spec: Browser refuses to start)", async () => {

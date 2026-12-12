@@ -10,7 +10,18 @@ import { AppPage } from "./pages/app";
 // details-dialog and score-open states, in both colour schemes, at each reference viewport (one project per viewport).
 // The fast lane runs this file on every pull request.
 
-const scan = (page: Page) => axeViolations(page);
+// Wait for a dialog's or a menu's fade-in to end first: mid-fade text is partly transparent, and axe reports its contrast
+// (seen in light mode on the menu and dialog states). Only those are waited for: the spinners and the playing position
+// slider animate the whole time.
+const scan = async (page: Page) => {
+    await page.waitForFunction(() =>
+        document.getAnimations().every((animation) => {
+            const target = (animation.effect as KeyframeEffect | null)?.target;
+            return animation.playState !== "running" || !target?.closest(".MuiModal-root");
+        })
+    );
+    return axeViolations(page);
+};
 
 for (const scheme of ["light", "dark"] as const) {
     test(`no axe violations in any state (${scheme})`, async ({ page }) => {

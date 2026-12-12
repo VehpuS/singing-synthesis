@@ -13,6 +13,9 @@ export const DEFAULT_VOICE = Voice.air;
 export const useOddVoicesApp = () => {
     const clientRef = React.useRef<OddVoicesClient | null>(null);
     const [isLoadingApp, setIsLoadingApp] = React.useState(true);
+    // The singer (the WebAssembly module) failed to start; `retryApp` starts it again.
+    const [appLoadFailed, setAppLoadFailed] = React.useState(false);
+    const [appAttempt, setAppAttempt] = React.useState(0);
     const [voiceStatus, setVoiceStatus] = React.useState<Partial<Record<Voice, VoiceStatus>>>({});
 
     const loadedVoices = React.useRef(new Set<Voice>());
@@ -39,7 +42,10 @@ export const useOddVoicesApp = () => {
             .then(() => !cancelled && setIsLoadingApp(false))
             .catch((e) => {
                 // Cleanup terminates the client, which rejects init(); that is not a failure.
-                if (!cancelled) console.error("Failed to initialize OddVoices", e);
+                if (cancelled) return;
+                console.error("Failed to initialize OddVoices", e);
+                // isLoadingApp stays true: the app is not usable until a retry succeeds.
+                setAppLoadFailed(true);
             });
         // Start downloading the default voice in parallel with module initialization.
         trackVoice(DEFAULT_VOICE, client.loadVoice(DEFAULT_VOICE)).catch((e) => {
@@ -52,7 +58,14 @@ export const useOddVoicesApp = () => {
                 clientRef.current = null;
             }
         };
-    }, [trackVoice]);
+    }, [trackVoice, appAttempt]);
+
+    /** Start the singer again after it failed to load (a new worker, and the default voice with it). */
+    const retryApp = React.useCallback(() => {
+        setAppLoadFailed(false);
+        setVoiceStatus({});
+        setAppAttempt((attempt) => attempt + 1);
+    }, []);
 
     /** Synthesize audio off the main thread. Rejects if the app was unmounted or synthesis failed. */
     const generateVoiceFromOddVoiceJson = React.useCallback(
@@ -92,6 +105,8 @@ export const useOddVoicesApp = () => {
     const statuses = values(voiceStatus);
     return {
         isLoadingApp,
+        appLoadFailed,
+        retryApp,
         isLoadingVoice: some(statuses, (status) => status === "loading"),
         voiceLoadingFailed: some(statuses, (status) => status === "error"),
         /** Voices whose last load failed. */

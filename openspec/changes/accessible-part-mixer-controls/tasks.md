@@ -76,6 +76,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 - [x] F.1 Expose each part card as a region named by its part (for example a `section` with `aria-labelledby` on the part heading), so screen-reader users can jump between parts and the e2e page object can scope to a part by role instead of today's XPath workaround (`e2e/pages/app.ts` `part()`). Seen in e2e-browser-tests task 1.3.
   - Done in 2.3: each part is a `section` named by its heading, and the page object's `part()` uses the region.
+- [x] F.2 `a11y-axe.spec.ts` (5.1) sometimes reported `color-contrast` in the part menu, lyrics dialog and details dialog states in light mode: axe ran while the menu or dialog was still fading in, so its text was partly transparent. Seen in the Chromium fast lane while fixing responsive F.3 and F.6 (failed in about half the light runs with `--repeat-each 2`).
+  - Done: the scan first waits for running animations inside MUI modals (menus and dialogs) to end; 24 of 24 runs passed with `--repeat-each 4`.
 
 ## Workflow follow-up
 
