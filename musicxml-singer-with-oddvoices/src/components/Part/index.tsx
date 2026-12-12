@@ -138,6 +138,10 @@ export const Part: React.FC<PartProps> = ({
             })}
         >
             <PartHeader labels={labels} status={status} headingId={headingId} />
+            {/* Canary: deliberately unlabeled icon button; the axe scan must fail on it. Never merge. */}
+            <button type="button">
+                <svg width="16" height="16" aria-hidden="true" />
+            </button>
             <Box data-part-mixer sx={{ display: "grid", gap: 0.75 }}>
                 {portrait ? (
                     <>
