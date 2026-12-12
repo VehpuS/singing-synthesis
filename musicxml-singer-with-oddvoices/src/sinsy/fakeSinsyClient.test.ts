@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { FAKE_SAMPLE_RATE } from "../oddvoices/fakeOddvoicesClient";
+import { FAKE_SAMPLE_RATE, createToneWav } from "../oddvoices/fakeOddvoicesClient";
 import { SinsyClient, fakeToneForUscore, SINSY_CALLS } from "./fakeSinsyClient";
 
 const SOPRANO = "voice en\nrest 480\nnote 960 la 72 0 0 0 0 0\nnote 1440 lo 74 0 0 0 0 0";
@@ -38,5 +38,14 @@ describe("fake Sinsy client", () => {
         await client.sing("voice en\nnote 960 la 69 0 0 0 0 0");
         expect(holder[SINSY_CALLS]).toEqual(["start", "init", "sing"]);
         delete holder[SINSY_CALLS];
+    });
+
+    it("sings different bytes from the fake oddvoices tone for the same pitch and length", async () => {
+        const client = new SinsyClient();
+        await client.init();
+        const sinsy = await client.sing("voice en\nnote 960 la 69 0 0 0 0 0");
+        const oddvoices = createToneWav(440, 1);
+        expect(sinsy.length).toBe(oddvoices.length);
+        expect(sinsy).not.toEqual(oddvoices);
     });
 });

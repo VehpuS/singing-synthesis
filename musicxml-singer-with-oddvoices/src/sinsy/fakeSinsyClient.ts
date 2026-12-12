@@ -3,11 +3,23 @@
 // needed. A part sings one sine tone at its first note's pitch, lasting as long as its uscore. Never included in
 // production builds (scripts/check-no-fake-client.mjs looks for the same marker).
 
-import { FAKE_SYNTHESIS_MARKER, FAIL_INIT, HOLD_SYNTHESIS, createToneWav } from "../oddvoices/fakeOddvoicesClient";
+import {
+    FAKE_SAMPLE_RATE,
+    FAKE_SYNTHESIS_MARKER,
+    FAIL_INIT,
+    HOLD_SYNTHESIS,
+    createToneWav,
+} from "../oddvoices/fakeOddvoicesClient";
 import type { SinsyEngineClient } from "../oddvoices/synthesisClient";
 import { TICKS_PER_SECOND } from "../sinsyInput/constants";
 
 const DEFAULT_MIDI = 69;
+
+/**
+ * Quieter than the fake oddvoices tone (0.3), so a part switched to Sinsy plays different bytes, as it does with the
+ * real engines; otherwise both fakes would sing the same tone for the same part.
+ */
+export const FAKE_SINSY_AMPLITUDE = 0.2;
 
 /**
  * Every fake Sinsy client logs what it is asked to do ("start", "init", "sing") to `globalThis[SINSY_CALLS]`, so browser
@@ -68,7 +80,7 @@ export class SinsyClient implements SinsyEngineClient {
         await (globalThis as { [HOLD_SYNTHESIS]?: Promise<void> })[HOLD_SYNTHESIS];
         return this.settle(() => {
             const { frequency, seconds } = fakeToneForUscore(uscore);
-            return createToneWav(frequency, seconds);
+            return createToneWav(frequency, seconds, FAKE_SAMPLE_RATE, FAKE_SINSY_AMPLITUDE);
         });
     }
 
