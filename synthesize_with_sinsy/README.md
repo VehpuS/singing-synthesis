@@ -11,3 +11,7 @@ Tested on `docker pull python@sha256:c43926b6865b221fb6460da1e7e19de3143072fc6be
 Run setup.sh with the directory of the repo to compile everything
 
 Test by running `python ./singing_synth.py`.
+
+## Running in the browser
+
+[WASM_FEASIBILITY.md](WASM_FEASIBILITY.md) looks at compiling this engine to WebAssembly as a second engine for the web app, with a reproducible spike in `wasm-spike/`.
