@@ -21,7 +21,10 @@ ESPEAK=$(SRC)/libespeak-NG
 SINSY=$(SRC)/Sinsy-NG-0.0.1
 DATA_DIR=../espeak-ng-data
 
-ESPEAK_CFLAGS=$(OPT) -DHAVE_CONFIG_H -Iinclude -I$(ESPEAK)/src/libespeak-ng -I$(ESPEAK)/src/include \
+# `-include wchar.h`: newer Emscripten (musl) declares iswalnum() and friends in <wchar.h>. eSpeak's compat <wctype.h>
+# renames them to ucd_* with macros, so a <wchar.h> included after it redeclares ucd_isalnum() with the wrong types.
+# Including <wchar.h> first (eSpeak's compat one, which pulls in the system one) keeps the macros away from it.
+ESPEAK_CFLAGS=$(OPT) -include wchar.h -DHAVE_CONFIG_H -Iinclude -I$(ESPEAK)/src/libespeak-ng -I$(ESPEAK)/src/include \
 	-I$(ESPEAK)/src/include/compat -I$(ESPEAK)/src/ucd-tools/src/include \
 	-D_BSD_SOURCE -D_DEFAULT_SOURCE -D_POSIX_C_SOURCE=200112L -DLIBESPEAK_NG_EXPORT -DINCLUDE_KLATT \
 	-DPATH_ESPEAK_DATA=\"/espeak-ng-data\" -Wno-everything
