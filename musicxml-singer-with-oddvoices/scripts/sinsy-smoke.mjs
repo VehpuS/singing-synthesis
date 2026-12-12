@@ -38,6 +38,7 @@ const sing = async () => {
     const rc = sinsy.ccall("sinsy_sing_uscore", "number", ["string", "string", "string"], ["/in.uscore", "/out.wav", "60"]);
     const ms = performance.now() - started;
     const wav = rc === 0 ? sinsy.FS.readFile("/out.wav") : new Uint8Array();
+    // HEAP8 is exported for this (src/sinsy/cpp/Makefile); current Emscripten leaves it off the module otherwise.
     return { rc, ms, wav, heapMB: sinsy.HEAP8.length / 2 ** 20 };
 };
 

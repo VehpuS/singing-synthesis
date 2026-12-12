@@ -50,7 +50,7 @@ vpath %.c $(ESPEAK)/src/ucd-tools/src $(ESPEAK)/src/libespeak-ng
 vpath %.cpp $(sort $(dir $(SINSY_SOURCES)))
 
 LDFLAGS=$(OPT) -s MODULARIZE=1 -s EXPORT_ES6=$(EXPORT_ES6) -s ENVIRONMENT='$(ENVIRONMENT)' -s ALLOW_MEMORY_GROWTH=1 \
-	-s EXPORTED_FUNCTIONS='["_sinsy_sing_uscore"]' -s EXPORTED_RUNTIME_METHODS='["FS","ccall"]' \
+	-s EXPORTED_FUNCTIONS='["_sinsy_sing_uscore"]' -s EXPORTED_RUNTIME_METHODS='["FS","ccall","HEAP8"]' \
 	--preload-file $(DATA_DIR)@/espeak-ng-data
 
 all: $(OUT_DIR)/$(OUT_NAME)
