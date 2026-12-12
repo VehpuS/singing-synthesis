@@ -37,6 +37,9 @@ describe("LanguageDialog", () => {
             "true"
         );
         expect(within(list).queryByRole("button", { name: /Same as the score/ })).toBeNull();
+        // A list holds only items, each with its one button (axe's "list" rule).
+        expect([...list.children].every((child) => child.tagName === "LI")).toBe(true);
+        expect(within(list).getAllByRole("listitem")).toHaveLength(LANGUAGE_CHOICES.length);
 
         await userEvent.type(within(dialog).getByRole("textbox", { name: "Search languages" }), "hebr");
         expect(

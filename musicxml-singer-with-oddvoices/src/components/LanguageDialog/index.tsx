@@ -6,6 +6,7 @@ import {
     DialogContent,
     DialogTitle,
     List,
+    ListItem,
     ListItemButton,
     ListItemIcon,
     ListItemText,
@@ -59,15 +60,17 @@ export const LanguageDialog: React.FC<LanguageDialogProps> = ({
     const choice = (key: string, label: string, language: string | undefined) => {
         const current = language === value;
         return (
-            <ListItemButton
-                key={key}
-                aria-current={current || undefined}
-                onClick={() => onChoose(language)}
-                sx={{ minHeight: 44 }}
-            >
-                <ListItemIcon sx={{ minWidth: 36 }}>{current && <CheckIcon fontSize="small" />}</ListItemIcon>
-                <ListItemText primary={label} />
-            </ListItemButton>
+            // Each choice in its own list item: a list holds only items (axe's "list" rule).
+            <ListItem key={key} disablePadding>
+                <ListItemButton
+                    aria-current={current || undefined}
+                    onClick={() => onChoose(language)}
+                    sx={{ minHeight: 44 }}
+                >
+                    <ListItemIcon sx={{ minWidth: 36 }}>{current && <CheckIcon fontSize="small" />}</ListItemIcon>
+                    <ListItemText primary={label} />
+                </ListItemButton>
+            </ListItem>
         );
     };
 
