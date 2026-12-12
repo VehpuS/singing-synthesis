@@ -35,6 +35,24 @@ export const LicenseFooter: React.FC = () => {
                 </Typography>
 
                 <Typography textAlign="start" variant="caption">
+                    The Sinsy voice is built from <a href="https://github.com/740291272/Sinsy-NG">Sinsy-NG</a>. Sinsy is
+                    copyright &copy; 2009-2015 Nagoya Institute of Technology and is available under the{" "}
+                    <a href="https://github.com/VehpuS/singing-synthesis/blob/main/synthesize_with_sinsy/synthesisSoftware/Sinsy-NG-0.0.1/License">
+                        Modified BSD License
+                    </a>
+                    .
+                </Typography>
+
+                <Typography textAlign="start" variant="caption">
+                    <a href="https://github.com/espeak-ng/espeak-ng">eSpeak NG</a> is copyright &copy; 2005-2017
+                    Jonathan Duddington, Reece H. Dunn and its other authors, and is available under the{" "}
+                    <a href="https://github.com/VehpuS/singing-synthesis/blob/main/synthesize_with_sinsy/synthesisSoftware/libespeak-NG/COPYING">
+                        GNU General Public License v3.0
+                    </a>
+                    .
+                </Typography>
+
+                <Typography textAlign="start" variant="caption">
                     The app icon uses the &ldquo;Lyrics&rdquo; symbol from Google&rsquo;s{" "}
                     <a href="https://github.com/google/material-design-icons">Material Symbols</a>, available under the{" "}
                     <a href="https://github.com/google/material-design-icons/blob/master/LICENSE">Apache License 2.0</a>.
