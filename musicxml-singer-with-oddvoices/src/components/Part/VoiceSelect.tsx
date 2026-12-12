@@ -65,15 +65,11 @@ export const VoiceSelect: React.FC<VoiceSelectProps> = ({
                     key={voice}
                     value={voice}
                     id={optionId(voice)}
-                    // Named by the voice alone; the description is read after it.
-                    aria-labelledby={`${optionId(voice)}-name`}
-                    aria-describedby={description ? `${optionId(voice)}-description` : undefined}
+                    // Named by all it shows, the voice then its description, so the name matches the visible label.
                 >
                     <ListItemText
                         primary={voice}
                         secondary={description}
-                        primaryTypographyProps={{ id: `${optionId(voice)}-name` }}
-                        secondaryTypographyProps={{ id: `${optionId(voice)}-description` }}
                         sx={{ my: 0 }}
                     />
                 </MenuItem>

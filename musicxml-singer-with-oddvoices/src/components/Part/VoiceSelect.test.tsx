@@ -73,9 +73,9 @@ describe("VoiceSelect", () => {
             Voice.quake,
             Voice.sinsy,
         ]);
-        const sinsy = within(listbox).getByRole("option", { name: Voice.sinsy });
-        expect(sinsy).toHaveAccessibleDescription("English only · robotic · small download");
-        expect(within(listbox).getByRole("option", { name: Voice.quake })).not.toHaveAttribute("aria-describedby");
+        // Each option is named by what it shows: the voice, then any description.
+        expect(within(listbox).getByRole("option", { name: Voice.quake })).toBeInTheDocument();
+        expect(within(listbox).getByRole("option", { name: /^sinsy\s*English only · robotic · small download$/ })).toBeInTheDocument();
     });
 
     it("chooses Sinsy, and the closed menu shows its name only", async () => {
@@ -84,7 +84,7 @@ describe("VoiceSelect", () => {
             <VoiceSelect splitIndex={0} partLabel="Bass" setCustomVoicePerPart={setCustomVoicePerPart} customVoiceForPart={Voice.air} />
         );
         await userEvent.click(screen.getByRole("combobox", { name: "Voice for Bass" }));
-        await userEvent.click(screen.getByRole("option", { name: Voice.sinsy }));
+        await userEvent.click(screen.getByRole("option", { name: /^sinsy/ }));
         const update = setCustomVoicePerPart.mock.calls[0][0] as (prev: Voice[]) => Voice[];
         expect(update([Voice.air])).toEqual([Voice.sinsy]);
 
@@ -109,7 +109,7 @@ describe("VoiceSelect", () => {
         await userEvent.click(screen.getByRole("combobox", { name: "Voice for Bass" }));
         expect(screen.getByRole("option", { name: Voice.quake })).toHaveFocus();
         await userEvent.keyboard("{ArrowDown}");
-        expect(screen.getByRole("option", { name: Voice.sinsy })).toHaveFocus();
+        expect(screen.getByRole("option", { name: /^sinsy/ })).toHaveFocus();
         await userEvent.keyboard("{Enter}");
         const update = setCustomVoicePerPart.mock.calls[0][0] as (prev: Voice[]) => Voice[];
         expect(update([Voice.quake])).toEqual([Voice.sinsy]);

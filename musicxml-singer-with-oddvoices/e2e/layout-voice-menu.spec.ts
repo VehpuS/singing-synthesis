@@ -43,7 +43,7 @@ test("the Voice menu groups its voices by engine and fits the layout", async ({ 
 
     await expect(listbox.getByRole("group")).toHaveText(["oddvoices", "Sinsy"]);
     await expect(listbox.getByRole("option")).toHaveText(["air", "cicada", "quake", /^sinsy/]);
-    const sinsy = listbox.getByRole("option", { name: "sinsy", exact: true });
+    const sinsy = listbox.getByRole("option", { name: /^sinsy/ });
     await expect(sinsy).toContainText("English only");
     await expect(sinsy).toContainText("robotic");
     await expect(sinsy).toBeInViewport();
