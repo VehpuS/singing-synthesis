@@ -1,0 +1,3 @@
+Built by src/sinsy/scripts/build-espeak-data.sh
+eSpeak NG source: synthesize_with_sinsy/synthesisSoftware/libespeak-NG at 1d673d8
+Phoneme sound sources: https://github.com/mathigatti/RealTimeSingingSynthesizer at 9e543b34793fbc49b589b59a2f17f915d656ad94
