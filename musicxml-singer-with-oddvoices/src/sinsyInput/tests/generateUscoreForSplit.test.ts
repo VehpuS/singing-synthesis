@@ -1,0 +1,224 @@
+import { describe, expect, it } from "vitest";
+
+import {
+    TICKS_PER_SECOND,
+    cleanSyllableForSinsy,
+    frequencyToMidi,
+    generateUscoreForSplit,
+    sustainedVowelFor,
+} from "..";
+import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
+import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
+import type { MusicXmlNoteEvent } from "../../musicXmlParsing/types";
+
+import TEMPO_EXAMPLE from "../../../../test_music_sheets/tempo-example.xml?raw";
+import LYRICS_SPANNING from "../../oddVoiceJSON/tests/lyricsSpanningMultipleNotesAndOoos.musicxml?raw";
+
+// openspec/changes/sinsy-wasm-engine, task 3.1 and design Decision 1.
+
+const SPLIT = { partIdx: 0, voice: 1, chordLevel: 0 };
+const A4 = 440;
+const B4 = 493.88;
+const C4 = 261.63;
+
+const note = (time: number, seconds: number, extra: Partial<MusicXmlNoteEvent> = {}): MusicXmlNoteEvent => ({
+    time,
+    eventSeconds: seconds,
+    frequency: A4,
+    lyrics: " la",
+    lyricsChanged: true,
+    partIdx: 0,
+    partName: "Soprano",
+    measureIdx: 0,
+    voice: 1,
+    chordLevel: 0,
+    ...extra,
+});
+const rest = (time: number, seconds: number) => note(time, seconds, { isRest: true, lyrics: "", lyricsChanged: false });
+
+const linesOf = (uscore: string) => uscore.split("\n");
+const ticksOf = (uscore: string) =>
+    linesOf(uscore)
+        .slice(1)
+        .reduce((total, line) => total + Number(line.split(" ")[1]), 0);
+
+describe("generateUscoreForSplit", () => {
+    it("writes the voice line, notes and rests at 960 ticks a second, with no newline at the end", () => {
+        const uscore = generateUscoreForSplit({
+            splitParams: SPLIT,
+            noteEvents: [note(0, 1), rest(1, 0.5), note(1.5, 1.5, { frequency: C4, lyrics: " lo" })],
+        });
+        expect(uscore).toBe(["voice en", "note 960 la 69 0 0 0 0 0", "rest 480", "note 1440 lo 60 0 0 0 0 0"].join("\n"));
+        expect(uscore.endsWith("\n")).toBe(false);
+    });
+
+    it("turns a gap before or between events into a rest, so the audio stays on the score's clock", () => {
+        const uscore = generateUscoreForSplit({ splitParams: SPLIT, noteEvents: [note(0.5, 1), note(2, 1)] });
+        expect(linesOf(uscore)).toEqual(["voice en", "rest 480", "note 960 la 69 0 0 0 0 0", "rest 480", "note 960 la 69 0 0 0 0 0"]);
+    });
+
+    it("merges rests that follow each other", () => {
+        const uscore = generateUscoreForSplit({ splitParams: SPLIT, noteEvents: [rest(0, 1), rest(1, 1), note(2, 1)] });
+        expect(linesOf(uscore)).toEqual(["voice en", "rest 1920", "note 960 la 69 0 0 0 0 0"]);
+    });
+
+    it("keeps only the split's own events, in time order", () => {
+        const uscore = generateUscoreForSplit({
+            splitParams: SPLIT,
+            noteEvents: [
+                note(1, 1, { lyrics: " two" }),
+                note(0, 1, { lyrics: " one" }),
+                note(0, 2, { voice: 2, lyrics: " other" }),
+                note(0, 2, { chordLevel: 1, lyrics: " chord" }),
+                note(0, 2, { partIdx: 1, lyrics: " part" }),
+            ],
+        });
+        expect(linesOf(uscore).slice(1).map((l) => l.split(" ")[2])).toEqual(["one", "two"]);
+    });
+
+    it("gives the spec's 12 seconds for 8 beats at 120 bpm then 8 at 60 bpm", () => {
+        const events: MusicXmlNoteEvent[] = [];
+        let time = 0;
+        for (const seconds of [...Array(8).fill(0.5), ...Array(8).fill(1)]) {
+            events.push(note(time, seconds));
+            time += seconds;
+        }
+        expect(ticksOf(generateUscoreForSplit({ splitParams: SPLIT, noteEvents: events }))).toBe(12 * TICKS_PER_SECOND);
+    });
+
+    it("rounds against the running total, so 300 notes of a third of a second last exactly 100 seconds", () => {
+        const events = Array.from({ length: 300 }, (_, i) => note(i / 3, 1 / 3));
+        const uscore = generateUscoreForSplit({ splitParams: SPLIT, noteEvents: events });
+        expect(ticksOf(uscore)).toBe(100 * TICKS_PER_SECOND);
+        // Each note is 320 ticks; no note drifts to 319 or 321 and back.
+        expect(new Set(linesOf(uscore).slice(1).map((l) => l.split(" ")[1]))).toEqual(new Set(["320"]));
+    });
+
+    it("sings 'ah' on every note of a part with no words", () => {
+        const uscore = generateUscoreForSplit({
+            splitParams: SPLIT,
+            noteEvents: [note(0, 1, { lyrics: "" }), note(1, 1, { lyrics: "", lyricsChanged: false, frequency: B4 })],
+        });
+        expect(linesOf(uscore).slice(1)).toEqual(["note 960 ah 69 0 0 0 0 0", "note 960 ah 71 0 0 0 0 0"]);
+    });
+
+    it("lower-cases syllables and drops characters Sinsy cannot read", () => {
+        const uscore = generateUscoreForSplit({
+            splitParams: SPLIT,
+            noteEvents: [note(0, 1, { lyrics: " You'll," }), note(1, 1, { lyrics: "-Der!" }), note(2, 1, { lyrics: " שלום" })],
+        });
+        // A syllable with no Latin letters is sung on "ah" rather than left silent.
+        expect(linesOf(uscore).slice(1).map((l) => l.split(" ")[2])).toEqual(["you'll", "der", "ah"]);
+    });
+
+    it("marks staccato notes", () => {
+        const uscore = generateUscoreForSplit({ splitParams: SPLIT, noteEvents: [note(0, 0.5, { isStaccato: true })] });
+        expect(linesOf(uscore)[1]).toBe("note 480 la 69 0 1 0 0 0");
+    });
+
+    describe("melismas (a syllable over several notes)", () => {
+        it("sings the later notes on the held syllable's vowel, at their own pitches", () => {
+            const uscore = generateUscoreForSplit({
+                splitParams: SPLIT,
+                noteEvents: [
+                    note(0, 1, { lyrics: " Night" }),
+                    note(1, 1, { lyrics: "", lyricsChanged: false, frequency: B4 }),
+                    note(2, 1, { lyrics: "", lyricsChanged: false, frequency: C4 }),
+                ],
+            });
+            expect(linesOf(uscore).slice(1)).toEqual([
+                "note 960 night 69 0 0 0 0 0",
+                "note 960 eye 71 0 0 0 0 0",
+                "note 960 eye 60 0 0 0 0 0",
+            ]);
+        });
+
+        it("joins a continuation on the same pitch into one longer note", () => {
+            const uscore = generateUscoreForSplit({
+                splitParams: SPLIT,
+                noteEvents: [note(0, 1), note(1, 0.5, { lyrics: "", lyricsChanged: false })],
+            });
+            expect(linesOf(uscore).slice(1)).toEqual(["note 1440 la 69 0 0 0 0 0"]);
+        });
+
+        it("starts a new syllable after a rest", () => {
+            const uscore = generateUscoreForSplit({
+                splitParams: SPLIT,
+                noteEvents: [note(0, 1), rest(1, 1), note(2, 1, { lyrics: "", lyricsChanged: false })],
+            });
+            expect(linesOf(uscore).slice(1)).toEqual(["note 960 la 69 0 0 0 0 0", "rest 960", "note 960 ah 69 0 0 0 0 0"]);
+        });
+    });
+
+    it("matches the parsed score's length and note starts for a score with tempo changes", () => {
+        const [first] = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(TEMPO_EXAMPLE));
+        const { splitParams, unparsedPartEvents } = first;
+        const uscore = generateUscoreForSplit({ splitParams, noteEvents: unparsedPartEvents.noteEvents });
+        const events = unparsedPartEvents.noteEvents.filter(
+            (e) => e.partIdx === splitParams.partIdx && e.voice === splitParams.voice && e.chordLevel === splitParams.chordLevel
+        );
+        const end = Math.max(...events.map((e) => e.time + (e.eventSeconds ?? 0)));
+        expect(ticksOf(uscore)).toBe(Math.round(end * TICKS_PER_SECOND));
+        expect(Math.abs(ticksOf(uscore) / TICKS_PER_SECOND - end)).toBeLessThan(0.001);
+    });
+
+    it("sings every syllable of a score with words and melismas, in order", () => {
+        const [first] = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(LYRICS_SPANNING));
+        const { splitParams, unparsedPartEvents } = first;
+        const uscore = generateUscoreForSplit({ splitParams, noteEvents: unparsedPartEvents.noteEvents });
+        for (const line of linesOf(uscore).slice(1)) {
+            expect(line).toMatch(/^(rest \d+|note \d+ [a-z']+ \d+ 0 [01] 0 0 0)$/);
+        }
+        const sung = linesOf(uscore)
+            .slice(1)
+            .filter((l) => l.startsWith("note"))
+            .map((l) => l.split(" ")[2]);
+        const syllables = unparsedPartEvents.noteEvents
+            .filter((e) => e.partIdx === splitParams.partIdx && e.voice === splitParams.voice)
+            .filter((e) => e.chordLevel === splitParams.chordLevel && !e.isRest && e.lyricsChanged)
+            .map((e) => cleanSyllableForSinsy(e.lyrics) || "ah");
+        expect(syllables.length).toBeGreaterThan(5);
+        // Every syllable is sung, in order; the notes between them are melisma vowels.
+        let next = 0;
+        for (const s of sung) if (s === syllables[next]) next++;
+        expect(next).toBe(syllables.length);
+    });
+});
+
+describe("Sinsy input helpers", () => {
+    it.each([
+        [440, 69],
+        [261.63, 60],
+        [880, 81],
+        [0, undefined],
+        [undefined, undefined],
+        [NaN, undefined],
+    ])("frequencyToMidi(%s) is %s", (frequency, midi) => {
+        expect(frequencyToMidi(frequency)).toBe(midi);
+    });
+
+    it.each([
+        [" Héllo-", "hello"],
+        ["'Tis", "tis"],
+        ["don't", "don't"],
+        ["...", ""],
+    ])("cleanSyllableForSinsy(%j) is %j", (lyric, syllable) => {
+        expect(cleanSyllableForSinsy(lyric)).toBe(syllable);
+    });
+
+    it.each([
+        ["la", "ah"],
+        ["night", "eye"],
+        ["my", "eye"],
+        ["sea", "ee"],
+        ["say", "ay"],
+        ["you'll", "oo"],
+        ["true", "oo"],
+        ["go", "oh"],
+        ["love", "oh"],
+        ["bed", "eh"],
+        ["hmm", "ah"],
+    ])("sustainedVowelFor(%j) is %j", (syllable, vowel) => {
+        expect(sustainedVowelFor(syllable)).toBe(vowel);
+    });
+});

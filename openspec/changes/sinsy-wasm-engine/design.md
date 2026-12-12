@@ -26,12 +26,14 @@ Sinsy-NG's CLI (`bin/sinsy.cpp`) takes a MusicXML file or a "uscore" text file. 
 
 `generateUscoreForSplit({ splitParams, noteEvents })` (in `src/sinsyInput/`) filters the split's note events exactly as `generateOddVoiceJsonForSplit` does and writes one line per event, at a fixed tempo of 60 bpm so 960 ticks = 1 second:
 
-- A note: `note <round(eventSeconds × 960)> <syllable> <midi pitch from frequency> 0 <staccato 0/1> <tie> 0 <syllabic>`. A continuation (`lyricsChanged` false, the oddvoices melisma case) is written as a tie to the previous note so espeak holds the syllable rather than repeating it.
+- A note: `note <ticks> <syllable> <midi pitch from frequency> 0 <staccato 0/1> 0 0 0`.
+- A melisma (a note with `lyricsChanged` false after a sung note): on the same pitch it is joined into the previous note; on a new pitch it is its own note, sung on the held syllable's vowel (`night` → `eye`, `la` → `ah`, `sea` → `ee`), guessed from the spelling by `sustainedVowelFor`. A rest ends the held syllable. Sinsy-NG's tie cannot carry a melisma: `bin/sinsy.cpp` joins tied notes into one note at the last note's pitch (found in 2.1), so the tie, slur and syllabic fields are always 0.
 - A rest: `rest <ticks>`. A gap between one event's end and the next event's start also becomes a rest, so the audio stays on the score's clock.
 - The first line is `voice en`.
 - A split with no words sings `ah` on every note (`NO_LYRICS_SYLLABLE`), as oddvoices does.
-- Syllables are lower-cased: `ecantorix.c` sings a capitalised syllable about 2.4 × louder, which would accent the first word of each line. Characters outside letters, apostrophes and hyphens are dropped; an empty syllable becomes a tie.
+- Syllables are lower-cased: `ecantorix.c` sings a capitalised syllable about 2.4 × louder, which would accent the first word of each line. Accents are removed and characters outside letters and apostrophes are dropped (a space or hyphen would split the line); a syllable with no Latin letters left is sung on `ah` rather than left silent.
 - Ticks are rounded per event against the running total (the total is rounded, not each length), so a long part does not drift.
+- The text has no newline after the last line, so Sinsy-NG's reader never meets the empty last line of F.6.
 
 Alternatives:
 
