@@ -78,6 +78,11 @@ describe("guessLyricsLanguage", () => {
         expect(guessLyricsLanguage("<text>Sing</text>", "Sing we now")).toBe("en");
         expect(guessLyricsLanguage("", "")).toBe("en");
     });
+
+    it("goes by the writing system most letters use, Latin included (5.4)", () => {
+        expect(guessLyricsLanguage("", "Sing we now a שִׁיר of light")).toBe("en");
+        expect(guessLyricsLanguage("", "שָׁלוֹם עֲלֵיכֶם הַלְלוּיָהּ amen")).toBe("he");
+    });
 });
 
 describe("scriptOf", () => {

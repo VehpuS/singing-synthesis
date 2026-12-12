@@ -154,5 +154,8 @@ export const guessLyricsLanguage = (musicXml: string, lyrics: string): string =>
         const language = sinsyLanguageForCode(code);
         if (language) return language;
     }
+    // Latin letters count too: an English song with one Hebrew word is still English (its Hebrew word is sung in
+    // Hebrew by `wordLanguage`).
+    if (scriptOf(lyrics) === "latin") return DEFAULT_LYRICS_LANGUAGE;
     return languageFromScript(lyrics) ?? DEFAULT_LYRICS_LANGUAGE;
 };
