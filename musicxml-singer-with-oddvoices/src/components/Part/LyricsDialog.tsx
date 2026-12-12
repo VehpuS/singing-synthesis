@@ -12,6 +12,7 @@ import {
 
 import { useLayout } from "../../layout/useLayout";
 import { useKeepCaretInView } from "./useKeepCaretInView";
+import { syllableHint } from "./syllableHint";
 
 export interface LyricsDialogProps {
     open: boolean;
@@ -21,6 +22,11 @@ export interface LyricsDialogProps {
     lyrics: string;
     /** The lyrics the score gave the part, for "Restore generated lyrics". */
     generatedLyrics?: string;
+    /**
+     * Set when the part is sung by Sinsy: how many syllables it sings. Sinsy takes the lyrics one syllable per note
+     * that starts one, so the field says how many the part needs and how many the lyrics have.
+     */
+    syllableCount?: number;
     onSave: (lyrics: string) => void;
     onClose: () => void;
     /** Where focus goes when the dialog has closed: the menu button that opened it. */
@@ -38,6 +44,7 @@ export const LyricsDialog: React.FC<LyricsDialogProps> = ({
     partLabel,
     lyrics,
     generatedLyrics,
+    syllableCount,
     onSave,
     onClose,
     returnFocusTo,
@@ -70,7 +77,10 @@ export const LyricsDialog: React.FC<LyricsDialogProps> = ({
                 // Focus goes back to the menu button, not to the menu item that opened the dialog (gone by then).
                 disableRestoreFocus
                 // The field takes focus once the dialog is open (MUI first focuses the dialog itself).
-                TransitionProps={{ onEntered: () => fieldRef.current?.focus(), onExited: returnFocus }}
+                TransitionProps={{
+                    onEntered: () => fieldRef.current?.focus(),
+                    onExited: returnFocus,
+                }}
             >
                 <DialogTitle id={titleId}>Edit lyrics: {partLabel}</DialogTitle>
                 <DialogContent dividers ref={contentRef}>
@@ -82,12 +92,17 @@ export const LyricsDialog: React.FC<LyricsDialogProps> = ({
                         minRows={6}
                         fullWidth
                         inputRef={fieldRef}
+                        helperText={syllableCount === undefined ? undefined : syllableHint(draft, syllableCount)}
                         // Keeps the caret's line clear of the actions bar when the field scrolls into view.
                         sx={{ "& textarea": { scrollMarginBlockEnd: "96px" } }}
                     />
                 </DialogContent>
                 <DialogActions
-                    sx={{ flexWrap: "wrap", gap: 1, "& > :not(style) ~ :not(style)": { marginInlineStart: 0 } }}
+                    sx={{
+                        flexWrap: "wrap",
+                        gap: 1,
+                        "& > :not(style) ~ :not(style)": { marginInlineStart: 0 },
+                    }}
                 >
                     <Button disabled={!canRestore} onClick={() => setConfirmRestore(true)}>
                         Restore generated lyrics

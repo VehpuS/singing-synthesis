@@ -205,6 +205,7 @@ function App() {
                                     hasNoLyrics={oddVoiceOutput.hasNoLyrics}
                                     debugInfo={oddVoiceOutput?.unparsedPartEvents}
                                     uscore={oddVoiceOutput.uscore}
+                                    sinsySyllableCount={oddVoiceOutput.sinsySyllableCount}
                                     lyricsEvents={oddVoiceOutput?.unparsedPartEvents?.lyricsEvents}
                                     audioOutput={audioOutputs[i]}
                                     generationError={singer.partErrors[i]}

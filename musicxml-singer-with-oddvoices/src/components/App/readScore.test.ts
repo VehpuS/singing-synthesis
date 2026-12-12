@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { readScore } from "./readScore";
+import { readScore, withEditedLyrics } from "./readScore";
 
 import SATB_SHORT from "../../../e2e/fixtures/satb-short.musicxml?raw";
 import NOT_MUSICXML from "../../../e2e/fixtures/not-musicxml.xml?raw";
@@ -25,6 +25,24 @@ describe("readScore", () => {
             expect(lines.some((line) => line.startsWith("note "))).toBe(true);
             for (const line of lines.slice(1)) expect(line).toMatch(/^(rest \d+|note \d+ [a-z']+ \d+ 0 [01] 0 0 0)$/);
         }
+    });
+
+    it("gives Sinsy the syllables of edited lyrics, and the score's again when they are restored (F.8)", () => {
+        const result = readScore("satb-short.musicxml", SATB_SHORT);
+        if (!("parts" in result)) throw new Error("expected parts");
+        const soprano = result.parts[0];
+        const generated = soprano.output.lyrics;
+        expect(soprano.sinsySyllableCount).toBeGreaterThan(0);
+
+        const edited = withEditedLyrics(soprano, "zed zed zed", generated);
+        expect(edited.output.lyrics).toBe("zed zed zed");
+        expect(edited.uscore).not.toBe(soprano.uscore);
+        expect(edited.uscore.split("\n").find((l) => l.startsWith("note "))).toMatch(/^note \d+ zed /);
+        // The part read from the score is not changed.
+        expect(soprano.output.lyrics).toBe(generated);
+
+        const restored = withEditedLyrics(edited, generated, generated);
+        expect(restored.uscore).toBe(soprano.uscore);
     });
 
     it("says when a file is not a MusicXML score", () => {

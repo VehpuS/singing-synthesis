@@ -1,11 +1,13 @@
 import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
-import { generateUscoreForSplit } from "../../sinsyInput";
+import { generateUscoreForSplit, lyricsToSyllables, syllableCountForSplit } from "../../sinsyInput";
 
 /** One part of the score: its oddvoices input and, for the Sinsy engine, its uscore text. */
 export type ScorePart = ReturnType<typeof createSplitOddVoiceJsonInputsFromMusicXml>[number] & {
     /** What Sinsy sings for the part (sinsy-wasm-engine design Decision 1); a few KB, made when the score is read. */
     uscore: string;
+    /** How many syllables Sinsy sings in the part, for the hint in "Edit lyrics". */
+    sinsySyllableCount: number;
 };
 export type ScoreParts = ScorePart[];
 
@@ -13,17 +15,42 @@ export type ScoreParts = ScorePart[];
 export const readScore = (fileName: string, text: string): { parts: ScoreParts } | { error: string } => {
     let parts: ScoreParts;
     try {
-        parts = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(text)).map((part) => ({
-            ...part,
-            uscore: generateUscoreForSplit({
+        parts = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(text)).map((part) => {
+            const params = {
                 splitParams: part.splitParams,
                 noteEvents: part.unparsedPartEvents.noteEvents,
-            }),
-        }));
+            };
+            return {
+                ...part,
+                uscore: generateUscoreForSplit(params),
+                sinsySyllableCount: syllableCountForSplit(params),
+            };
+        });
     } catch (error) {
         console.warn(`Could not convert ${fileName}`, error);
-        return { error: `“${fileName}” is not a MusicXML score this app can read.` };
+        return {
+            error: `“${fileName}” is not a MusicXML score this app can read.`,
+        };
     }
     if (parts.length === 0) return { error: `“${fileName}” has no parts to sing.` };
     return { parts };
+};
+
+/**
+ * The part with lyrics the user wrote: oddvoices gets the text, and Sinsy gets its syllables, one for each note that
+ * starts a syllable. Lyrics that are the score's own (`generatedLyrics`, after "Restore generated lyrics") give the
+ * score's syllables back to Sinsy.
+ */
+export const withEditedLyrics = (part: ScorePart, lyrics: string, generatedLyrics?: string): ScorePart => {
+    const params = {
+        splitParams: part.splitParams,
+        noteEvents: part.unparsedPartEvents.noteEvents,
+    };
+    return {
+        ...part,
+        output: { ...part.output, lyrics },
+        uscore: generateUscoreForSplit(
+            lyrics === generatedLyrics ? params : { ...params, syllables: lyricsToSyllables(lyrics) }
+        ),
+    };
 };

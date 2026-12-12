@@ -5,7 +5,9 @@ import {
     cleanSyllableForSinsy,
     frequencyToMidi,
     generateUscoreForSplit,
+    lyricsToSyllables,
     sustainedVowelFor,
+    syllableCountForSplit,
 } from "..";
 import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
@@ -48,13 +50,21 @@ describe("generateUscoreForSplit", () => {
             splitParams: SPLIT,
             noteEvents: [note(0, 1), rest(1, 0.5), note(1.5, 1.5, { frequency: C4, lyrics: " lo" })],
         });
-        expect(uscore).toBe(["voice en", "note 960 la 69 0 0 0 0 0", "rest 480", "note 1440 lo 60 0 0 0 0 0"].join("\n"));
+        expect(uscore).toBe(
+            ["voice en", "note 960 la 69 0 0 0 0 0", "rest 480", "note 1440 lo 60 0 0 0 0 0"].join("\n")
+        );
         expect(uscore.endsWith("\n")).toBe(false);
     });
 
     it("turns a gap before or between events into a rest, so the audio stays on the score's clock", () => {
         const uscore = generateUscoreForSplit({ splitParams: SPLIT, noteEvents: [note(0.5, 1), note(2, 1)] });
-        expect(linesOf(uscore)).toEqual(["voice en", "rest 480", "note 960 la 69 0 0 0 0 0", "rest 480", "note 960 la 69 0 0 0 0 0"]);
+        expect(linesOf(uscore)).toEqual([
+            "voice en",
+            "rest 480",
+            "note 960 la 69 0 0 0 0 0",
+            "rest 480",
+            "note 960 la 69 0 0 0 0 0",
+        ]);
     });
 
     it("merges rests that follow each other", () => {
@@ -73,7 +83,11 @@ describe("generateUscoreForSplit", () => {
                 note(0, 2, { partIdx: 1, lyrics: " part" }),
             ],
         });
-        expect(linesOf(uscore).slice(1).map((l) => l.split(" ")[2])).toEqual(["one", "two"]);
+        expect(
+            linesOf(uscore)
+                .slice(1)
+                .map((l) => l.split(" ")[2])
+        ).toEqual(["one", "two"]);
     });
 
     it("gives the spec's 12 seconds for 8 beats at 120 bpm then 8 at 60 bpm", () => {
@@ -91,7 +105,13 @@ describe("generateUscoreForSplit", () => {
         const uscore = generateUscoreForSplit({ splitParams: SPLIT, noteEvents: events });
         expect(ticksOf(uscore)).toBe(100 * TICKS_PER_SECOND);
         // Each note is 320 ticks; no note drifts to 319 or 321 and back.
-        expect(new Set(linesOf(uscore).slice(1).map((l) => l.split(" ")[1]))).toEqual(new Set(["320"]));
+        expect(
+            new Set(
+                linesOf(uscore)
+                    .slice(1)
+                    .map((l) => l.split(" ")[1])
+            )
+        ).toEqual(new Set(["320"]));
     });
 
     it("sings 'ah' on every note of a part with no words", () => {
@@ -105,10 +125,18 @@ describe("generateUscoreForSplit", () => {
     it("lower-cases syllables and drops characters Sinsy cannot read", () => {
         const uscore = generateUscoreForSplit({
             splitParams: SPLIT,
-            noteEvents: [note(0, 1, { lyrics: " You'll," }), note(1, 1, { lyrics: "-Der!" }), note(2, 1, { lyrics: " שלום" })],
+            noteEvents: [
+                note(0, 1, { lyrics: " You'll," }),
+                note(1, 1, { lyrics: "-Der!" }),
+                note(2, 1, { lyrics: " שלום" }),
+            ],
         });
         // A syllable with no Latin letters is sung on "ah" rather than left silent.
-        expect(linesOf(uscore).slice(1).map((l) => l.split(" ")[2])).toEqual(["you'll", "der", "ah"]);
+        expect(
+            linesOf(uscore)
+                .slice(1)
+                .map((l) => l.split(" ")[2])
+        ).toEqual(["you'll", "der", "ah"]);
     });
 
     it("marks staccato notes", () => {
@@ -146,7 +174,11 @@ describe("generateUscoreForSplit", () => {
                 splitParams: SPLIT,
                 noteEvents: [note(0, 1), rest(1, 1), note(2, 1, { lyrics: "", lyricsChanged: false })],
             });
-            expect(linesOf(uscore).slice(1)).toEqual(["note 960 la 69 0 0 0 0 0", "rest 960", "note 960 ah 69 0 0 0 0 0"]);
+            expect(linesOf(uscore).slice(1)).toEqual([
+                "note 960 la 69 0 0 0 0 0",
+                "rest 960",
+                "note 960 ah 69 0 0 0 0 0",
+            ]);
         });
     });
 
@@ -155,7 +187,10 @@ describe("generateUscoreForSplit", () => {
         const { splitParams, unparsedPartEvents } = first;
         const uscore = generateUscoreForSplit({ splitParams, noteEvents: unparsedPartEvents.noteEvents });
         const events = unparsedPartEvents.noteEvents.filter(
-            (e) => e.partIdx === splitParams.partIdx && e.voice === splitParams.voice && e.chordLevel === splitParams.chordLevel
+            (e) =>
+                e.partIdx === splitParams.partIdx &&
+                e.voice === splitParams.voice &&
+                e.chordLevel === splitParams.chordLevel
         );
         const end = Math.max(...events.map((e) => e.time + (e.eventSeconds ?? 0)));
         expect(ticksOf(uscore)).toBe(Math.round(end * TICKS_PER_SECOND));
@@ -220,5 +255,86 @@ describe("Sinsy input helpers", () => {
         ["hmm", "ah"],
     ])("sustainedVowelFor(%j) is %j", (syllable, vowel) => {
         expect(sustainedVowelFor(syllable)).toBe(vowel);
+    });
+});
+
+// sinsy-wasm-engine F.8: lyrics written in "Edit lyrics" reach a part sung by Sinsy.
+describe("edited lyrics", () => {
+    const syllablesOf = (uscore: string) =>
+        linesOf(uscore)
+            .slice(1)
+            .filter((l) => l.startsWith("note "))
+            .map((l) => l.split(" ")[2]);
+    // "Sing" over a melisma (two pitches), a rest, then "we" and "now".
+    const events = [
+        note(0, 1, { lyrics: " sing" }),
+        note(1, 1, { lyrics: "", lyricsChanged: false, frequency: B4 }),
+        rest(2, 1),
+        note(3, 1, { lyrics: " we" }),
+        note(4, 1, { lyrics: " now", frequency: C4 }),
+    ];
+
+    it("splits lyrics into syllables at spaces and hyphens", () => {
+        expect(lyricsToSyllables("  Hal-le-lu jah\nA - men ")).toEqual(["Hal", "le", "lu", "jah", "A", "men"]);
+        expect(lyricsToSyllables(" - ")).toEqual([]);
+    });
+
+    it("counts one syllable per note that starts one", () => {
+        expect(syllableCountForSplit({ splitParams: SPLIT, noteEvents: events })).toBe(3);
+    });
+
+    it("counts every note of a wordless part", () => {
+        const wordless = events.map((e) => ({ ...e, lyrics: "", lyricsChanged: false }));
+        expect(syllableCountForSplit({ splitParams: SPLIT, noteEvents: wordless })).toBe(4);
+    });
+
+    it("sings the user's syllables in place of the score's, keeping melismas, rests and pitches", () => {
+        const uscore = generateUscoreForSplit({
+            splitParams: SPLIT,
+            noteEvents: events,
+            syllables: ["Glo", "ri-", "a"],
+        });
+        expect(linesOf(uscore)).toEqual([
+            "voice en",
+            "note 960 glo 69 0 0 0 0 0",
+            "note 960 oh 71 0 0 0 0 0",
+            "rest 960",
+            "note 960 ri 69 0 0 0 0 0",
+            "note 960 a 60 0 0 0 0 0",
+        ]);
+    });
+
+    it("holds the last syllable when the lyrics are short", () => {
+        const uscore = generateUscoreForSplit({ splitParams: SPLIT, noteEvents: events, syllables: ["day"] });
+        expect(syllablesOf(uscore)).toEqual(["day", "ay", "ay", "ay"]);
+        expect(ticksOf(uscore)).toBe(5 * TICKS_PER_SECOND);
+    });
+
+    it("leaves out syllables beyond the part's last", () => {
+        const uscore = generateUscoreForSplit({
+            splitParams: SPLIT,
+            noteEvents: events,
+            syllables: ["one", "two", "three", "four"],
+        });
+        expect(syllablesOf(uscore)).toEqual(["one", "oh", "two", "three"]);
+    });
+
+    it("gives a wordless part one syllable per note", () => {
+        const wordless = events.map((e) => ({ ...e, lyrics: "", lyricsChanged: false }));
+        const uscore = generateUscoreForSplit({
+            splitParams: SPLIT,
+            noteEvents: wordless,
+            syllables: ["a", "b", "c", "d"],
+        });
+        expect(syllablesOf(uscore)).toEqual(["a", "b", "c", "d"]);
+    });
+
+    it("sings ah when the lyrics have no syllables", () => {
+        expect(syllablesOf(generateUscoreForSplit({ splitParams: SPLIT, noteEvents: events, syllables: [] }))).toEqual([
+            "ah",
+            "ah",
+            "ah",
+            "ah",
+        ]);
     });
 });
