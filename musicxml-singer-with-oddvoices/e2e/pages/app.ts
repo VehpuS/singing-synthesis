@@ -268,10 +268,12 @@ export class AppPage {
         await this.page.getByRole("option", { name: voice, exact: true }).click();
     }
 
+    /** The voice a part's voice control shows (below its "Voice" label). */
     async voice(name: string): Promise<string> {
         return (
             await this.part(name)
                 .getByRole("combobox", { name: /^Voice for / })
+                .locator("[data-voice-value]")
                 .innerText()
         ).trim();
     }

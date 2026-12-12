@@ -187,6 +187,14 @@ describe("Part", () => {
             expect(within(region).getByRole("button", { name: "Mute Bass" })).toBeEnabled();
         });
 
+        it("change voice: the card says it is regenerating and the voice control reads the new voice (spec: Change voice)", () => {
+            const { wrapper, audio } = withEngine();
+            render(card({ audioOutput: audio[2], regenerating: true, customVoiceForPart: Voice.quake }), { wrapper });
+            const region = screen.getByRole("region", { name: "Bass" });
+            expect(region.querySelector("[data-part-status]")).toHaveTextContent("Regenerating…");
+            expect(within(region).getByRole("combobox", { name: "Voice for Bass" })).toHaveTextContent(/quake$/);
+        });
+
         it("split part: the heading is the part name, with its voice and chord level as secondary text", () => {
             render(
                 card({

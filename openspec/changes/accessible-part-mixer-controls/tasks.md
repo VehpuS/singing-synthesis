@@ -43,7 +43,9 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - Rows per the approved mockup: phone portrait has Mute, Solo, then the voice select at the end of the row and the slider on its own row; landscape and desktop have one row. The voice select moved into the row (3.5 restyles it); the download chips stay below until 4.1.
   - Tests: `PartMixer.test.tsx` (names, `aria-pressed`, effective gains, icons per state, compact names, volume value text and gain, disabled); `Part.test.tsx` (the mixer is disabled while generating). `e2e/part-mixer.spec.ts` in every project: solo, mute and volume change the effective gains, the other cards say "Silenced by solo" and stay operable, each card's mixer controls are ≥ 44 px with no overlap (`targetProblems`), and the slider has its own row in phone portrait. Page object: `mixToggle()`, `volumeSlider()`, `setVolume()`, `partStatus()`; Mute and Solo are found by their full names.
   - `e2e/helpers/targets.ts` now measures a slider by its root (it measured MUI's hidden range input, which is sized to the 20 px thumb); a self-test case in `a11y-helpers.spec.ts` covers it.
-- [ ] 3.5 Labeled `VoiceSelect` with regenerating indicator; component test for the "Change voice" scenario
+- [x] 3.5 Labeled `VoiceSelect` with regenerating indicator; component test for the "Change voice" scenario
+  - `VoiceSelect` shows its visible label "Voice" above the voice, inside the control (approved mockup; no floating label adding height), keeps the name "Voice for <part>", is a 44 px target (the combobox itself, not only its outline), and is unavailable while the part's first audio is generating. The regenerating indicator is the card's "Regenerating…" chip from 3.3.
+  - Tests: `VoiceSelect.test.tsx` (visible label with the voice, choosing a voice updates only that part, disabled); `Part.test.tsx` "change voice" (chip "Regenerating…", the control reads "quake"). The page object's `voice()` reads the value under the label. `part-mixer.spec.ts`'s target check covers the select (it caught the 40 px combobox inside a 44 px outline).
 
 ## 4. Menu and dialogs
 
