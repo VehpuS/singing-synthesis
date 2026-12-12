@@ -38,6 +38,17 @@ if (missingModule.length) {
     );
 }
 
+// The Sinsy WebAssembly module: the app bundles its worker, so the build needs it even if no test sings with Sinsy.
+const SINSY_FILES = ["sinsy_wasm.mjs", "sinsy_wasm.wasm", "sinsy_wasm.data"].map((f) => `src/sinsy/js/${f}`);
+const missingSinsy = SINSY_FILES.filter((path) => !existsSync(path));
+if (missingSinsy.length) {
+    problems.push(
+        `The Sinsy WebAssembly module is not built (missing ${missingSinsy.join(", ")}).\n` +
+            "  With Emscripten active (as for oddvoices above), build it:\n" +
+            "    npm run build-sinsy"
+    );
+}
+
 // Voice files, served from public/voices. They are plain files in git now; a pointer means a checkout from before
 // they left Git LFS.
 for (const voice of voices) {
@@ -56,4 +67,4 @@ if (problems.length) {
     console.error(`The full browser-test lane cannot run yet:\n\n${problems.map((p) => `- ${p}`).join("\n\n")}\n`);
     process.exit(1);
 }
-console.log(`Full lane prerequisites present: WebAssembly module, voices ${voices.join(", ")}.`);
+console.log(`Full lane prerequisites present: oddvoices and Sinsy WebAssembly modules, voices ${voices.join(", ")}.`);

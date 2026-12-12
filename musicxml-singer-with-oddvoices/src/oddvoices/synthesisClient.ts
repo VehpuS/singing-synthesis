@@ -1,18 +1,47 @@
 import { OddVoiceJSON } from "../oddVoiceJSON/oddVoiceHelpers";
 import { Voice } from "./oddvoicesUtils";
 
+/** A part's input for every engine, both made when the score is read (`readScore`). */
+export interface SynthesisInput {
+    /** What oddvoices sings. */
+    oddVoiceJson: OddVoiceJSON;
+    /** What Sinsy sings (`generateUscoreForSplit`). */
+    uscore: string;
+}
+
 /**
- * What the app needs from a synthesizer. Implemented by the real oddvoices worker client
- * (`oddvoicesClient.ts`) and, in `vite --mode e2e` builds, by the fake client used by the
- * browser tests (`fakeOddvoicesClient.ts`).
+ * What the app needs from a synthesizer: `createRoutingClient` (`routingClient.ts`), which sends each voice to its
+ * engine (openspec/changes/sinsy-wasm-engine, design Decision 5).
  */
 export interface SynthesisClient {
-    /** Resolves once the synthesizer is ready to sing. */
+    /** Resolves once the default engine is ready to sing. */
     init(): Promise<void>;
-    /** Download and parse a voice ahead of time. Safe to call repeatedly. */
+    /** Get a voice ready ahead of time (for Sinsy, start its engine). Safe to call repeatedly. */
     loadVoice(voice: Voice): Promise<void>;
-    /** Synthesize the given JSON with the voice. Resolves with WAV file bytes. */
+    /** Synthesize a part with the voice. Resolves with WAV file bytes. */
+    sing(input: SynthesisInput, voice: Voice): Promise<Uint8Array>;
+    /** Release every engine; pending requests reject. */
+    terminate(): void;
+}
+
+/**
+ * The oddvoices engine. Implemented by the worker client (`oddvoicesClient.ts`) and, in `vite --mode e2e` builds, by
+ * the fake client used by the browser tests (`fakeOddvoicesClient.ts`).
+ */
+export interface OddVoicesEngineClient {
+    init(): Promise<void>;
+    loadVoice(voice: Voice): Promise<void>;
     sing(oddVoiceJson: OddVoiceJSON, voice: Voice): Promise<Uint8Array>;
-    /** Release the synthesizer; pending requests reject. */
+    terminate(): void;
+}
+
+/**
+ * The Sinsy engine, which has one voice. Implemented by the worker client (`src/sinsy/sinsyClient.ts`) and, in
+ * `vite --mode e2e` builds, by the fake client (`src/sinsy/fakeSinsyClient.ts`).
+ */
+export interface SinsyEngineClient {
+    /** Resolves once the engine is downloaded and compiled. */
+    init(): Promise<void>;
+    sing(uscore: string): Promise<Uint8Array>;
     terminate(): void;
 }
