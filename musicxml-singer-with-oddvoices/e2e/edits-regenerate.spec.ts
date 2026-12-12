@@ -56,11 +56,9 @@ test("changing a part's voice regenerates it with that voice @full @nightly", as
 
 test("a voice that fails to load is reported, and the part keeps its voice and audio @full", async ({ page }) => {
     // Serve cicada as a Git LFS pointer, as a deploy without LFS would (e2e-browser-tests F.8).
-    await page
-        .context()
-        .route("**/voices/cicada.voice", (route) =>
-            route.fulfill({ body: "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n" })
-        );
+    await page.context().route("**/voices/cicada.voice", (route) =>
+        route.fulfill({ body: "version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n" })
+    );
     const errors = collectPageErrors(page);
     const app = new AppPage(page);
     await openSatbShort(app);

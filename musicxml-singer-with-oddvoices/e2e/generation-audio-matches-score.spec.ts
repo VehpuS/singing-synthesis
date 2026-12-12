@@ -16,7 +16,8 @@ import { AppPage } from "./pages/app";
  * Scores that fail for a known product reason, with where it is tracked. Playwright reports a listed score once it
  * passes: remove it from the list then.
  */
-const KNOWN_FAILURES: Record<string, string> = {};
+const KNOWN_FAILURES: Record<string, string> = {
+};
 
 for (const [name, path] of Object.entries(ALL_SCORES)) {
     test(`${name}: every part generates and sounds like its score @full`, async ({ page }) => {

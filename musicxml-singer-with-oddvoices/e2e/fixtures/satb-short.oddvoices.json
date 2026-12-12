@@ -1,1406 +1,1406 @@
 [
-    {
-        "splitParams": {
-            "partIdx": 0,
-            "partName": "Soprano",
-            "voice": 1,
-            "chordLevel": 1,
-            "largestChordLvl": 1,
-            "numVoices": 1
-        },
-        "output": {
-            "lyrics": "Sing we now a song of light ring the bells through day and night sing on",
-            "events": [
-                {
-                    "type": "noteOff",
-                    "time": 0,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 0,
-                    "frequency": 523.2511306011972,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 0,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 1,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 1,
-                    "frequency": 587.3295358348151,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 1,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 2,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 2,
-                    "frequency": 659.2551138257398,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 2,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 3,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 3,
-                    "frequency": 523.2511306011972,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 3,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 4,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 4,
-                    "frequency": 698.4564628660078,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 4,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 5,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 5,
-                    "frequency": 659.2551138257398,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 5,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 6,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 6,
-                    "frequency": 587.3295358348151,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 6,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 7,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 7,
-                    "frequency": 587.3295358348151,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 7,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 8,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 8,
-                    "frequency": 659.2551138257398,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 8,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 9,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 9,
-                    "frequency": 698.4564628660078,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 9,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 10,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 10,
-                    "frequency": 783.9908719634986,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 10,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 11,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 11,
-                    "frequency": 659.2551138257398,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 11,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 12,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 12,
-                    "frequency": 587.3295358348151,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 12,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 13,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 13,
-                    "frequency": 493.8833012561241,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 13,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 14,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 14,
-                    "frequency": 523.2511306011972,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 14,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 15,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 15,
-                    "frequency": 523.2511306011972,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 15,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 16,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                }
-            ]
-        }
+  {
+    "splitParams": {
+      "partIdx": 0,
+      "partName": "Soprano",
+      "voice": 1,
+      "chordLevel": 1,
+      "largestChordLvl": 1,
+      "numVoices": 1
     },
-    {
-        "splitParams": {
-            "partIdx": 1,
-            "partName": "Alto",
-            "voice": 1,
-            "chordLevel": 1,
-            "largestChordLvl": 1,
-            "numVoices": 1
+    "output": {
+      "lyrics": "Sing we now a song of light ring the bells through day and night sing on",
+      "events": [
+        {
+          "type": "noteOff",
+          "time": 0,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
         },
-        "output": {
-            "lyrics": "Sing we now a song of the bells through day and night sing on",
-            "events": [
-                {
-                    "type": "noteOff",
-                    "time": 0,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 0,
-                    "frequency": 329.6275569128699,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 0,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 1,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 1,
-                    "frequency": 391.99543598174927,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 1,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 2,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 2,
-                    "frequency": 391.99543598174927,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 2,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 3,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 3,
-                    "frequency": 329.6275569128699,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 3,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 4,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 4,
-                    "frequency": 440,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 4,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 5,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 5,
-                    "frequency": 391.99543598174927,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 5,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 6,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "empty",
-                    "time": 6,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 8,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 8,
-                    "frequency": 391.99543598174927,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 8,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 9,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 9,
-                    "frequency": 440,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 9,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 10,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 10,
-                    "frequency": 493.8833012561241,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 10,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 11,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 11,
-                    "frequency": 391.99543598174927,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 11,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 12,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 12,
-                    "frequency": 349.2282314330039,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 12,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 13,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 13,
-                    "frequency": 349.2282314330039,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 13,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 14,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 14,
-                    "frequency": 329.6275569128699,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 14,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 15,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 15,
-                    "frequency": 329.6275569128699,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 15,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 16,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                }
-            ]
-        }
-    },
-    {
-        "splitParams": {
-            "partIdx": 2,
-            "partName": "Tenor",
-            "voice": 1,
-            "chordLevel": 1,
-            "largestChordLvl": 1,
-            "numVoices": 1
+        {
+          "type": "setTargetFrequency",
+          "time": 0,
+          "frequency": 523.2511306011972,
+          "formantShift": 1,
+          "phonemeSpeed": 1
         },
-        "output": {
-            "lyrics": "Sing we now a song of light ring the bells through day and night sing on",
-            "events": [
-                {
-                    "type": "noteOff",
-                    "time": 0,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 0,
-                    "frequency": 195.99771799087463,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 0,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 1,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 1,
-                    "frequency": 246.94165062806206,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 1,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 2,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 2,
-                    "frequency": 261.6255653005986,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 2,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 3,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 3,
-                    "frequency": 195.99771799087463,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 3,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 4,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 4,
-                    "frequency": 261.6255653005986,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 4,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 5,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 5,
-                    "frequency": 261.6255653005986,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 5,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 6,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 6,
-                    "frequency": 246.94165062806206,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 6,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 7,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 7,
-                    "frequency": 195.99771799087463,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 7,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 8,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 8,
-                    "frequency": 261.6255653005986,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 8,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 9,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 9,
-                    "frequency": 261.6255653005986,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 9,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 10,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 10,
-                    "frequency": 293.6647679174076,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 10,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 11,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 11,
-                    "frequency": 261.6255653005986,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 11,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 12,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 12,
-                    "frequency": 220,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 12,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 13,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 13,
-                    "frequency": 195.99771799087463,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 13,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 14,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 14,
-                    "frequency": 195.99771799087463,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 14,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 15,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 15,
-                    "frequency": 195.99771799087463,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 15,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 16,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                }
-            ]
-        }
-    },
-    {
-        "splitParams": {
-            "partIdx": 3,
-            "partName": "Bass",
-            "voice": 1,
-            "chordLevel": 1,
-            "largestChordLvl": 1,
-            "numVoices": 1
+        {
+          "type": "noteOn",
+          "time": 0,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
         },
-        "output": {
-            "lyrics": "Sing we now a song of light ring the bells through day and night sing on",
-            "events": [
-                {
-                    "type": "noteOff",
-                    "time": 0,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 0,
-                    "frequency": 130.8127826502993,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 0,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 1,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 1,
-                    "frequency": 97.99885899543733,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 1,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 2,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 2,
-                    "frequency": 130.8127826502993,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 2,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 3,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 3,
-                    "frequency": 130.8127826502993,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 3,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 4,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 4,
-                    "frequency": 87.30705785825097,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 4,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 5,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 5,
-                    "frequency": 130.8127826502993,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 5,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 6,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 6,
-                    "frequency": 97.99885899543733,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 6,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 7,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 7,
-                    "frequency": 97.99885899543733,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 7,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 8,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 8,
-                    "frequency": 130.8127826502993,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 8,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 9,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 9,
-                    "frequency": 87.30705785825097,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 9,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 10,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 10,
-                    "frequency": 97.99885899543733,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 10,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 11,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 11,
-                    "frequency": 130.8127826502993,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 11,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 12,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 12,
-                    "frequency": 87.30705785825097,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 12,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 13,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 13,
-                    "frequency": 97.99885899543733,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 13,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 14,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 14,
-                    "frequency": 130.8127826502993,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 14,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 15,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "setTargetFrequency",
-                    "time": 15,
-                    "frequency": 130.8127826502993,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOn",
-                    "time": 15,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                },
-                {
-                    "type": "noteOff",
-                    "time": 16,
-                    "frequency": 0,
-                    "formantShift": 1,
-                    "phonemeSpeed": 1
-                }
-            ]
+        {
+          "type": "noteOff",
+          "time": 1,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 1,
+          "frequency": 587.3295358348151,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 1,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 2,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 2,
+          "frequency": 659.2551138257398,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 2,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 3,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 3,
+          "frequency": 523.2511306011972,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 3,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 4,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 4,
+          "frequency": 698.4564628660078,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 4,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 5,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 5,
+          "frequency": 659.2551138257398,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 5,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 6,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 6,
+          "frequency": 587.3295358348151,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 6,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 7,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 7,
+          "frequency": 587.3295358348151,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 7,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 8,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 8,
+          "frequency": 659.2551138257398,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 8,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 9,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 9,
+          "frequency": 698.4564628660078,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 9,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 10,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 10,
+          "frequency": 783.9908719634986,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 10,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 11,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 11,
+          "frequency": 659.2551138257398,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 11,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 12,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 12,
+          "frequency": 587.3295358348151,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 12,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 13,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 13,
+          "frequency": 493.8833012561241,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 13,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 14,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 14,
+          "frequency": 523.2511306011972,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 14,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 15,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 15,
+          "frequency": 523.2511306011972,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 15,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 16,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
         }
+      ]
     }
+  },
+  {
+    "splitParams": {
+      "partIdx": 1,
+      "partName": "Alto",
+      "voice": 1,
+      "chordLevel": 1,
+      "largestChordLvl": 1,
+      "numVoices": 1
+    },
+    "output": {
+      "lyrics": "Sing we now a song of the bells through day and night sing on",
+      "events": [
+        {
+          "type": "noteOff",
+          "time": 0,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 0,
+          "frequency": 329.6275569128699,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 0,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 1,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 1,
+          "frequency": 391.99543598174927,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 1,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 2,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 2,
+          "frequency": 391.99543598174927,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 2,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 3,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 3,
+          "frequency": 329.6275569128699,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 3,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 4,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 4,
+          "frequency": 440,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 4,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 5,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 5,
+          "frequency": 391.99543598174927,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 5,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 6,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "empty",
+          "time": 6,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 8,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 8,
+          "frequency": 391.99543598174927,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 8,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 9,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 9,
+          "frequency": 440,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 9,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 10,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 10,
+          "frequency": 493.8833012561241,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 10,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 11,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 11,
+          "frequency": 391.99543598174927,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 11,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 12,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 12,
+          "frequency": 349.2282314330039,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 12,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 13,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 13,
+          "frequency": 349.2282314330039,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 13,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 14,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 14,
+          "frequency": 329.6275569128699,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 14,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 15,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 15,
+          "frequency": 329.6275569128699,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 15,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 16,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        }
+      ]
+    }
+  },
+  {
+    "splitParams": {
+      "partIdx": 2,
+      "partName": "Tenor",
+      "voice": 1,
+      "chordLevel": 1,
+      "largestChordLvl": 1,
+      "numVoices": 1
+    },
+    "output": {
+      "lyrics": "Sing we now a song of light ring the bells through day and night sing on",
+      "events": [
+        {
+          "type": "noteOff",
+          "time": 0,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 0,
+          "frequency": 195.99771799087463,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 0,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 1,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 1,
+          "frequency": 246.94165062806206,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 1,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 2,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 2,
+          "frequency": 261.6255653005986,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 2,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 3,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 3,
+          "frequency": 195.99771799087463,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 3,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 4,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 4,
+          "frequency": 261.6255653005986,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 4,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 5,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 5,
+          "frequency": 261.6255653005986,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 5,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 6,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 6,
+          "frequency": 246.94165062806206,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 6,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 7,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 7,
+          "frequency": 195.99771799087463,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 7,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 8,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 8,
+          "frequency": 261.6255653005986,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 8,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 9,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 9,
+          "frequency": 261.6255653005986,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 9,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 10,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 10,
+          "frequency": 293.6647679174076,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 10,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 11,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 11,
+          "frequency": 261.6255653005986,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 11,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 12,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 12,
+          "frequency": 220,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 12,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 13,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 13,
+          "frequency": 195.99771799087463,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 13,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 14,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 14,
+          "frequency": 195.99771799087463,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 14,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 15,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 15,
+          "frequency": 195.99771799087463,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 15,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 16,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        }
+      ]
+    }
+  },
+  {
+    "splitParams": {
+      "partIdx": 3,
+      "partName": "Bass",
+      "voice": 1,
+      "chordLevel": 1,
+      "largestChordLvl": 1,
+      "numVoices": 1
+    },
+    "output": {
+      "lyrics": "Sing we now a song of light ring the bells through day and night sing on",
+      "events": [
+        {
+          "type": "noteOff",
+          "time": 0,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 0,
+          "frequency": 130.8127826502993,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 0,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 1,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 1,
+          "frequency": 97.99885899543733,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 1,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 2,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 2,
+          "frequency": 130.8127826502993,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 2,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 3,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 3,
+          "frequency": 130.8127826502993,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 3,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 4,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 4,
+          "frequency": 87.30705785825097,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 4,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 5,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 5,
+          "frequency": 130.8127826502993,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 5,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 6,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 6,
+          "frequency": 97.99885899543733,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 6,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 7,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 7,
+          "frequency": 97.99885899543733,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 7,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 8,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 8,
+          "frequency": 130.8127826502993,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 8,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 9,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 9,
+          "frequency": 87.30705785825097,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 9,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 10,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 10,
+          "frequency": 97.99885899543733,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 10,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 11,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 11,
+          "frequency": 130.8127826502993,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 11,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 12,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 12,
+          "frequency": 87.30705785825097,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 12,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 13,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 13,
+          "frequency": 97.99885899543733,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 13,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 14,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 14,
+          "frequency": 130.8127826502993,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 14,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 15,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "setTargetFrequency",
+          "time": 15,
+          "frequency": 130.8127826502993,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOn",
+          "time": 15,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        },
+        {
+          "type": "noteOff",
+          "time": 16,
+          "frequency": 0,
+          "formantShift": 1,
+          "phonemeSpeed": 1
+        }
+      ]
+    }
+  }
 ]
