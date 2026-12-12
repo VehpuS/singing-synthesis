@@ -27,7 +27,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 3. Part card
 
-- [ ] 3.1 `partFileName()` pure helper with unit tests (spec's download-name scenario), used by downloads
+- [x] 3.1 `partFileName()` pure helper with unit tests (spec's download-name scenario), used by downloads
+  - `src/components/Part/partFileName.ts`: the name rules `PartDownloads` built inline (part, `_(voice_N)` when split into voices, `_chord-level_N-M` when it has chords). New: characters no file system accepts (`/ \ : * ? " < > |`) become `-`, and a part with no name is called "Part N". `partFileName.test.ts` covers the spec's `Soprano_(voice_2)_chord-level_1-2.wav` and each case; the full lane's `downloads.spec.ts` still checks the names of real downloads.
 - [ ] 3.2 Per-part failure state and `retryPart(i)` in `useGenerateAudio`; hook tests for fail → retry → success and for a superseded failure being ignored
 - [ ] 3.3 `PartCard` header and states (generating, ready, failed with Retry); component tests per state
 - [ ] 3.4 `PartMixer` (Mute, Solo, volume; names, `aria-pressed`, `aria-valuetext`, "Silenced by solo") wired to the playback provider, replacing the stop-gap pair; component tests and scenario `part-mixer.spec.ts` (effective gains via diagnostics, targets ≥ 44 px, phone portrait slider row)
