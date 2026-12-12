@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build-oddvoices": "git submodule update --init --recursive; cd ./src/oddvoices; make -C cpp; cd ../../",
+    "build-sinsy": "make -C src/sinsy/cpp",
     "dev": "npm run build-oddvoices && vite",
     "dev:skip-oddvoices": "vite",
     "test": "vitest",

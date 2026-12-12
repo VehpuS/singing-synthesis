@@ -8,13 +8,19 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 2. Engine build
 
-- [ ] 2.1 `src/sinsy/cpp/Makefile`, `wasm_entry.cpp`, the two stand-in headers and `ecantorix-wasm.patch` (from the spike); `npm run build-sinsy` writes `src/sinsy/js/sinsy_wasm.{mjs,wasm,data}` (git-ignored); build with CI's emsdk version and record sizes
-- [ ] 2.2 Commit the compiled English espeak-ng data subset under `src/sinsy/espeak-ng-data/` and `src/sinsy/scripts/build-espeak-data.sh` (native steps, records the source commit); the Makefile preloads it
+- [x] 2.1 `src/sinsy/cpp/Makefile`, `wasm_entry.cpp`, the two stand-in headers and `ecantorix-wasm.patch` (from the spike); `npm run build-sinsy` writes `src/sinsy/js/sinsy_wasm.{mjs,wasm,data}` (git-ignored); build with CI's emsdk version and record sizes
+  - Done together with 2.2, since the module cannot sing without the data. `src/sinsy/cpp/`: the Makefile compiles the eSpeak NG and Sinsy-NG sources in place from `synthesize_with_sinsy/synthesisSoftware/` (no copy), except `ecantorix.c`, which is copied into `build/` and patched. `include/config.h` is written by hand from the native configure output (no autotools in the build); `shims/` holds the libsndfile and libsamplerate stand-ins. Only `_sinsy_sing_uscore` is exported (design Decision 2).
+  - `ENVIRONMENT`, `EXPORT_ES6`, `OUT_DIR` and `OUT_NAME` can be overridden; the Node smoke test (2.3) needs `ENVIRONMENT=node EXPORT_ES6=0 OUT_NAME=sinsy_wasm.js`, because Emscripten 3.1.6's ES module output calls `require` under Node.
+  - Built with Emscripten 3.1.6 (Ubuntu's package) in this slice: `sinsy_wasm.wasm` 540 KB (208 KB gzipped), `.data` 779 KB (423 KB gzipped), loader 90 KB. CI's emsdk version is tried in 2.3, when `build-wasm` builds it.
+  - Checked under Node with a Node build: a 3-second uscore (note, rest, note at tempo 60) gave exactly 3.000 s of 22,050 Hz audio, a 16 MB heap, and byte-identical WAVs from two fresh instances.
+- [x] 2.2 Commit the compiled English espeak-ng data subset under `src/sinsy/espeak-ng-data/` and `src/sinsy/scripts/build-espeak-data.sh` (native steps, records the source commit); the Makefile preloads it
+  - The script fetches the missing phoneme sources from RealTimeSingingSynthesizer at a pinned commit, builds the fork natively and copies `phondata`, `phonindex`, `phontab`, `intonations`, `en_dict` and `lang/gmw/en` (788 KB); `SOURCE.txt` records both sources. The compiled files are byte-identical to the spike's.
+  - Voice variants (`voices/!v`) and MBROLA voices are left out: the "en" voice gave byte-identical audio without them.
 - [ ] 2.3 A Node smoke test (`scripts/sinsy-smoke.mjs`) that sings a two-note uscore and checks the WAV header, length (±20 ms) and that a second fresh instance gives identical bytes; CI `build-wasm` runs `npm run build-sinsy`, the smoke test, checks the module is in `dist/assets`, and uploads `src/sinsy/js` for the full lane; `dev`, `build` and `build-github-pages` build it
 
 ## 3. Part input
 
-- [ ] 3.1 `src/sinsyInput/` `generateUscoreForSplit` (design Decision 1) with unit tests: notes and rests, gaps become rests, tempo change (120 → 60 bpm gives the spec's 12 s), melisma as tie, wordless part on "ah", lower-casing and dropped characters, staccato, rounding against the running total over a long part
+- [ ] 3.1 `src/sinsyInput/` `generateUscoreForSplit` (design Decision 1) with unit tests. Note from 2.1: the CLI's tie joins the tied notes' lyrics and lengths into one note at the last note's pitch, so a melisma over different pitches cannot be a tie; revisit Decision 1 for melismas (slur, or a repeated vowel) before writing it. Tests: notes and rests, gaps become rests, tempo change (120 → 60 bpm gives the spec's 12 s), melisma as tie, wordless part on "ah", lower-casing and dropped characters, staccato, rounding against the running total over a long part
 - [ ] 3.2 Make the uscore with the oddvoices JSON when a score is read (`SynthesisInput`), and show it in "Show conversion details" next to the events; component test
 
 ## 4. Engine client
@@ -47,6 +53,7 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 - [ ] F.3 `synthesize_with_sinsy/`: the repo's `.gitignore` dropped `libespeak-NG/phsource/{ustop,ufric,x,h,vocw}` and every `*.wav`, so the native phoneme data cannot be rebuilt from the repo alone. Seen in the feasibility review.
 - [ ] F.4 `synthesize_with_sinsy/synthesisSoftware/Sinsy-NG-0.0.1/build/` (CMake cache, object files, `libsinsy.so`, `sinsyNG`) is committed; remove it and ignore it. Seen in the feasibility review.
 - [ ] F.5 `synthesize_with_sinsy/setup.sh` lines 34 to 36 use `$a` where they mean `$1`. Seen in the feasibility review.
+- [ ] F.6 Sinsy-NG's uscore reader (`bin/sinsy.cpp`, `CommandHandler::parseCMD`) reads `argv[0]` of an empty line, which it always gets once at the end of the file (undefined behavior; harmless so far). Seen in 2.1 while reading the reader.
 
 ## Workflow follow-up
 
