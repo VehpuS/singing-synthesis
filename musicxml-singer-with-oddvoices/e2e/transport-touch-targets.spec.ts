@@ -19,7 +19,7 @@ test("transport controls and Mute / Solo are at least 44 × 44 px", async ({ pag
         ...(await transport.getByRole("button").all()),
         ...(await app
             .part("Soprano")
-            .getByRole("button", { name: /^(Mute|Solo)$/ })
+            .getByRole("button", { name: /^(Mute|Solo) Soprano$/ })
             .all()),
     ];
     expect(controls.length).toBe(6);
