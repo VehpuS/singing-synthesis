@@ -6,7 +6,7 @@ export const MIN_TARGET = 44;
 /**
  * Problems with the visible controls' hit areas, as readable lines: any smaller than `min` × `min` px, and any two
  * that overlap. A visually hidden native input (MUI's slider and switch inputs) is measured by the control that
- * draws it. Links inside running text are left out (WCAG 2.5.8's inline exception).
+ * draws it; a slider by its whole root, which takes presses anywhere along it. Links inside running text are left out (WCAG 2.5.8's inline exception).
  */
 export const targetProblems = (page: Page, { min = MIN_TARGET, within }: { min?: number; within?: string } = {}) =>
     page.evaluate(
@@ -46,6 +46,10 @@ export const targetProblems = (page: Page, { min = MIN_TARGET, within }: { min?:
                     (node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim()
                 );
             const drawn = (element: Element) => {
+                // A slider is pressed anywhere along its root (rail and padding), not only on its thumb, which is
+                // what its visually hidden range input is sized to.
+                const slider = element.closest(".MuiSlider-root");
+                if (slider) return slider;
                 const box = element.getBoundingClientRect();
                 if (box.width > 1 && box.height > 1) return element;
                 return element.closest(".MuiSlider-root, .MuiSwitch-root, .MuiButtonBase-root, label") ?? element;

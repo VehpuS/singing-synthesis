@@ -13,7 +13,9 @@ import {
 import { JsonView, collapseAllNested, darkStyles, defaultStyles } from "react-json-view-lite";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
-import { PartCurrentLyric, PartPlayback } from "./PartPlayback";
+import { PartCurrentLyric } from "./PartCurrentLyric";
+import { PartToggles, PartVolume } from "./PartMixer";
+import { useLayout } from "../../layout/useLayout";
 import { PartHeader } from "./PartHeader";
 import { partLabels } from "./partLabels";
 import { partStatus } from "./partStatus";
@@ -30,6 +32,8 @@ import type { PartGenerationError } from "../App/useGenerateAudio";
 import { generationErrorText } from "./generationErrorText";
 import { partSectionId } from "./partSectionId";
 import { colors, focusRingOffset, focusRingWidth, radii } from "../../theme";
+
+const rowSx = { display: "flex", alignItems: "center", gap: 1 } as const;
 
 export interface PartProps {
     output: OddVoiceJSON;
@@ -74,6 +78,18 @@ export const Part: React.FC<PartProps> = ({
     const { mix, anySoloed } = usePartMix(splitIndex);
     const status = partStatus({ hasAudio: !!audioOutput, regenerating, failed: !!generationError, mix, anySoloed });
     const headingId = `${partSectionId(splitIndex)}-heading`;
+    const portrait = useLayout() === "portrait";
+    // Present but unavailable until the part has audio (spec: Generating part).
+    const mixerProps = { splitIndex, partLabel, disabled: !audioOutput };
+    const voiceSelect = (
+        <VoiceSelect
+            customVoiceForPart={customVoiceForPart}
+            splitIndex={splitIndex}
+            partLabel={partLabel}
+            disabled={status.state === "generating"}
+            setCustomVoicePerPart={setCustomVoicePerPart}
+        />
+    );
     return (
         <Grid
             item
@@ -100,6 +116,26 @@ export const Part: React.FC<PartProps> = ({
             })}
         >
             <PartHeader labels={labels} status={status} headingId={headingId} />
+            <Box data-part-mixer sx={{ display: "grid", gap: 0.75 }}>
+                {portrait ? (
+                    <>
+                        <Box sx={rowSx}>
+                            <PartToggles {...mixerProps} />
+                            <Box sx={{ flexGrow: 1 }} />
+                            {voiceSelect}
+                        </Box>
+                        <Box sx={rowSx}>
+                            <PartVolume {...mixerProps} />
+                        </Box>
+                    </>
+                ) : (
+                    <Box sx={rowSx}>
+                        <PartToggles {...mixerProps} compact />
+                        <PartVolume {...mixerProps} />
+                        {voiceSelect}
+                    </Box>
+                )}
+            </Box>
             {status.state === "generating" && (
                 <Typography variant="body2" color="text.secondary">
                     Generating audio…
@@ -132,18 +168,7 @@ export const Part: React.FC<PartProps> = ({
             )}
             {audioOutput && (
                 <Grid item container direction="row" justifyContent="flex-start" alignItems="center" gap={1}>
-                    <Grid item>
-                        <PartPlayback splitIndex={splitIndex} />
-                    </Grid>
                     <PartDownloads output={output} splitParams={splitParams} audioOutput={audioOutput} />
-                    <Grid item>
-                        <VoiceSelect
-                            customVoiceForPart={customVoiceForPart}
-                            splitIndex={splitIndex}
-                            partLabel={partLabel}
-                            setCustomVoicePerPart={setCustomVoicePerPart}
-                        />
-                    </Grid>
                 </Grid>
             )}
             <PartLyrics output={output} splitIndex={splitIndex} setOddVoiceOutputs={setOddVoiceOutputs} />

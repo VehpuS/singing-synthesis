@@ -142,12 +142,14 @@ describe("Part", () => {
             return { engine, wrapper, audio };
         };
 
-        it("generating: says so in its status and its body, with no mixer yet", () => {
+        it("generating: says so in its status and its body; its mixer is present but unavailable (spec: Generating part)", () => {
             render(card());
             const region = screen.getByRole("region", { name: "Bass" });
             expect(within(region).getByText("Generating…")).toBeInTheDocument();
             expect(within(region).getByText("Generating audio…")).toBeInTheDocument();
-            expect(within(region).queryByRole("button", { name: "Mute" })).toBeNull();
+            expect(within(region).getByRole("button", { name: "Mute Bass" })).toBeDisabled();
+            expect(within(region).getByRole("button", { name: "Solo Bass" })).toBeDisabled();
+            expect(within(region).getByRole("slider", { name: "Bass volume" })).toBeDisabled();
         });
 
         it("failed: shows the error and a Retry that requests the audio again (spec: Retry)", async () => {
@@ -182,7 +184,15 @@ describe("Part", () => {
             render(card({ audioOutput: audio[2], regenerating: true }), { wrapper });
             const region = screen.getByRole("region", { name: "Bass" });
             expect(within(region).getByText("Regenerating…")).toBeInTheDocument();
-            expect(within(region).getByRole("button", { name: "Mute" })).toBeInTheDocument();
+            expect(within(region).getByRole("button", { name: "Mute Bass" })).toBeEnabled();
+        });
+
+        it("change voice: the card says it is regenerating and the voice control reads the new voice (spec: Change voice)", () => {
+            const { wrapper, audio } = withEngine();
+            render(card({ audioOutput: audio[2], regenerating: true, customVoiceForPart: Voice.quake }), { wrapper });
+            const region = screen.getByRole("region", { name: "Bass" });
+            expect(region.querySelector("[data-part-status]")).toHaveTextContent("Regenerating…");
+            expect(within(region).getByRole("combobox", { name: "Voice for Bass" })).toHaveTextContent(/quake$/);
         });
 
         it("split part: the heading is the part name, with its voice and chord level as secondary text", () => {

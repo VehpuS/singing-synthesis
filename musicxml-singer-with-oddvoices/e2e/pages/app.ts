@@ -137,20 +137,41 @@ export class AppPage {
 
     // --- Mix ----------------------------------------------------------------------------------
 
+    /** A part's Mute or Solo toggle, named "Mute <part>" / "Solo <part>". */
+    mixToggle(name: string, button: "Solo" | "Mute"): Locator {
+        return this.part(name).getByRole("button", { name: `${button} ${name}`, exact: true });
+    }
+
+    /** A part's volume slider, named "<part> volume". */
+    volumeSlider(name: string): Locator {
+        return this.part(name).getByRole("slider", { name: `${name} volume`, exact: true });
+    }
+
     async solo(name: string) {
-        await this.part(name).getByRole("button", { name: "Solo", exact: true }).click();
+        await this.mixToggle(name, "Solo").click();
     }
 
     async mute(name: string) {
-        await this.part(name).getByRole("button", { name: "Mute", exact: true }).click();
+        await this.mixToggle(name, "Mute").click();
     }
 
     /** Whether a part's Solo or Mute button is pressed. */
     async isPressed(name: string, button: "Solo" | "Mute"): Promise<boolean> {
-        const pressed = await this.part(name)
-            .getByRole("button", { name: button, exact: true })
-            .getAttribute("aria-pressed");
-        return pressed === "true";
+        return (await this.mixToggle(name, button).getAttribute("aria-pressed")) === "true";
+    }
+
+    /** Set a part's volume (0–100) with the keyboard: Home, then Right in 5 % steps. */
+    async setVolume(name: string, percent: number) {
+        const slider = this.volumeSlider(name);
+        await slider.focus();
+        await slider.press("Home");
+        for (let i = 0; i < Math.round(percent / 5); i++) await slider.press("ArrowRight");
+    }
+
+    /** A part's status chip ("Muted", "Solo", "Silenced by solo", "Generating…", …), or "" without one. */
+    async partStatus(name: string): Promise<string> {
+        const chip = this.part(name).locator("[data-part-status]");
+        return (await chip.count()) ? (await chip.innerText()).trim() : "";
     }
 
     /** The gain a part plays at after mute and solo (diagnostics). */
@@ -247,10 +268,12 @@ export class AppPage {
         await this.page.getByRole("option", { name: voice, exact: true }).click();
     }
 
+    /** The voice a part's voice control shows (below its "Voice" label). */
     async voice(name: string): Promise<string> {
         return (
             await this.part(name)
                 .getByRole("combobox", { name: /^Voice for / })
+                .locator("[data-voice-value]")
                 .innerText()
         ).trim();
     }

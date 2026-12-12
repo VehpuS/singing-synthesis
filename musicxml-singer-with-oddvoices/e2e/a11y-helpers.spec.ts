@@ -39,3 +39,19 @@ test("the target helper reports small and overlapping controls, and skips links 
     await browser.setContent(page(`<button type="button">Play</button><button type="button">Stop</button>`));
     expect(await targetProblems(browser)).toEqual([]);
 });
+
+test("the target helper measures a slider by its whole root, not by the thumb its hidden input is sized to", async ({
+    page: browser,
+}, testInfo) => {
+    test.skip(!testInfo.project.name.endsWith("desktop"), "the page is the same everywhere");
+    // MUI's markup: the range input is clipped inside a 20 px thumb; the root takes presses along its length.
+    const slider = (height: number) =>
+        page(`<span class="MuiSlider-root" style="display:block;position:relative;width:200px;height:${height}px">
+            <span style="position:absolute;left:90px;top:0;width:20px;height:20px">
+            <input type="range" aria-label="Alto volume" style="position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0">
+            </span></span>`);
+    await browser.setContent(slider(44));
+    expect(await targetProblems(browser)).toEqual([]);
+    await browser.setContent(slider(20));
+    expect(await targetProblems(browser)).toEqual(["Alto volume: 200 × 20 px"]);
+});
