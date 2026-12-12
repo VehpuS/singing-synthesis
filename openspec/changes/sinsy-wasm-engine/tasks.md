@@ -48,7 +48,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
   - Tests: `VoiceSelect.test.tsx` (groups, owned options, names, closed value, label click, arrow keys), the axe scan in `a11y-axe.spec.ts` with the menu open, and `layout-voice-menu.spec.ts` (fits each layout, 44 px rows, keyboard), which also saves a picture of the open menu, uploaded as the `voice-menu-screenshots` artifact.
 - [x] 5.2 Fast-lane scenario `voice-sinsy.spec.ts` (`@both`): choose "sinsy" for the bass, it regenerates, the other parts keep their audio, no Sinsy request before the choice
   - "Sinsy was used" is either lane's sign: the fast lane's fake Sinsy logs each start, init and sing to `globalThis.__fakeSinsyCalls` (`SINSY_CALLS`), and the full lane fetches the real module or worker (`sinsy_wasm`, `sinsy.worker`). Both are empty until the bass chooses "sinsy". The fake Sinsy tone is quieter than the fake oddvoices tone (`FAKE_SINSY_AMPLITUDE`), so a part switched to Sinsy plays different bytes in the fast lane too. Being `@both`, the scenario is also the first run of the real module in a browser.
-- [ ] 5.3 Full-lane scenario `@full`: sing the SATB sample with the alto on Sinsy in Chromium; the alto WAV's length matches the soprano's within the spec's tolerance, and switching away and back gives identical bytes
+- [x] 5.3 Full-lane scenario `@full`: sing the SATB sample with the alto on Sinsy in Chromium; the alto WAV's length matches the soprano's within the spec's tolerance, and switching away and back gives identical bytes
+  - `voice-sinsy-real.spec.ts`: the alto's downloaded WAV lasts as long as the soprano's within 20 ms per minute, both have sound in the first half second (the score's first beat), and after switching to "air" and back to "sinsy" the alto plays and downloads the same bytes. The path filter and the `sinsy-wasm` artifact were already done in 4.2.
 
 ## 6. Credits and docs
 
