@@ -5,10 +5,15 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 ## 1. Approval
 
 - [ ] 1.1 Add the part card to `responsive-layout-and-design-tokens/mockups/layouts.html` (ready, generating, failed, soloed states; phone portrait and desktop); get the user's approval of the anatomy and menu order and record changes in `design.md`
+  - Built (awaiting approval): a "Part card" board under the frames in `responsive-layout-and-design-tokens/mockups/layouts.html`, also published as a private page for review. It shows the card ready, playing, soloed, silenced by another part's solo, muted, split and regenerating, generating, failed, and with "More actions" open, at the phone portrait width and in the 400 px desktop column, plus all four SATB cards in the 764 px desktop column.
+  - Proposed beyond `design.md`: in the 400 px desktop column (and phone landscape) Mute and Solo are icon-only, so the volume slider has room; on phones they keep the text "Mute" / "Solo". In every layout the state is also written in the card's status ("Muted", "Solo", "Silenced by solo"). The visible text never changes with the state, so the visible label stays part of the accessible name (WCAG 2.5.3).
 
 ## 2. Accessibility foundations
 
-- [ ] 2.1 Add `eslint-plugin-jsx-a11y` (recommended) and the `e2e/helpers/axe.ts` and target-size helpers (Playwright and axe come from `e2e-browser-tests`); verify `npm run lint` and a helper self-test scenario pass
+- [x] 2.1 Add `eslint-plugin-jsx-a11y` (recommended) and the `e2e/helpers/axe.ts` and target-size helpers (Playwright and axe come from `e2e-browser-tests`); verify `npm run lint` and a helper self-test scenario pass
+  - `plugin:jsx-a11y/recommended` is on. Today's code passes it unchanged, since MUI renders the native elements. A throwaway `<img>` without `alt` confirmed the rule runs.
+  - `e2e/helpers/axe.ts` (`axeViolations`) replaces the scan in `a11y-axe.spec.ts`. `e2e/helpers/targets.ts` (`targetProblems`) finds controls under 44 × 44 px and overlapping controls.
+  - `e2e/a11y-helpers.spec.ts` self-tests both on fixed pages. Each check fails on its bad page and passes on the clean one.
 - [ ] 2.2 Make upload keyboard-reachable (remove `tabIndex={-1}`); component test that Tab reaches it and Enter opens the chooser (input `click` spy); scenario `upload-keyboard.spec.ts`
 - [ ] 2.3 Heading outline and `SkipLink`; component test of heading levels; scenario for "Skip to parts"
 
