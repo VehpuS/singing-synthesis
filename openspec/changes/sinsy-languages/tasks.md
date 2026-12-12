@@ -9,7 +9,10 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 2. Engine on eSpeak NG 1.52
 
-- [ ] 2.1 Vendor eSpeak NG 1.52.0's `src/libespeak-ng`, `src/include`, `src/ucd-tools/src` and COPYING under `src/sinsy/espeak-ng-1.52/`; port `ecantorix.c`, `tn_fnds.c` and `carray.c` into `src/sinsy/cpp/singer/` onto the upstream hooks, with the pulse-search fix; the Makefile builds from them; English data rebuilt by `build-espeak-data.sh` from 1.52; the smoke test passes unchanged
+- [x] 2.1 Vendor eSpeak NG 1.52.0's `src/libespeak-ng`, `src/include`, `src/ucd-tools/src` and COPYING under `src/sinsy/espeak-ng/`; port `ecantorix.c`, `tn_fnds.c` and `carray.c` into `src/sinsy/cpp/singer/` onto the upstream hooks, with the pulse-search fix; the Makefile builds from them; English data rebuilt by `build-espeak-data.sh` from 1.52; the smoke test passes unchanged
+  - Vendored under `src/sinsy/espeak-ng/` (2.2 MB, `SOURCE.md` names the commit). The singer is in `src/sinsy/cpp/singer/`; `ecantorix-wasm.patch` is folded into it. Sinsy-NG's CLI gets the `sinsy_ng_*` declarations from `singer/sinsy_ng.h` (`-include`); its score reader is still read from `synthesize_with_sinsy/`.
+  - Two more `tn_fnds.c` fixes found on the way: `copyIn()` read `pulseLocations[-1]` at a note's start, so the same note could differ between builds (the tenor of `satb-short` differed in 443 samples between two builds); fixed, the output is now the same at `-O1` and `-O2`. The fix moves the audio by -31 to -34 dB of the signal.
+  - Sizes (CI's emsdk to be confirmed in CI): `.wasm` 545 KB, `.data` 828 KB (445 KB gzipped, was 423 KB). The smoke test passes unchanged; English `satb-short` matches `english-satb-sinsy-new.wav`.
 - [ ] 2.2 Node test: a short uscore in Hebrew, Spanish, Russian, Japanese, Mandarin and Vietnamese ("bạn") each sings to length, not silent, within a time limit
 
 ## 3. Language data on demand

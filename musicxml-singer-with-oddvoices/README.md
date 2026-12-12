@@ -23,9 +23,9 @@ Conversion tests (with sample MusicXML files and their source MuseScore files) c
 
 Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-synthesis/), or `git clone`, then `npm install` and run `npm run dev`. A local version of the app should run after installing submodules and compiling the C and C++ code into WebAssembly (you may need to install some local dependencies to make this work obviously - specifically `emcc` and `cmake`). You can use the github pages action for guidance if any of the dependency installations give you trouble.
 
-- `npm run build-oddvoices` builds the oddvoices module into `src/oddvoices/js/`; `npm run build-sinsy` builds the Sinsy module into `src/sinsy/js/` from the sources in `synthesize_with_sinsy/synthesisSoftware/` (Emscripten only, no autotools). `dev`, `build` and `build-github-pages` run both.
+- `npm run build-oddvoices` builds the oddvoices module into `src/oddvoices/js/`; `npm run build-sinsy` builds the Sinsy module into `src/sinsy/js/` from eSpeak NG 1.52 (vendored in `src/sinsy/espeak-ng/`), Sinsy-NG's singer (`src/sinsy/cpp/singer/`) and Sinsy-NG's score reader in `synthesize_with_sinsy/synthesisSoftware/` (Emscripten only, no autotools). `dev`, `build` and `build-github-pages` run both.
 - `npm run test:sinsy-smoke` builds a Node copy of the Sinsy module and checks that it sings a short score with the right length and identical bytes twice.
-- The compiled English eSpeak NG data under `src/sinsy/espeak-ng-data/` is committed; `src/sinsy/scripts/build-espeak-data.sh` rebuilds it and records its sources.
+- The compiled English eSpeak NG data under `src/sinsy/espeak-ng-data/` is committed; `src/sinsy/scripts/build-espeak-data.sh` rebuilds it from the same eSpeak NG release and records it.
 
 ## How synthesis works (performance notes)
 
@@ -40,7 +40,7 @@ Each part is read from the score into two inputs (`src/oddVoiceJSON/`, `src/sins
 
 ### Sinsy
 
-- Sinsy-NG and eSpeak NG are compiled with Emscripten (`src/sinsy/cpp/Makefile`) into `src/sinsy/js/`: a loader, a `.wasm` file (about 210 KB gzipped) and a `.data` file holding the English eSpeak NG data (about 420 KB gzipped). There is no separate voice file.
+- Sinsy-NG and eSpeak NG 1.52 are compiled with Emscripten (`src/sinsy/cpp/Makefile`) into `src/sinsy/js/`: a loader, a `.wasm` file (about 210 KB gzipped) and a `.data` file holding the English eSpeak NG data (about 440 KB gzipped). There is no separate voice file. Sinsy-NG's singer was written against its own eSpeak NG fork; eSpeak NG 1.52 has the same singing hooks upstream (`espeak_ng_SetOutputHooks`, `espeak_ng_SetConstF0`), so the singer in `src/sinsy/cpp/singer/` uses those and eSpeak is unchanged.
 - The module runs in its own web worker (`src/sinsy/sinsy.worker.ts`, logic in `sinsyEngine.ts`), started only when a part first chooses "sinsy", so it costs nothing until then. The `.wasm` and `.data` are fetched and compiled once; each part is sung in a fresh instance, so the same part always gives the same bytes.
 - Sinsy sings English only and sounds robotic. Its score text counts time in ticks at a fixed tempo, so tempo changes are written into note lengths, and a melisma is sung on the held syllable's vowel.
 

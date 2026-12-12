@@ -46,7 +46,7 @@ export const LicenseFooter: React.FC = () => {
                 <Typography textAlign="start" variant="caption">
                     <a href="https://github.com/espeak-ng/espeak-ng">eSpeak NG</a> is copyright &copy; 2005-2017
                     Jonathan Duddington, Reece H. Dunn and its other authors, and is available under the{" "}
-                    <a href="https://github.com/VehpuS/singing-synthesis/blob/main/synthesize_with_sinsy/synthesisSoftware/libespeak-NG/COPYING">
+                    <a href="https://github.com/VehpuS/singing-synthesis/blob/main/musicxml-singer-with-oddvoices/src/sinsy/espeak-ng/COPYING">
                         GNU General Public License v3.0
                     </a>
                     .
