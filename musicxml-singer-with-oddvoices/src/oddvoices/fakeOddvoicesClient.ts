@@ -6,7 +6,7 @@
 
 import { OddVoiceJSON, EventType } from "../oddVoiceJSON/oddVoiceHelpers";
 import { Voice } from "./oddvoicesUtils";
-import type { SynthesisClient } from "./synthesisClient";
+import type { OddVoicesEngineClient } from "./synthesisClient";
 
 /** Marker string the production build check looks for. Keep it in this file only. */
 export const FAKE_SYNTHESIS_MARKER = "__fake_oddvoices_synthesis__";
@@ -68,7 +68,7 @@ export const createToneWav = (frequency: number, seconds: number, sampleRate = F
 };
 
 /** Drop-in replacement for the real `OddVoicesClient` (same export name, so the build alias can swap it). */
-export class OddVoicesClient implements SynthesisClient {
+export class OddVoicesClient implements OddVoicesEngineClient {
     private terminated = false;
     readonly marker = FAKE_SYNTHESIS_MARKER;
 

@@ -84,7 +84,7 @@ export const useSinger = () => {
             const oddVoiceJson = oddVoiceOutput?.output;
             if (oddVoiceJson) {
                 const voice = customVoicePerPart?.[i] ?? Voice.air;
-                void generateAudioForPart(oddVoiceJson, i, voice).then((result) => {
+                void generateAudioForPart({ oddVoiceJson, uscore: oddVoiceOutput.uscore }, i, voice).then((result) => {
                     // The voice failed: show the voice the part's audio still uses, not the one that failed.
                     const voiceInUse = result.ok === false ? result.error.voiceInUse : undefined;
                     if (voiceInUse && voiceInUse !== voice) {

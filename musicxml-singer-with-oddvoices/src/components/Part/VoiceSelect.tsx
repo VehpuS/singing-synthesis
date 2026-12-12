@@ -2,7 +2,7 @@ import React from "react";
 import { Box, MenuItem, Select, Typography } from "@mui/material";
 import { map } from "lodash";
 
-import { Voice, allVoices } from "../../oddvoices/oddvoicesUtils";
+import { Voice, menuVoices } from "../../oddvoices/oddvoicesUtils";
 import { minTarget } from "../../theme";
 
 export interface VoiceSelectProps {
@@ -63,7 +63,7 @@ export const VoiceSelect: React.FC<VoiceSelectProps> = ({
                 },
             }}
         >
-            {map(allVoices, (voice) => (
+            {map(menuVoices, (voice) => (
                 <MenuItem key={voice} value={voice}>
                     {voice}
                 </MenuItem>

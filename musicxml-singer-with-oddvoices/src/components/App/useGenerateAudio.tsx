@@ -2,11 +2,11 @@ import React from "react";
 import { isEqual } from "lodash";
 
 import { DEFAULT_VOICE, useOddVoicesApp } from "../../oddvoices";
-import { OddVoiceJSON } from "../../oddVoiceJSON/oddVoiceHelpers";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
+import type { SynthesisInput } from "../../oddvoices/synthesisClient";
 
 interface PartRequest {
-    oddVoiceJson: OddVoiceJSON;
+    input: SynthesisInput;
     voice: Voice;
 }
 
@@ -30,7 +30,7 @@ export const useGenerateAudio = () => {
         voiceLoadingFailed,
         failedVoices,
         retryFailedVoices,
-        generateVoiceFromOddVoiceJson,
+        generateVoice,
     } = useOddVoicesApp();
 
     const [audioOutputs, setAudioOutputs] = React.useState<Uint8Array[]>([]);
@@ -67,15 +67,15 @@ export const useGenerateAudio = () => {
      */
     const generateAudioForPart = React.useCallback(
         async (
-            oddVoiceJson: OddVoiceJSON,
+            input: SynthesisInput,
             splitIndex: number,
             voice: Voice = DEFAULT_VOICE
         ): Promise<GenerateAudioResult> => {
             const previous = latestRequests.current[splitIndex];
-            if (previous && previous.voice === voice && isEqual(previous.oddVoiceJson, oddVoiceJson)) {
+            if (previous && previous.voice === voice && isEqual(previous.input, input)) {
                 return { ok: "skipped" };
             }
-            const request: PartRequest = { oddVoiceJson, voice };
+            const request: PartRequest = { input, voice };
             latestRequests.current[splitIndex] = request;
             // A new request replaces the last failure: the part shows it is generating, not the old error.
             failedRequests.current[splitIndex] = undefined;
@@ -84,7 +84,7 @@ export const useGenerateAudio = () => {
 
             let outputAudio: Uint8Array;
             try {
-                outputAudio = await generateVoiceFromOddVoiceJson(oddVoiceJson, voice);
+                outputAudio = await generateVoice(input, voice);
             } catch (e) {
                 const message = e instanceof Error ? e.message : String(e);
                 // A warning, not an error: the part shows the failure to the user.
@@ -114,7 +114,7 @@ export const useGenerateAudio = () => {
             });
             return { ok: true };
         },
-        [generateVoiceFromOddVoiceJson, setPartError, setRegenerating]
+        [generateVoice, setPartError, setRegenerating]
     );
 
     /** Request a part's failed audio again (its Retry action). Does nothing unless its latest request failed. */
@@ -122,7 +122,7 @@ export const useGenerateAudio = () => {
         async (splitIndex: number): Promise<GenerateAudioResult> => {
             const failed = failedRequests.current[splitIndex];
             if (!failed) return { ok: "skipped" };
-            return generateAudioForPart(failed.oddVoiceJson, splitIndex, failed.voice);
+            return generateAudioForPart(failed.input, splitIndex, failed.voice);
         },
         [generateAudioForPart]
     );

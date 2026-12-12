@@ -1,9 +1,11 @@
 import React from "react";
 import { some, values } from "lodash";
 
-import { OddVoiceJSON } from "../oddVoiceJSON/oddVoiceHelpers";
 import { Voice } from "./oddvoicesUtils";
 import { OddVoicesClient } from "./oddvoicesClient";
+import { SinsyClient } from "../sinsy/sinsyClient";
+import { createRoutingClient } from "./routingClient";
+import type { SynthesisClient, SynthesisInput } from "./synthesisClient";
 
 type VoiceStatus = "loading" | "loaded" | "error";
 
@@ -11,7 +13,7 @@ type VoiceStatus = "loading" | "loaded" | "error";
 export const DEFAULT_VOICE = Voice.air;
 
 export const useOddVoicesApp = () => {
-    const clientRef = React.useRef<OddVoicesClient | null>(null);
+    const clientRef = React.useRef<SynthesisClient | null>(null);
     const [isLoadingApp, setIsLoadingApp] = React.useState(true);
     // The singer (the WebAssembly module) failed to start; `retryApp` starts it again.
     const [appLoadFailed, setAppLoadFailed] = React.useState(false);
@@ -33,7 +35,8 @@ export const useOddVoicesApp = () => {
     }, []);
 
     React.useEffect(() => {
-        const client = new OddVoicesClient();
+        // The Sinsy engine starts only when a part first uses its voice.
+        const client = createRoutingClient({ oddvoices: new OddVoicesClient(), sinsy: () => new SinsyClient() });
         clientRef.current = client;
         loadedVoices.current.clear();
         let cancelled = false;
@@ -68,8 +71,8 @@ export const useOddVoicesApp = () => {
     }, []);
 
     /** Synthesize audio off the main thread. Rejects if the app was unmounted or synthesis failed. */
-    const generateVoiceFromOddVoiceJson = React.useCallback(
-        (oddVoiceJson: OddVoiceJSON, voice: Voice = DEFAULT_VOICE): Promise<Uint8Array> => {
+    const generateVoice = React.useCallback(
+        (input: SynthesisInput, voice: Voice = DEFAULT_VOICE): Promise<Uint8Array> => {
             const client = clientRef.current;
             if (!client) {
                 return Promise.reject(new Error("OddVoice app not initialized"));
@@ -79,7 +82,7 @@ export const useOddVoicesApp = () => {
             if (!loadedVoices.current.has(voice)) {
                 trackVoice(voice, client.loadVoice(voice)).catch(() => undefined);
             }
-            return client.sing(oddVoiceJson, voice);
+            return client.sing(input, voice);
         },
         [trackVoice]
     );
@@ -112,6 +115,6 @@ export const useOddVoicesApp = () => {
         /** Voices whose last load failed. */
         failedVoices: (Object.keys(voiceStatus) as Voice[]).filter((voice) => voiceStatus[voice] === "error"),
         retryFailedVoices,
-        generateVoiceFromOddVoiceJson,
+        generateVoice,
     };
 };

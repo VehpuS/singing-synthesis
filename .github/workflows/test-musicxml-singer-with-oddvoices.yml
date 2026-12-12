@@ -81,18 +81,18 @@ jobs:
             - name: Install dependencies
               run: npm ci
             - name: Build
-              # Voices are not needed to verify the build; skip copying them.
-              run: npx tsc && npm run build-oddvoices && npx vite build
+              # Voices are not needed to verify the build; skip copying them. The app bundles the Sinsy worker, so
+              # the Sinsy module is built before the app.
+              run: npx tsc && npm run build-oddvoices && npm run build-sinsy && npx vite build
             - name: Verify build output
               run: |
-                  ls -la src/oddvoices/js dist/assets
+                  ls -la src/oddvoices/js src/sinsy/js dist/assets
                   # cmudict must be the real dictionary (~3.7 MB), not a Git LFS pointer.
                   test "$(stat -c %s src/oddvoices/js/oddvoices_wasm.data)" -gt 1000000
                   ls dist/assets/*.wasm dist/assets/*.data dist/assets/oddvoices.worker-*.js
-            - name: Verify the browser tests' fake synthesizer is not in the production build
+                  ls dist/assets/sinsy_wasm-*.wasm dist/assets/sinsy_wasm-*.data dist/assets/sinsy.worker-*.js
+            - name: Verify the browser tests' fake synthesizers are not in the production build
               run: npm run check:no-fake-client
-            - name: Build the Sinsy WebAssembly module
-              run: npm run build-sinsy
             - name: Smoke-test the Sinsy module under Node
               # Sings a 3-second score twice in fresh instances: WAV format, length and identical output.
               run: npm run test:sinsy-smoke
@@ -131,6 +131,8 @@ jobs:
                           - ".github/workflows/test-musicxml-singer-with-oddvoices.yml"
                           - "musicxml-singer-with-oddvoices/src/oddvoices/**"
                           - "musicxml-singer-with-oddvoices/src/oddVoiceJSON/**"
+                          - "musicxml-singer-with-oddvoices/src/sinsy/**"
+                          - "musicxml-singer-with-oddvoices/src/sinsyInput/**"
                           - "musicxml-singer-with-oddvoices/src/musicXmlParsing/**"
                           - "musicxml-singer-with-oddvoices/src/components/MediaControls/**"
                           - "musicxml-singer-with-oddvoices/src/components/Part/**"
@@ -205,6 +207,12 @@ jobs:
               with:
                   name: oddvoices-wasm
                   path: musicxml-singer-with-oddvoices/src/oddvoices/js
+            - name: Download the Sinsy WebAssembly module
+              # The app bundles the Sinsy worker, so the build needs the module even where no test sings with it.
+              uses: actions/download-artifact@v4
+              with:
+                  name: sinsy-wasm
+                  path: musicxml-singer-with-oddvoices/src/sinsy/js
             # The voices are plain files in the repository (public/voices, not Git LFS), so the checkout has them;
             # npm run e2e:full checks them first (scripts/check-full-lane.mjs).
             - name: Cache Playwright browsers

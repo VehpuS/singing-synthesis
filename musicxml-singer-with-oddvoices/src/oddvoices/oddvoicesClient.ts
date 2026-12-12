@@ -1,12 +1,12 @@
 import { OddVoiceJSON } from "../oddVoiceJSON/oddVoiceHelpers";
 import { Voice, voiceUrlPrefix } from "./oddvoicesUtils";
 import type { WorkerRequest, WorkerResponse } from "./workerProtocol";
-import type { SynthesisClient } from "./synthesisClient";
+import type { OddVoicesEngineClient } from "./synthesisClient";
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
 /** Promise-based wrapper around the oddvoices web worker. Requests are processed in order. */
-export class OddVoicesClient implements SynthesisClient {
+export class OddVoicesClient implements OddVoicesEngineClient {
     private worker: Worker;
     private nextId = 0;
     private pending = new Map<number, { resolve: (response: WorkerResponse) => void; reject: (e: Error) => void }>();

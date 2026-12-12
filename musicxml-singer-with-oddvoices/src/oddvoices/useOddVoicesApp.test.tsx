@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 import { useOddVoicesApp } from ".";
+import { Voice } from "./oddvoicesUtils";
 
 // A client whose init() and loadVoice() wait until resolved or terminated, like the real worker.
 // Defined in vi.hoisted because vi.mock is hoisted above the module's other statements.
@@ -33,9 +34,37 @@ const { clients, FakeClient } = vi.hoisted(() => {
 
 vi.mock("./oddvoicesClient", () => ({ OddVoicesClient: FakeClient }));
 
+// The Sinsy engine's client: init() waits like the oddvoices one; sing() answers at once.
+const { sinsyClients, FakeSinsyClient } = vi.hoisted(() => {
+    const sinsyClients: Array<InstanceType<typeof FakeSinsyClient>> = [];
+    class FakeSinsyClient {
+        private pending: Array<{ resolve: () => void; reject: (e: Error) => void }> = [];
+        terminated = false;
+        constructor() {
+            sinsyClients.push(this);
+        }
+        init = () => new Promise<void>((resolve, reject) => this.pending.push({ resolve, reject }));
+        sing = vi.fn(() => Promise.resolve(new Uint8Array([7])));
+        settle(error?: Error) {
+            this.pending.forEach(({ resolve, reject }) => (error ? reject(error) : resolve()));
+            this.pending = [];
+        }
+        terminate = () => {
+            this.terminated = true;
+            this.settle(new Error("Sinsy worker terminated"));
+        };
+    }
+    return { sinsyClients, FakeSinsyClient };
+});
+
+vi.mock("../sinsy/sinsyClient", () => ({ SinsyClient: FakeSinsyClient }));
+
+const INPUT = { oddVoiceJson: { lyrics: "la", events: [] }, uscore: "voice en\nnote 960 la 69 0 0 0 0 0" };
+
 describe("useOddVoicesApp", () => {
     afterEach(() => {
         clients.length = 0;
+        sinsyClients.length = 0;
         vi.restoreAllMocks();
     });
 
@@ -92,6 +121,35 @@ describe("useOddVoicesApp", () => {
         expect(result.current.failedVoices).toEqual([]);
         expect(result.current.isLoadingVoice).toBe(true);
         act(() => clients[0].resolveAll());
+        await waitFor(() => expect(result.current.isLoadingVoice).toBe(false));
+        expect(result.current.voiceLoadingFailed).toBe(false);
+    });
+
+    it("starts Sinsy only when a part uses it, lists it when it fails to start, and starts it again on retry", async () => {
+        const { result } = renderHook(() => useOddVoicesApp());
+        act(() => clients[0].resolveAll());
+        await waitFor(() => expect(result.current.isLoadingApp).toBe(false));
+        expect(sinsyClients).toHaveLength(0);
+
+        let first: Promise<Uint8Array> | undefined;
+        act(() => {
+            first = result.current.generateVoice(INPUT, Voice.sinsy);
+        });
+        expect(sinsyClients).toHaveLength(1);
+        expect(result.current.isLoadingVoice).toBe(true);
+        expect(await first).toEqual(new Uint8Array([7]));
+        expect(sinsyClients[0].sing).toHaveBeenCalledWith(INPUT.uscore);
+        act(() => sinsyClients[0].settle(new Error("Failed to fetch sinsy_wasm.wasm: 404 Not Found")));
+        await waitFor(() => expect(result.current.failedVoices).toEqual([Voice.sinsy]));
+
+        act(() => result.current.retryFailedVoices());
+        expect(result.current.failedVoices).toEqual([]);
+        act(() => {
+            void result.current.generateVoice(INPUT, Voice.sinsy);
+        });
+        expect(sinsyClients).toHaveLength(2);
+        expect(sinsyClients[0].terminated).toBe(true);
+        act(() => sinsyClients[1].settle());
         await waitFor(() => expect(result.current.isLoadingVoice).toBe(false));
         expect(result.current.voiceLoadingFailed).toBe(false);
     });
