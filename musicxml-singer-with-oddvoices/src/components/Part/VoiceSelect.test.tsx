@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { VoiceSelect } from "./VoiceSelect";
@@ -50,5 +50,68 @@ describe("VoiceSelect", () => {
     it("is unavailable while the part's first audio is generating", () => {
         render(<VoiceSelect splitIndex={0} partLabel="Bass" setCustomVoicePerPart={vi.fn()} disabled />);
         expect(screen.getByRole("combobox", { name: "Voice for Bass" })).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("groups the voices under oddvoices and Sinsy, and describes the Sinsy voice", async () => {
+        render(<VoiceSelect splitIndex={0} partLabel="Bass" setCustomVoicePerPart={vi.fn()} customVoiceForPart={Voice.air} />);
+        await userEvent.click(screen.getByRole("combobox", { name: "Voice for Bass" }));
+
+        const listbox = screen.getByRole("listbox");
+        const groups = within(listbox).getAllByRole("group");
+        expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual(["oddvoices", "Sinsy"]);
+        const owned = (group: HTMLElement) =>
+            (group.getAttribute("aria-owns") ?? "")
+                .split(" ")
+                .map((id) => document.getElementById(id)?.getAttribute("data-value"));
+        expect(owned(groups[0])).toEqual([Voice.air, Voice.cicada, Voice.quake]);
+        expect(owned(groups[1])).toEqual([Voice.sinsy]);
+
+        // Options are named by the voice alone; group labels are not options.
+        expect(within(listbox).getAllByRole("option").map((option) => option.getAttribute("data-value"))).toEqual([
+            Voice.air,
+            Voice.cicada,
+            Voice.quake,
+            Voice.sinsy,
+        ]);
+        const sinsy = within(listbox).getByRole("option", { name: Voice.sinsy });
+        expect(sinsy).toHaveAccessibleDescription("English only · robotic · small download");
+        expect(within(listbox).getByRole("option", { name: Voice.quake })).not.toHaveAttribute("aria-describedby");
+    });
+
+    it("chooses Sinsy, and the closed menu shows its name only", async () => {
+        const setCustomVoicePerPart = vi.fn();
+        const { rerender } = render(
+            <VoiceSelect splitIndex={0} partLabel="Bass" setCustomVoicePerPart={setCustomVoicePerPart} customVoiceForPart={Voice.air} />
+        );
+        await userEvent.click(screen.getByRole("combobox", { name: "Voice for Bass" }));
+        await userEvent.click(screen.getByRole("option", { name: Voice.sinsy }));
+        const update = setCustomVoicePerPart.mock.calls[0][0] as (prev: Voice[]) => Voice[];
+        expect(update([Voice.air])).toEqual([Voice.sinsy]);
+
+        rerender(
+            <VoiceSelect splitIndex={0} partLabel="Bass" setCustomVoicePerPart={setCustomVoicePerPart} customVoiceForPart={Voice.sinsy} />
+        );
+        expect(screen.getByRole("combobox", { name: "Voice for Bass" })).toHaveTextContent(/^Voice\s*sinsy$/);
+    });
+
+    it("does nothing when a group label is clicked", async () => {
+        const setCustomVoicePerPart = vi.fn();
+        render(<VoiceSelect splitIndex={0} partLabel="Bass" setCustomVoicePerPart={setCustomVoicePerPart} customVoiceForPart={Voice.air} />);
+        await userEvent.click(screen.getByRole("combobox", { name: "Voice for Bass" }));
+        await userEvent.click(screen.getAllByRole("group")[1]);
+        expect(setCustomVoicePerPart).not.toHaveBeenCalled();
+        expect(screen.getByRole("listbox")).toBeInTheDocument();
+    });
+
+    it("skips the group labels with the arrow keys", async () => {
+        const setCustomVoicePerPart = vi.fn();
+        render(<VoiceSelect splitIndex={0} partLabel="Bass" setCustomVoicePerPart={setCustomVoicePerPart} customVoiceForPart={Voice.quake} />);
+        await userEvent.click(screen.getByRole("combobox", { name: "Voice for Bass" }));
+        expect(screen.getByRole("option", { name: Voice.quake })).toHaveFocus();
+        await userEvent.keyboard("{ArrowDown}");
+        expect(screen.getByRole("option", { name: Voice.sinsy })).toHaveFocus();
+        await userEvent.keyboard("{Enter}");
+        const update = setCustomVoicePerPart.mock.calls[0][0] as (prev: Voice[]) => Voice[];
+        expect(update([Voice.quake])).toEqual([Voice.sinsy]);
     });
 });

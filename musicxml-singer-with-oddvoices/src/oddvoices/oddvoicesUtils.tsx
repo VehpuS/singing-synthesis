@@ -17,8 +17,20 @@ export const voiceEngine = (voice: Voice): VoiceEngine => (voice === Voice.sinsy
 
 export const allVoices = filter(Object.keys(Voice), (v) => isNaN(Number(v))) as Voice[];
 
-/**
- * The voices the Voice menu lists. Sinsy joins it, in its own group, once the grouped menu is approved
- * (sinsy-wasm-engine tasks 1.1 and 5.1); until then nothing in the app picks it.
- */
-export const menuVoices = allVoices.filter((voice) => voiceEngine(voice) === "oddvoices");
+export interface VoiceGroup {
+    engine: VoiceEngine;
+    /** The group's label in the Voice menu. */
+    label: string;
+    voices: Voice[];
+}
+
+/** The Voice menu's groups, one per engine, in order (openspec/changes/sinsy-wasm-engine, design Decision 6). */
+export const voiceGroups: VoiceGroup[] = [
+    { engine: "oddvoices", label: "oddvoices", voices: allVoices.filter((voice) => voiceEngine(voice) === "oddvoices") },
+    { engine: "sinsy", label: "Sinsy", voices: [Voice.sinsy] },
+];
+
+/** Secondary text for a voice in the Voice menu, where it needs one. */
+export const voiceDescriptions: Partial<Record<Voice, string>> = {
+    [Voice.sinsy]: "English only · robotic · small download",
+};

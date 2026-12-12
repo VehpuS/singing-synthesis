@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createRoutingClient } from "./routingClient";
-import { Voice, menuVoices, voiceEngine } from "./oddvoicesUtils";
+import { Voice, allVoices, voiceEngine, voiceGroups } from "./oddvoicesUtils";
 import type { OddVoicesEngineClient, SinsyEngineClient, SynthesisInput } from "./synthesisClient";
 
 const INPUT: SynthesisInput = { oddVoiceJson: { lyrics: "la", events: [] }, uscore: "voice en\nnote 960 la 69 0 0 0 0 0" };
@@ -37,8 +37,15 @@ describe("voiceEngine", () => {
         expect([Voice.air, Voice.cicada, Voice.quake].map(voiceEngine)).toEqual(["oddvoices", "oddvoices", "oddvoices"]);
     });
 
-    it("keeps Sinsy out of the Voice menu until the grouped menu is approved", () => {
-        expect(menuVoices).toEqual([Voice.air, Voice.cicada, Voice.quake]);
+    it("groups every voice in the Voice menu by its engine, oddvoices first", () => {
+        expect(voiceGroups.map(({ engine, label, voices }) => [engine, label, voices])).toEqual([
+            ["oddvoices", "oddvoices", [Voice.air, Voice.cicada, Voice.quake]],
+            ["sinsy", "Sinsy", [Voice.sinsy]],
+        ]);
+        expect(voiceGroups.flatMap(({ voices }) => voices).sort()).toEqual([...allVoices].sort());
+        for (const { engine, voices } of voiceGroups) {
+            for (const voice of voices) expect(voiceEngine(voice)).toBe(engine);
+        }
     });
 });
 
