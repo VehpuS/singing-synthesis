@@ -20,6 +20,8 @@ export const useSinger = () => {
         regeneratingParts,
         partErrors,
         isLoadingApp,
+        appLoadFailed,
+        retryApp,
         isLoadingVoice,
         failedVoices,
         retryFailedVoices,
@@ -66,9 +68,13 @@ export const useSinger = () => {
     // Goes up with each Retry, so the generation effect asks again for parts whose voice failed.
     const [retryCount, setRetryCount] = React.useState(0);
     const retry = React.useCallback(() => {
+        if (appLoadFailed) {
+            retryApp();
+            return;
+        }
         retryFailedVoices();
         setRetryCount((count) => count + 1);
-    }, [retryFailedVoices]);
+    }, [appLoadFailed, retryApp, retryFailedVoices]);
 
     const [customVoicePerPart, setCustomVoicePerPart] = React.useState<Array<Voice | undefined>>([]);
 
@@ -96,6 +102,7 @@ export const useSinger = () => {
 
     const status = appStatus({
         isLoadingApp,
+        appLoadFailed,
         isLoadingVoice,
         failedVoices,
         partsTotal: oddVoiceOutputs.length,

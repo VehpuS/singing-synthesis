@@ -57,6 +57,23 @@ describe("useOddVoicesApp", () => {
         );
     });
 
+    it("says when the singer failed to load, and starts a new one on retry (responsive F.3)", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const { result } = renderHook(() => useOddVoicesApp());
+        expect(result.current.appLoadFailed).toBe(false);
+        act(() => clients[0].rejectAll(new Error("wasm failed")));
+        await waitFor(() => expect(result.current.appLoadFailed).toBe(true));
+        // Still not usable: uploads stay disabled until a retry succeeds.
+        expect(result.current.isLoadingApp).toBe(true);
+
+        act(() => result.current.retryApp());
+        expect(result.current.appLoadFailed).toBe(false);
+        expect(clients).toHaveLength(2);
+        act(() => clients[1].resolveAll());
+        await waitFor(() => expect(result.current.isLoadingApp).toBe(false));
+        expect(result.current.appLoadFailed).toBe(false);
+    });
+
     it("finishes loading once the client is ready", async () => {
         const { result } = renderHook(() => useOddVoicesApp());
         clients[0].resolveAll();

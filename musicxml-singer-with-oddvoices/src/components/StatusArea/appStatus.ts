@@ -2,6 +2,8 @@ import type { Voice } from "../../oddvoices/oddvoicesUtils";
 
 export interface AppStatusInput {
     isLoadingApp: boolean;
+    /** The singer (the WebAssembly module) failed to start. */
+    appLoadFailed?: boolean;
     isLoadingVoice: boolean;
     failedVoices: Voice[];
     /** Parts in the loaded score (0 before a score is loaded). */
@@ -29,11 +31,19 @@ const parts = (count: number) => `${count} ${count === 1 ? "part" : "parts"}`;
 /** The one status the app shows: loading, voices, generation progress and voice errors. */
 export const appStatus = ({
     isLoadingApp,
+    appLoadFailed,
     isLoadingVoice,
     failedVoices,
     partsTotal,
     partsReady,
 }: AppStatusInput): AppStatus => {
+    if (appLoadFailed) {
+        return {
+            message: "The singer didn't load",
+            busy: false,
+            error: "Couldn't load the singer. Check your connection and try again.",
+        };
+    }
     const error = failedVoices.length
         ? `Couldn't load the ${listVoices(failedVoices)} ${failedVoices.length > 1 ? "voices" : "voice"}.`
         : undefined;

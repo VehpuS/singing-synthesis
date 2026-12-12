@@ -13,6 +13,14 @@ import { useLayout, type Layout } from "../../layout/useLayout";
 
 export const SKIP_SECONDS = 5;
 
+/** Seconds that the position slider's arrow keys move, from the exact position. */
+const ARROW_DELTA: Record<string, number> = {
+    ArrowRight: SKIP_SECONDS,
+    ArrowUp: SKIP_SECONDS,
+    ArrowLeft: -SKIP_SECONDS,
+    ArrowDown: -SKIP_SECONDS,
+};
+
 /** Every control's hit area is at least 44 × 44 px (spec: Touch-friendly controls). */
 const TOUCH_TARGET = 44;
 const buttonSx = { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET } as const;
@@ -37,6 +45,17 @@ export const TransportBar: React.FC = () => {
     const valueText = (seconds: number) => `${formatTime(seconds)} of ${formatTime(duration)}`;
     const layout = useLayout();
     const twoRows = layout === "portrait";
+
+    // The slider's own arrow steps snap to whole seconds from the moving position (0:00.6 → 0:02), so the arrows
+    // seek from the exact position by the skip buttons' 5 s instead (responsive-layout-and-design-tokens F.6).
+    // Shift+arrows, Page Up/Down, Home and End keep the slider's own behaviour.
+    const onSliderKeyDown = (event: React.KeyboardEvent) => {
+        const delta = ARROW_DELTA[event.key];
+        if (delta === undefined || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey) return;
+        event.preventDefault();
+        setDragging(null);
+        engine.seek(Math.min(Math.max(engine.getPosition() + delta, 0), duration));
+    };
 
     return (
         <Box
@@ -102,6 +121,7 @@ export const TransportBar: React.FC = () => {
                     max={ready ? duration : 1}
                     step={1}
                     value={Math.min(shown, duration)}
+                    onKeyDown={onSliderKeyDown}
                     onChange={(_event, value) => setDragging(value as number)}
                     onChangeCommitted={(_event, value) => {
                         engine.seek(value as number);
@@ -148,7 +168,9 @@ export const TransportBar: React.FC = () => {
                     },
                 }}
             >
-                {state === "blocked" ? "Tap play to start audio" : ready ? "" : "Audio is being generated…"}
+                {/* Until a part is ready the status area says how generation is going; the transport does not
+                    repeat it (multitrack-web-audio-playback "Nothing ready yet", responsive F.3). */}
+                {state === "blocked" ? "Tap play to start audio" : ""}
             </Typography>
         </Box>
     );

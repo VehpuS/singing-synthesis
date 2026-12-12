@@ -24,6 +24,8 @@ export type GenerateAudioResult = { ok: true } | { ok: false; error: PartGenerat
 export const useGenerateAudio = () => {
     const {
         isLoadingApp,
+        appLoadFailed,
+        retryApp,
         isLoadingVoice,
         voiceLoadingFailed,
         failedVoices,
@@ -139,6 +141,8 @@ export const useGenerateAudio = () => {
         regeneratingParts,
         partErrors,
         isLoadingApp,
+        appLoadFailed,
+        retryApp,
         isLoadingVoice,
         voiceLoadingFailed,
         failedVoices,

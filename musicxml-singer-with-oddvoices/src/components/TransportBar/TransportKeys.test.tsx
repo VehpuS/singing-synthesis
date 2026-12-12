@@ -66,10 +66,12 @@ describe("transport keyboard shortcuts", () => {
 
         fireEvent.keyDown(screen.getByRole("button", { name: "Stop" }), { key: " " });
         fireEvent.keyDown(screen.getByRole("slider", { name: "Volume" }), { key: "ArrowRight" });
-        fireEvent.keyDown(screen.getByRole("slider", { name: "Position" }), { key: "ArrowRight" });
-
         expect(engine.state).toBe("stopped");
         expect(engine.getPosition()).toBe(0);
+
+        // The position slider moves itself (5 s, responsive F.6); the shortcut does not move it a second time.
+        fireEvent.keyDown(screen.getByRole("slider", { name: "Position" }), { key: "ArrowRight" });
+        expect(engine.getPosition()).toBe(5);
     });
 
     it("ignores keys with modifiers", () => {

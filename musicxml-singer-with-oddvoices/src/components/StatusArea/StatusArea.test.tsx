@@ -41,6 +41,15 @@ describe("appStatus", () => {
         );
     });
 
+    it("reports a singer that failed to load as an error, not as loading forever (responsive F.3)", () => {
+        const status = appStatus({ ...IDLE, isLoadingApp: true, appLoadFailed: true });
+        expect(status).toEqual({
+            message: "The singer didn't load",
+            busy: false,
+            error: "Couldn't load the singer. Check your connection and try again.",
+        });
+    });
+
     it("keeps showing progress next to an error", () => {
         const status = appStatus({ ...IDLE, failedVoices: [Voice.cicada], partsTotal: 4, partsReady: 3 });
         expect(status.message).toBe("Generating audio · 3 of 4 parts ready");

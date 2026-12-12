@@ -35,6 +35,27 @@ test("Space plays and pauses, arrows seek, and typing lyrics is left alone", asy
     expect(errors).toEqual([]);
 });
 
+test("the position slider's arrow keys move 5 s from the exact position while playing (responsive F.6)", async ({
+    page,
+}) => {
+    const app = new AppPage(page);
+    await app.open();
+    await app.upload(FIXTURES.satbShort);
+    await app.waitAllReady();
+    await app.play();
+    await expect.poll(() => app.isPlaying()).toBe(true);
+
+    const slider = page.getByRole("slider", { name: "Position" });
+    await slider.focus();
+    const before = await app.position();
+    await slider.press("ArrowRight");
+    // From the exact position, so not snapped to a whole second (playback moves on meanwhile; allow for it).
+    const after = await app.position();
+    expect(after - before).toBeGreaterThanOrEqual(5);
+    expect(after - before).toBeLessThan(5.5);
+    expect(await app.isPlaying()).toBe(true);
+});
+
 test("every transport control can be reached with Tab and has a name", async ({ page }) => {
     const app = new AppPage(page);
     await app.open();

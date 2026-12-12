@@ -108,6 +108,11 @@ The system SHALL show app loading, voice loading, audio generation progress (par
 - **WHEN** a voice fails to load
 - **THEN** the status shows an error with a "Retry" action and a screen reader announces it
 
+#### Scenario: Singer failed to load
+
+- **WHEN** the singer (the synthesis module) fails to start
+- **THEN** the status shows an error with a "Retry" action instead of loading forever, uploading stays unavailable, and Retry starts the singer again
+
 ### Requirement: Transport bar placement is the same in every layout
 
 The system SHALL dock the transport bar at the bottom of the viewport, above the bottom safe area, in every layout, with its controls in the same order.

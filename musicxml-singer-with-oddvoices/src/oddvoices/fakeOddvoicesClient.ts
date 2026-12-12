@@ -18,6 +18,12 @@ export const FAKE_SAMPLE_RATE = 22050;
  * (e.g. to scan the generating state; see `e2e/a11y-axe.spec.ts`).
  */
 export const HOLD_SYNTHESIS = "__holdFakeSynthesis";
+
+/**
+ * While `globalThis[FAIL_INIT]` is true, `init()` rejects, as the real worker does when the WebAssembly module fails to
+ * load: browser tests check the app's load error and its Retry this way (`e2e/app-load-failure.spec.ts`).
+ */
+export const FAIL_INIT = "__failFakeInit";
 const DEFAULT_FREQUENCY = 440;
 const AMPLITUDE = 0.3;
 
@@ -69,12 +75,21 @@ export class OddVoicesClient implements SynthesisClient {
     private settle<T>(value: () => T): Promise<T> {
         // Resolve asynchronously, like the real worker, so loading states still render.
         return new Promise((resolve, reject) =>
-            setTimeout(() => (this.terminated ? reject(new Error("OddVoices worker terminated")) : resolve(value())), 0)
+            setTimeout(() => {
+                if (this.terminated) return reject(new Error("OddVoices worker terminated"));
+                try {
+                    resolve(value());
+                } catch (error) {
+                    reject(error);
+                }
+            }, 0)
         );
     }
 
     init(): Promise<void> {
-        return this.settle(() => undefined);
+        return this.settle(() => {
+            if ((globalThis as { [FAIL_INIT]?: boolean })[FAIL_INIT]) throw new Error("Fake singer failed to load");
+        });
     }
 
     loadVoice(voice: Voice): Promise<void> {
