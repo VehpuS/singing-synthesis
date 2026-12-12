@@ -4,8 +4,9 @@ import { FIXTURES } from "./fixtures/index";
 import { AppPage } from "./pages/app";
 
 // Spec: sinsy-wasm-engine, "Sinsy described in the menu" (task 5.1): the Voice menu groups the oddvoices voices and the
-// Sinsy voice under "oddvoices" and "Sinsy", says the Sinsy voice is English only and robotic, and, open, fits each
-// reference layout with 44 px rows. A picture of the open menu is kept in each project's output for review.
+// Sinsy voice under "oddvoices" and "Sinsy", says how many languages the Sinsy voice sings (sinsy-languages 5.3) and
+// that it is robotic, and, open, fits each reference layout with 44 px rows. A picture of the open menu is kept in each
+// project's output for review.
 
 /** Where the open menu sits, and what in it would be cut off or too small to tap. */
 const menuBox = (page: Page) =>
@@ -44,7 +45,7 @@ test("the Voice menu groups its voices by engine and fits the layout", async ({ 
     await expect(listbox.getByRole("group")).toHaveText(["oddvoices", "Sinsy"]);
     await expect(listbox.getByRole("option")).toHaveText(["air", "cicada", "quake", /^sinsy/]);
     const sinsy = listbox.getByRole("option", { name: /^sinsy/ });
-    await expect(sinsy).toContainText("English only");
+    await expect(sinsy).toContainText(/\d+ languages/);
     await expect(sinsy).toContainText("robotic");
     await expect(sinsy).toBeInViewport();
     expect(await menuBox(page)).toEqual({ insideViewport: true, scrollsSideways: false, optionsUnder44: [] });

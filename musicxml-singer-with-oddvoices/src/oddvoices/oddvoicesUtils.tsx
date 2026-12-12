@@ -30,7 +30,14 @@ export const voiceGroups: VoiceGroup[] = [
     { engine: "sinsy", label: "Sinsy", voices: [Voice.sinsy] },
 ];
 
+/**
+ * How many languages Sinsy sings: the eSpeak NG voices in `src/sinsy/languages.json` that are a language of their own,
+ * not an accent or a writing (`en-US`, `cmn-Latn-pinyin`). Kept as a number so the menu doesn't bundle the list;
+ * `oddvoicesUtils.test.ts` checks it against the list.
+ */
+export const SINSY_LANGUAGE_COUNT = 119;
+
 /** Secondary text for a voice in the Voice menu, where it needs one. */
 export const voiceDescriptions: Partial<Record<Voice, string>> = {
-    [Voice.sinsy]: "English only · robotic · small download",
+    [Voice.sinsy]: `${SINSY_LANGUAGE_COUNT} languages · robotic · small download`,
 };
