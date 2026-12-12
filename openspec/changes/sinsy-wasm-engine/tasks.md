@@ -16,7 +16,10 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 - [x] 2.2 Commit the compiled English espeak-ng data subset under `src/sinsy/espeak-ng-data/` and `src/sinsy/scripts/build-espeak-data.sh` (native steps, records the source commit); the Makefile preloads it
   - The script fetches the missing phoneme sources from RealTimeSingingSynthesizer at a pinned commit, builds the fork natively and copies `phondata`, `phonindex`, `phontab`, `intonations`, `en_dict` and `lang/gmw/en` (788 KB); `SOURCE.txt` records both sources. The compiled files are byte-identical to the spike's.
   - Voice variants (`voices/!v`) and MBROLA voices are left out: the "en" voice gave byte-identical audio without them.
-- [ ] 2.3 A Node smoke test (`scripts/sinsy-smoke.mjs`) that sings a two-note uscore and checks the WAV header, length (±20 ms) and that a second fresh instance gives identical bytes; CI `build-wasm` runs `npm run build-sinsy`, the smoke test, checks the module is in `dist/assets`, and uploads `src/sinsy/js` for the full lane; `dev`, `build` and `build-github-pages` build it
+- [x] 2.3 A Node smoke test (`scripts/sinsy-smoke.mjs`) that sings a two-note uscore and checks the WAV header, length (±20 ms) and that a second fresh instance gives identical bytes; CI `build-wasm` runs `npm run build-sinsy`, the smoke test, checks the module is in `dist/assets`, and uploads `src/sinsy/js` for the full lane; `dev`, `build` and `build-github-pages` build it
+  - `npm run test:sinsy-smoke` links a Node build (`src/sinsy/js-node/sinsy_wasm.cjs`, git-ignored; `.cjs` because the app's `package.json` is `"type": "module"`) from the same objects and runs `scripts/sinsy-smoke.mjs`: a 3-second uscore (note, rest, note) sung twice in fresh instances; checks the exit code, RIFF/WAVE 16-bit mono, 3 s ±20 ms, a heap under 64 MB and byte-identical output. Seen failing with a wrong expected length.
+  - CI `build-wasm` builds the module, runs the smoke test, logs the gzipped sizes and uploads `src/sinsy/js` as `sinsy-wasm`. The workflow also runs on changes under `synthesize_with_sinsy/synthesisSoftware/`. `dev`, `build` and `build-github-pages` build it after oddvoices, so the deploy builds it too.
+  - Moved to 4.1: checking the module is in `dist/assets`, since Vite only bundles it once the worker imports it.
 
 ## 3. Part input
 
@@ -25,7 +28,7 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 4. Engine client
 
-- [ ] 4.1 `sinsy.worker.ts` and `sinsyClient.ts` (design Decision 4): compile once, fresh instance per `sing`, WAV bytes back, errors as worker errors; unit tests with a stubbed module factory (instance per call, data fetched once, failure surfaces)
+- [ ] 4.1 `sinsy.worker.ts` and `sinsyClient.ts` (design Decision 4): compile once, fresh instance per `sing`, WAV bytes back, errors as worker errors; unit tests with a stubbed module factory (instance per call, data fetched once, failure surfaces); CI `build-wasm` checks the Sinsy `.wasm` and `.data` are in `dist/assets` (moved from 2.3)
 - [ ] 4.2 `Voice.sinsy`, `voiceEngine()`, `SynthesisClient.sing(input, voice)` and `createRoutingClient` (design Decision 5); `useGenerateAudio` uses it; the fake client handles `sinsy`; unit tests for routing, lazy start (no Sinsy worker until used), `loadVoice` failure and Retry
 
 ## 5. Voice select

@@ -37,3 +37,4 @@ test-results/
 playwright-report/
 src/sinsy/js/
 src/sinsy/cpp/build/
+src/sinsy/js-node/

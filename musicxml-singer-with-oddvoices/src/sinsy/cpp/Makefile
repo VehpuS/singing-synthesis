@@ -9,7 +9,7 @@ CXX=em++
 OPT ?= -O2
 
 # Target JS environment. The Node smoke test builds a CommonJS loader instead:
-#   make ENVIRONMENT=node EXPORT_ES6=0 OUT_NAME=sinsy_wasm.js OUT_DIR=...
+#   make ENVIRONMENT=node EXPORT_ES6=0 OUT_NAME=sinsy_wasm.cjs OUT_DIR=...
 ENVIRONMENT ?= web,worker
 EXPORT_ES6 ?= 1
 OUT_DIR ?= ../js

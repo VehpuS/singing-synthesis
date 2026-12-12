@@ -5,11 +5,14 @@ on:
         paths:
             - ".github/workflows/test-musicxml-singer-with-oddvoices.yml"
             - "musicxml-singer-with-oddvoices/**"
+            # The Sinsy module is compiled from these sources (src/sinsy/cpp/Makefile).
+            - "synthesize_with_sinsy/synthesisSoftware/**"
     push:
         branches: ["main"]
         paths:
             - ".github/workflows/test-musicxml-singer-with-oddvoices.yml"
             - "musicxml-singer-with-oddvoices/**"
+            - "synthesize_with_sinsy/synthesisSoftware/**"
     workflow_dispatch:
         inputs:
             nightly:
@@ -88,11 +91,26 @@ jobs:
                   ls dist/assets/*.wasm dist/assets/*.data dist/assets/oddvoices.worker-*.js
             - name: Verify the browser tests' fake synthesizer is not in the production build
               run: npm run check:no-fake-client
+            - name: Build the Sinsy WebAssembly module
+              run: npm run build-sinsy
+            - name: Smoke-test the Sinsy module under Node
+              # Sings a 3-second score twice in fresh instances: WAV format, length and identical output.
+              run: npm run test:sinsy-smoke
+            - name: Report the Sinsy module's size
+              run: |
+                  ls -la src/sinsy/js
+                  for f in src/sinsy/js/sinsy_wasm.wasm src/sinsy/js/sinsy_wasm.data; do echo "$f gzipped: $(gzip -c "$f" | wc -c) bytes"; done
             - name: Upload the WebAssembly module for the browser tests
               uses: actions/upload-artifact@v4
               with:
                   name: oddvoices-wasm
                   path: musicxml-singer-with-oddvoices/src/oddvoices/js
+                  retention-days: 7
+            - name: Upload the Sinsy WebAssembly module for the browser tests
+              uses: actions/upload-artifact@v4
+              with:
+                  name: sinsy-wasm
+                  path: musicxml-singer-with-oddvoices/src/sinsy/js
                   retention-days: 7
 
     changes:
