@@ -1,5 +1,6 @@
 import type { MusicXmlNoteEvent } from "../musicXmlParsing/types";
 import { NO_LYRICS_SYLLABLE, type SplitParams, splitHasNoLyrics } from "../oddVoiceJSON";
+import { TICKS_PER_SECOND } from "./constants";
 
 /**
  * Sinsy input for one split, as "uscore" text (openspec/changes/sinsy-wasm-engine, design Decision 1).
@@ -12,10 +13,7 @@ import { NO_LYRICS_SYLLABLE, type SplitParams, splitHasNoLyrics } from "../oddVo
  * own clock (seconds, with every tempo change already applied) maps straight onto ticks.
  */
 
-/** The tempo passed to Sinsy with `-t`. At 60 bpm a beat is one second. */
-export const SINSY_TEMPO = 60;
-/** Sinsy's ticks per beat, so ticks per second at {@link SINSY_TEMPO}. */
-export const TICKS_PER_SECOND = 960;
+export { SINSY_TEMPO, TICKS_PER_SECOND } from "./constants";
 
 const NOTE_LINE = (ticks: number, syllable: string, midi: number, isStaccato: boolean) =>
     `note ${ticks} ${syllable} ${midi} 0 ${isStaccato ? 1 : 0} 0 0 0`;

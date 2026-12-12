@@ -31,8 +31,10 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 4. Engine client
 
-- [ ] 4.1 `sinsy.worker.ts` and `sinsyClient.ts` (design Decision 4): compile once, fresh instance per `sing`, WAV bytes back, errors as worker errors; unit tests with a stubbed module factory (instance per call, data fetched once, failure surfaces); CI `build-wasm` checks the Sinsy `.wasm` and `.data` are in `dist/assets` (moved from 2.3)
-- [ ] 4.2 `Voice.sinsy`, `voiceEngine()`, `SynthesisClient.sing(input, voice)` and `createRoutingClient` (design Decision 5); `useGenerateAudio` uses it; the fake client handles `sinsy`; unit tests for routing, lazy start (no Sinsy worker until used), `loadVoice` failure and Retry
+- [x] 4.1 `sinsy.worker.ts` and `sinsyClient.ts` (design Decision 4): compile once, fresh instance per `sing`, WAV bytes back, errors as worker errors; unit tests with a stubbed module factory (instance per call, data fetched once, failure surfaces)
+  - The worker's logic is `sinsyEngine.ts` (`createSinsyEngine`), so it can be tested without a worker. It hands Emscripten the compiled module through `instantiateWasm` and a copy of the fetched data through `getPreloadedPackage`. Checked against the real Node build: two songs fetched the `.wasm` and `.data` once, made two instances, gave identical 3.000 s WAVs, and still sang with `locateFile` pointing nowhere, so neither file is fetched again.
+  - Moved to 4.2: the `dist/assets` check, since nothing in the app imports `SinsyClient` until the routing client does. The tempo constants moved to `src/sinsyInput/constants.ts` so the worker does not bundle the score reader.
+- [ ] 4.2 `Voice.sinsy`, `voiceEngine()`, `SynthesisClient.sing(input, voice)` and `createRoutingClient` (design Decision 5); `useGenerateAudio` uses it; the fake client handles `sinsy`; unit tests for routing, lazy start (no Sinsy worker until used), `loadVoice` failure and Retry; CI `build-wasm` checks the Sinsy `.wasm`, `.data` and worker are in `dist/assets` (moved from 2.3 and 4.1)
 
 ## 5. Voice select
 
