@@ -31,9 +31,9 @@ then
     cmake ..
     make
 
-    ln -s $a/synthesisSoftware/Sinsy-NG-0.0.1/build/libsinsy.so /lib/libsinsy.so
-    ln -s $a/synthesisSoftware/libespeak-NG/src/.libs/libespeak-ng.so.1 /usr/lib/libespeak-ng.so.1
-    cp -r $a/synthesisSoftware/libespeak-NG/espeak-ng-data /usr/share/
+    ln -s $1/synthesisSoftware/Sinsy-NG-0.0.1/build/libsinsy.so /lib/libsinsy.so
+    ln -s $1/synthesisSoftware/libespeak-NG/src/.libs/libespeak-ng.so.1 /usr/lib/libespeak-ng.so.1
+    cp -r $1/synthesisSoftware/libespeak-NG/espeak-ng-data /usr/share/
 
     popd
 

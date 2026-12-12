@@ -6,3 +6,5 @@ tmp
 test_outputs/
 .DS_Store
 NNSVS-proof-of-concept/streamlit_app/models/
+# Sinsy-NG's native CMake build (synthesize_with_sinsy/setup.sh makes it)
+synthesize_with_sinsy/synthesisSoftware/Sinsy-NG-0.0.1/build/

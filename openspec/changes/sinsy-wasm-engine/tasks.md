@@ -70,8 +70,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 - [ ] F.1 Hebrew: port `ecantorix.c`, `tn_fnds.c` and the `wavegen.c` hooks onto a newer espeak-ng that has Hebrew; size it first. Seen in the feasibility review.
 - [ ] F.2 A uscore-only entry point calling `sinsy_ng_*` directly, dropping Sinsy's XML and score code from the module; measure the size saved. Seen in the feasibility review.
 - [ ] F.3 `synthesize_with_sinsy/`: the repo's `.gitignore` dropped `libespeak-NG/phsource/{ustop,ufric,x,h,vocw}` and every `*.wav`, so the native phoneme data cannot be rebuilt from the repo alone. Seen in the feasibility review.
-- [ ] F.4 `synthesize_with_sinsy/synthesisSoftware/Sinsy-NG-0.0.1/build/` (CMake cache, object files, `libsinsy.so`, `sinsyNG`) is committed; remove it and ignore it. Seen in the feasibility review.
-- [ ] F.5 `synthesize_with_sinsy/setup.sh` lines 34 to 36 use `$a` where they mean `$1`. Seen in the feasibility review.
+- [x] F.4 `synthesize_with_sinsy/synthesisSoftware/Sinsy-NG-0.0.1/build/` (CMake cache, object files, `libsinsy.so`, `sinsyNG`) is committed; remove it and ignore it. Seen in the feasibility review.
+- [x] F.5 `synthesize_with_sinsy/setup.sh` lines 34 to 36 use `$a` where they mean `$1`. Seen in the feasibility review.
 - [ ] F.6 Sinsy-NG's uscore reader (`bin/sinsy.cpp`, `CommandHandler::parseCMD`) reads `argv[0]` of an empty line, which it always gets once at the end of the file (undefined behavior; harmless so far). Seen in 2.1 while reading the reader.
 - [ ] F.7 Guess a melisma's vowel from eSpeak's own phonemes for the syllable rather than its spelling (`love` gives `oh` today). Needs a second export from the module; eSpeak's `[[...]]` phoneme input gave different audio from the plain word in a quick check during 3.1, and `[[oU]]` came out as two syllables.
 - [ ] F.8 "Edit lyrics" changes only the oddvoices lyrics; a part sung by Sinsy keeps the score's syllables. Map edited words back onto the notes for Sinsy, or say in the dialog that edits apply to oddvoices voices only. Seen in 3.2.
