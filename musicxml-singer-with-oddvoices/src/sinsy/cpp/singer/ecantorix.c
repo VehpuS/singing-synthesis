@@ -5,7 +5,6 @@
  * build's buffer patch), so the singing should match. */
 #include "config.h"
 
-#include <ctype.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -25,6 +24,7 @@ extern ESPEAK_NG_API void strncpy0(char *to, const char *from, int size);
 
 #define NOTES_COUNT 128
 #define LEAD_PAUSE_MS 20
+#define VOICED_GAIN 1.0 // the resynthesised voiced part, against eSpeak's own output
 #define NUCLEUS_DB 12.0 // the loud part of a voiced stretch, the vowel, is within this many dB of its loudest pulse
 
 
@@ -164,14 +164,11 @@ ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_addNote(size_t duration,
 	current_sample=SAMPLE_NONE; // the last note's closing sample is not part of this one
 	current_sample_length=0;
 	note->f0 = midi_freq(note->pitch);
-	if(note->lyric[0]==toupper(note->lyric[0]))
-	{
-		note->max_gain=1.2;
-	}
-	else
-	{
-		note->max_gain=0.5;
-	}
+	// Every syllable at one gain (sinsy-languages L.7). It was 1.2 when the first byte passed toupper unchanged and 0.5
+	// otherwise, so a syllable in another writing system, or a capitalised one ("Sing", German "Lied"), was 7.6 dB
+	// louder than a lower-case one in Latin letters. At 1.0 the resynthesised vowel keeps eSpeak's own level against
+	// the consonants, which are copied as eSpeak made them.
+	note->max_gain=VOICED_GAIN;
     sync_ecantorix_Note(note);
     // eSpeak ends every syllable with a short silence (about 7 ms) and starts some with a pause before the word (about
     // 12 ms): sung one after another, they left a gap at every note. Drop the closing silence, and an opening one

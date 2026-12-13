@@ -54,7 +54,8 @@ export const syllableForEspeak = (syllable: string) => syllable.replace(HEBREW_L
  * A syllable as Sinsy should read it in `language`. English: lower-case, accents removed, only letters and apostrophes.
  * Any other language keeps its own letters and marks (accents, vowel points, tone marks), lower-cased where the
  * writing system has case.
- * Lower case matters: ecantorix.c sings a syllable that starts with a capital about 2.4 times louder.
+ * (ecantorix.c once sang a syllable that starts with a capital louder; since sinsy-languages L.7 case doesn't change
+ * how loud a syllable is.)
  * Spaces and hyphens would split the uscore line, so they go too ("ol-" and " der" become "ol" and "der").
  */
 export const cleanSyllableForSinsy = (lyrics: string | undefined, language: string = DEFAULT_LYRICS_LANGUAGE): string =>

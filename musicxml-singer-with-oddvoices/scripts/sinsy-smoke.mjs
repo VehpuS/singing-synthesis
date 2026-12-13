@@ -13,6 +13,8 @@ import zlib from "node:zlib";
 const dir = path.resolve(process.argv[2] ?? "src/sinsy/js-node");
 const createSinsy = createRequire(import.meta.url)(path.join(dir, "sinsy_wasm.cjs"));
 const wasmModule = new WebAssembly.Module(fs.readFileSync(path.join(dir, "sinsy_wasm.wasm")));
+// Each instance adds its own uncaughtException and unhandledRejection listeners, one per sing below.
+process.setMaxListeners(32);
 
 // Tempo 60: 960 ticks = 1 second. One second of "la", half a second of rest, one and a half seconds of "lo".
 const USCORE = ["voice en", "note 960 la 60 0 0 0 0 0", "rest 480", "note 1440 lo 64 0 0 0 0 0", ""].join("\n");
@@ -144,6 +146,51 @@ for (const [voice, syllables] of Object.entries(LANGUAGES)) {
     report[voice] = { ms: Math.round(run.ms), noteDb };
 }
 console.log(JSON.stringify(report));
+
+// Every syllable at the same gain (sinsy-languages L.7): Spanish and Vietnamese, in Latin letters, were sung about
+// 10 dB under Hebrew, Russian, Japanese and Mandarin, and a capitalised English syllable 7.6 dB over a lower-case one.
+const MAX_LEVEL_SPREAD_DB = 4;
+const MAX_CAPITAL_DB = 2;
+{
+    const average = (dbs) => dbs.reduce((sum, db) => sum + db, 0) / dbs.length;
+    const levels = Object.entries(report).map(([voice, { noteDb }]) => [voice, average(noteDb)]);
+    if (levels.length === Object.keys(LANGUAGES).length) {
+        levels.sort((a, b) => a[1] - b[1]);
+        const [quietest, loudest] = [levels[0], levels[levels.length - 1]].map(
+            ([voice, db]) => `${voice} ${db.toFixed(1)} dB`
+        );
+        check(
+            levels[levels.length - 1][1] - levels[0][1] <= MAX_LEVEL_SPREAD_DB,
+            `languages are sung at uneven levels: ${quietest}, ${loudest}`
+        );
+    }
+    const englishDb = async (syllables) => {
+        const run = await sing({
+            uscore: [
+                "voice en",
+                ...syllables.map((syllable, i) => `note 480 ${syllable} ${60 + 2 * i} 0 0 0 0 0`),
+                "rest 480",
+            ].join("\n"),
+        });
+        if (run.rc !== 0 || run.wav.byteLength <= 44) return undefined;
+        const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
+        const samples = v.getUint32(40, true) / 2;
+        let sum = 0;
+        for (let n = 0; n < samples; n++) sum += (v.getInt16(44 + 2 * n, true) / 32768) ** 2;
+        return 10 * Math.log10(sum / Math.max(1, samples) + 1e-12);
+    };
+    const lower = await englishDb(["sing", "la", "lo"]);
+    const capital = await englishDb(["Sing", "La", "Lo"]);
+    check(lower !== undefined && capital !== undefined, "capitals: sinsy_sing_uscore failed");
+    if (lower !== undefined && capital !== undefined) {
+        check(
+            Math.abs(capital - lower) <= MAX_CAPITAL_DB,
+            `capitalised syllables are sung louder: ${capital.toFixed(1)} dB against ${lower.toFixed(1)} dB`
+        );
+        const capitals = { lower: Number(lower.toFixed(1)), capital: Number(capital.toFixed(1)) };
+        console.log(JSON.stringify({ capitals }));
+    }
+}
 
 // A word in another language (sinsy-languages 5.4): a `voice` line inside the uscore switches the language for the
 // notes after it. Two Hebrew notes between English ones should sound like the same notes sung in Hebrew alone, not
