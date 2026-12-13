@@ -230,12 +230,20 @@ static void lift_onset(ecantorix_note_t* note,int nucleus_start,int nucleus_end,
 	if(gap_db <= ONSET_FLOOR_DB) return;
 	double lift_db = gap_db-ONSET_FLOOR_DB < ONSET_MAX_LIFT_DB ? gap_db-ONSET_FLOOR_DB : ONSET_MAX_LIFT_DB;
 	float gain = powf(10.0f,lift_db/20.0f);
+	// A click at the very start (the release of "m" in "ま"), lifted 24 dB, clipped: no lifted sample goes above the
+	// loudest one in the vowel's first 50 ms.
+	float vowel_peak = 0;
+	for(int i=nucleus_start;i<nucleus_start+samplerate/20 && i<out_length;i++)
+		if(fabsf(out[i]) > vowel_peak) vowel_peak = fabsf(out[i]);
 	int ramp = samplerate/100;
 	if(ramp > nucleus_start) ramp = nucleus_start;
 	for(int i=0;i<nucleus_start && i<out_length;i++)
 	{
 		float g = i < nucleus_start-ramp ? gain : gain+(1-gain)*(i-(nucleus_start-ramp))/(float)ramp;
-		out[i] *= g;
+		float lifted = out[i]*g;
+		if(fabsf(lifted) > vowel_peak && fabsf(lifted) > fabsf(out[i]))
+			lifted = fabsf(out[i]) > vowel_peak ? out[i] : copysignf(vowel_peak,lifted);
+		out[i] = lifted;
 	}
 }
 
