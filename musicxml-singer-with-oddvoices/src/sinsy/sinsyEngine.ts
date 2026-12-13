@@ -4,6 +4,7 @@
 // Kept apart from sinsy.worker.ts so it can be tested with a stand-in module factory.
 
 import { SINSY_TEMPO } from "../sinsyInput/constants";
+import { type DictionaryLoader, voiceOfUscore } from "./sinsyDictionaries";
 
 /** The parts of the Emscripten module (src/sinsy/cpp/Makefile, EXPORTED_RUNTIME_METHODS) that the engine uses. */
 export interface SinsyModule {
@@ -37,6 +38,8 @@ export interface SinsyEngineOptions {
     fetch?: typeof fetch;
     /** Compiles the fetched .wasm; WebAssembly.compileStreaming by default. */
     compile?: (response: Promise<Response>) => Promise<WebAssembly.Module>;
+    /** Gives the dictionary a uscore's language needs (sinsyDictionaries.ts). Without it, only English is sung. */
+    loadDictionary?: DictionaryLoader;
 }
 
 export interface SinsyEngine {
@@ -55,6 +58,7 @@ export const createSinsyEngine = ({
     dataUrl,
     fetch: fetchFn = (...args) => fetch(...args),
     compile = (response) => WebAssembly.compileStreaming(response),
+    loadDictionary,
 }: SinsyEngineOptions): SinsyEngine => {
     let ready: Promise<{ wasmModule: WebAssembly.Module; data: ArrayBuffer }> | undefined;
 
@@ -81,7 +85,10 @@ export const createSinsyEngine = ({
             await prepare();
         },
         sing: async (uscore) => {
-            const { wasmModule, data } = await prepare();
+            const [{ wasmModule, data }, dictionary] = await Promise.all([
+                prepare(),
+                loadDictionary?.(voiceOfUscore(uscore)),
+            ]);
             // Sinsy-NG writes a lot of progress to stderr; the last line is kept for the error message.
             let lastError = "";
             const module = await createModule({
@@ -97,6 +104,8 @@ export const createSinsyEngine = ({
                     if (text.trim()) lastError = text.trim();
                 },
             });
+            // Each instance has its own file system, so a fetched dictionary is written into every one that needs it.
+            if (dictionary) module.FS.writeFile(dictionary.path, dictionary.bytes);
             module.FS.writeFile(INPUT_PATH, uscore);
             const result = module.ccall(
                 "sinsy_sing_uscore",
