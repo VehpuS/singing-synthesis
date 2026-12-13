@@ -25,8 +25,9 @@ const ALPHABET_VOWEL_GROUP = /(?:[aeiouyæøœɛɔəаеёиоуыэюяіїєў
 
 export { SINSY_TEMPO, TICKS_PER_SECOND } from "./constants";
 
+// The syllable as eSpeak reads it: a Hebrew letter's shin or sin dot and dagesh before its vowel point (`syllableForEspeak`).
 const NOTE_LINE = (ticks: number, syllable: string, midi: number, isStaccato: boolean) =>
-    `note ${ticks} ${syllable} ${midi} 0 ${isStaccato ? 1 : 0} 0 0 0`;
+    `note ${ticks} ${syllableForEspeak(syllable)} ${midi} 0 ${isStaccato ? 1 : 0} 0 0 0`;
 
 /** MIDI note number for a frequency, or undefined when there is no usable pitch. */
 export const frequencyToMidi = (frequency: number | undefined): number | undefined => {
@@ -34,6 +35,20 @@ export const frequencyToMidi = (frequency: number | undefined): number | undefin
     const midi = Math.round(69 + 12 * Math.log2(frequency / 440));
     return Math.min(127, Math.max(0, midi));
 };
+
+// A Hebrew letter and its points. Unicode puts a letter's vowel point before its dagesh and its shin or sin dot; eSpeak's
+// Hebrew rules list them the other way round ("שׁ" then the vowel), and a letter they don't match is spelled out by name.
+const HEBREW_LETTER_POINTS = /([\u05D0-\u05EA])([\u0591-\u05C7]+)/g;
+const pointRank = (mark: string) => (mark === "\u05C1" || mark === "\u05C2" ? 0 : mark === "\u05BC" ? 1 : 2);
+const pointsForEspeak = (_: string, letter: string, points: string) =>
+    letter + [...points].sort((a, b) => pointRank(a) - pointRank(b)).join("");
+
+/**
+ * A syllable in the order eSpeak reads its marks: a Hebrew letter's shin or sin dot and dagesh come before its vowel
+ * point, so "שָׁ" is sung "sha" instead of spelled out ("shin, Hebrew qamats, Hebrew shin dot"; sinsy-languages L.6).
+ * Only the uscore takes this order: everywhere else the syllable stays as Unicode orders it (NFC).
+ */
+export const syllableForEspeak = (syllable: string) => syllable.replace(HEBREW_LETTER_POINTS, pointsForEspeak);
 
 /**
  * A syllable as Sinsy should read it in `language`. English: lower-case, accents removed, only letters and apostrophes.

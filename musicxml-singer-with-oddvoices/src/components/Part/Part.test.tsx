@@ -326,7 +326,8 @@ describe("Part", () => {
             };
             const after = setOddVoiceOutputs.mock.calls[0][0]([{}, {}, bass]);
             expect(after[2].output.lyrics).toBe("");
-            expect(after[2].uscore).toBe("voice he\nnote 960 שָׁ 45 0 0 0 0 0");
+            // The uscore sings "שָׁ" with its shin dot before the vowel, the order eSpeak reads (sinsy-languages L.6).
+            expect(after[2].uscore).toBe("voice he\nnote 960 \u05E9\u05C1\u05B8 45 0 0 0 0 0");
         });
 
         it("edit lyrics, a word's language: a word tapped in the dialog is sung in the language picked (sinsy-languages 5.5)", async () => {

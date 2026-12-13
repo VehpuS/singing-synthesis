@@ -68,7 +68,8 @@ describe("readScore", () => {
         // Edited lyrics keep the score's language.
         const edited = withEditedLyrics(hebrew.parts[0], "שָׁ לוֹם");
         expect(edited.uscore.split("\n")[0]).toBe("voice he");
-        expect(edited.uscore).toMatch(/^note \d+ שָׁ /m);
+        // Sung with the shin dot before the vowel, the order eSpeak reads (L.6).
+        expect(edited.uscore).toMatch(/^note \d+ \u05E9\u05C1\u05B8 /m);
     });
 
     it("keeps a non-English part's own syllables for Edit lyrics, and restores them (sinsy-languages L.1)", () => {
@@ -133,7 +134,7 @@ describe("readScore", () => {
             "voice la",
             "voice en",
         ]);
-        expect(soprano.uscore).toMatch(/^voice he\nnote \d+ שִׁיר /m);
+        expect(soprano.uscore).toMatch(/^voice he\nnote \d+ \u05E9\u05C1\u05B4\u05D9\u05E8 /m);
         expect(soprano.uscore).toMatch(/^voice la\nnote \d+ lux /m);
         // Edit lyrics shows the Hebrew word, which the oddvoices lyrics leave out.
         expect(soprano.sinsyScoreLyrics?.split(" ")).toContain("שִׁיר");

@@ -11,11 +11,13 @@ import {
     sungSyllablesForSplit,
     sustainedVowelFor,
     syllableCountForSplit,
+    syllableForEspeak,
 } from "..";
 import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
 import type { MusicXmlNoteEvent } from "../../musicXmlParsing/types";
 
+import HEBREW_POINT_RULES from "../../sinsy/scripts/he_rules-points.txt?raw";
 import TEMPO_EXAMPLE from "../../../../test_music_sheets/tempo-example.xml?raw";
 import LYRICS_SPANNING from "../../oddVoiceJSON/tests/lyricsSpanningMultipleNotesAndOoos.musicxml?raw";
 
@@ -423,7 +425,7 @@ describe("words in another language (sinsy-languages 5.4)", () => {
             "voice en",
             "note 960 sing",
             "voice he",
-            "note 960 שָׁ",
+            "note 960 \u05E9\u05C1\u05B8", // שָׁ, shin dot before the vowel (L.6)
             "note 960 לוֹם",
             "voice en",
             "note 960 a",
@@ -479,7 +481,7 @@ describe("words in another language (sinsy-languages 5.4)", () => {
             "voice en",
             "note 960 hi",
             "voice he",
-            "note 960 שָׁ",
+            "note 960 \u05E9\u05C1\u05B8", // שָׁ, shin dot before the vowel (L.6)
         ]);
     });
 });
@@ -528,5 +530,49 @@ describe("a word's language chosen by hand (sinsy-languages 5.5)", () => {
         ]);
         // A wordless part has no words to choose a language for.
         expect(sungSyllablesForSplit(params(["", ""]))).toEqual([]);
+    });
+});
+
+describe("Hebrew points in the order eSpeak reads them (sinsy-languages L.6)", () => {
+    const codes = (text: string) => [...text].map((c) => c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0"));
+
+    it("puts a letter's shin or sin dot first and its dagesh next, before its vowel point", () => {
+        expect(codes(syllableForEspeak("שָׁ"))).toEqual(["05E9", "05C1", "05B8"]);
+        expect(codes(syllableForEspeak("בֹּ"))).toEqual(["05D1", "05BC", "05B9"]);
+        expect(codes(syllableForEspeak("יִשְׂ"))).toEqual(["05D9", "05B4", "05E9", "05C2", "05B0"]);
+        // A shin with a dagesh and a vowel: the dot, then the dagesh, then the vowel.
+        expect(codes(syllableForEspeak("שַּׁ"))).toEqual(["05E9", "05C1", "05BC", "05B7"]);
+    });
+
+    it("leaves unpointed Hebrew and other writing systems as they are", () => {
+        for (const text of ["שלום", "sing", "Straße", "привет", "こんにちは", "你好", "مرحبا", "Ελλάδα", "नमस्ते"]) {
+            expect(syllableForEspeak(text)).toBe(text);
+        }
+    });
+
+    it("sings the reordered syllable but lists it as written", () => {
+        const params = {
+            splitParams: SPLIT,
+            noteEvents: [" שָׁ", " בֹּ"].map((l, i) => note(i, 1, { lyrics: l })),
+            language: "he",
+        };
+        const notes = generateUscoreForSplit(params)
+            .split("\n")
+            .filter((line) => line.startsWith("note "))
+            .map((line) => codes(line.split(" ")[2]));
+        expect(notes).toEqual([
+            ["05E9", "05C1", "05B8"],
+            ["05D1", "05BC", "05B9"],
+        ]);
+        expect(scoreSyllablesForSplit(params)).toEqual(["שָׁ", "בֹּ"]);
+    });
+
+    it("gives the Hebrew dictionary a rule for every point, so a point left over is read and not spelled out", () => {
+        const marks = [...HEBREW_POINT_RULES.matchAll(/^\.group (\S)$/gmu)].map((match) => codes(match[1])[0]);
+        // Shva to qubuts, dagesh, meteg, shin and sin dots, qamats qatan.
+        const expected = [
+            ..."\u05B0\u05B1\u05B2\u05B3\u05B4\u05B5\u05B6\u05B7\u05B8\u05B9\u05BA\u05BB\u05BC\u05BD\u05C1\u05C2\u05C7",
+        ];
+        expect(marks).toEqual(expected.map((mark) => codes(mark)[0]));
     });
 });
