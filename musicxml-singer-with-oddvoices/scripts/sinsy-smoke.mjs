@@ -214,60 +214,68 @@ console.log(JSON.stringify(report));
     }
 }
 
-// High notes and joins between notes (sinsy-languages L.4). Each note should sound from its start to its end: no
-// near-silent stretch inside a note, and no silence where one vowel runs into the next. Sung high (E5 to G5), "m" and
-// "n" used to be stretched with the vowel into a long near-silence; each note ended with eSpeak's closing silence;
-// and a song whose last note starts with a consonant ("ta") cut every other note short by that consonant's lead-in.
-{
-    // "ta" comes after a rest, so its closure (a silence before the "t") falls in the rest.
-    const syllables = ["ma", "no", "la", "mi", "a", "o"];
-    const pitches = [76, 79, 77, 76, 79, 77];
+// Notes that sound from start to end (sinsy-languages L.4 and L.5): one second each, then a rest and "ta". For each
+// note, the 10 ms frames more than 30 dB under its median frame (its first and last 40 ms left out), and the longest
+// silence (every sample under 1/4096) anywhere in it. "ta" comes after a rest, so the silence before its "t" falls in
+// the rest; a song whose last note starts with a consonant used to cut every other note short by that consonant.
+const checkLine = async (name, voice, syllables, pitches) => {
+    const { dictionary } = languages[voice];
+    const files =
+        voice === "en"
+            ? []
+            : [
+                  [
+                      `/espeak-ng-data/${dictionary}_dict`,
+                      zlib.gunzipSync(fs.readFileSync(new URL(`${dictionary}_dict.gz`, dictsDir))),
+                  ],
+              ];
     const uscore = [
-        "voice en",
+        `voice ${voice}`,
         ...syllables.map((syllable, i) => `note 960 ${syllable} ${pitches[i]} 0 0 0 0 0`),
         "rest 480",
-        "note 960 ta 76 0 0 0 0 0",
+        `note 960 ta ${pitches[0]} 0 0 0 0 0`,
         "rest 480",
     ].join("\n");
-    const run = await sing({ uscore });
-    check(run.rc === 0 && run.wav.byteLength > 44, `high notes: sinsy_sing_uscore returned ${run.rc}`);
-    if (run.rc === 0 && run.wav.byteLength > 44) {
-        const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
-        const rate = v.getUint32(24, true);
-        const sample = (n) => v.getInt16(44 + 2 * n, true) / 32768;
-        const frame = Math.round(0.01 * rate);
-        // Inside each note but its first and last 40 ms: 10 ms frames more than 30 dB under the note's median frame.
-        const quietFrames = syllables.map((_, i) => {
-            const levels = [];
-            const end = Math.round((i + 0.96) * rate);
-            for (let start = Math.round((i + 0.04) * rate); start + frame <= end; start += frame) {
-                let sum = 0;
-                for (let n = start; n < start + frame; n++) sum += sample(n) ** 2;
-                levels.push(Math.sqrt(sum / frame));
-            }
-            const median = [...levels].sort((a, b) => a - b)[levels.length >> 1];
-            return levels.filter((level) => level < median * 10 ** (-30 / 20)).length;
-        });
-        // The longest silence (every sample under 1/4096) within 50 ms of the joins "la" to "mi", "mi" to "a" and
-        // "a" to "o", where one voiced sound runs into the next.
-        const joinGapsMs = [3, 4, 5].map((join) => {
-            let longest = 0;
-            let silent = 0;
-            for (let n = Math.round((join - 0.05) * rate); n < Math.round((join + 0.05) * rate); n++) {
-                silent = Math.abs(sample(n)) < 1 / 4096 ? silent + 1 : 0;
-                longest = Math.max(longest, silent);
-            }
-            return Math.round((longest / rate) * 1000);
-        });
-        quietFrames.forEach((count, i) =>
-            check(count <= 3, `high notes: "${syllables[i]}" has ${count} near-silent 10 ms frames inside it`)
-        );
-        joinGapsMs.forEach((ms, i) =>
-            check(ms < 3, `high notes: ${ms} ms of silence between "${syllables[i + 2]}" and "${syllables[i + 3]}"`)
-        );
-        console.log(JSON.stringify({ highNotes: { quietFrames, joinGapsMs } }));
-    }
-}
+    const run = await sing({ uscore, files });
+    check(run.rc === 0 && run.wav.byteLength > 44, `${name}: sinsy_sing_uscore returned ${run.rc}`);
+    if (run.rc !== 0 || run.wav.byteLength <= 44) return;
+    const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
+    const rate = v.getUint32(24, true);
+    const sample = (n) => v.getInt16(44 + 2 * n, true) / 32768;
+    const frame = Math.round(0.01 * rate);
+    const quietFrames = syllables.map((_, i) => {
+        const levels = [];
+        const end = Math.round((i + 0.96) * rate);
+        for (let start = Math.round((i + 0.04) * rate); start + frame <= end; start += frame) {
+            let sum = 0;
+            for (let n = start; n < start + frame; n++) sum += sample(n) ** 2;
+            levels.push(Math.sqrt(sum / frame));
+        }
+        const median = [...levels].sort((a, b) => a - b)[levels.length >> 1];
+        return levels.filter((level) => level < median * 10 ** (-30 / 20)).length;
+    });
+    const silenceMs = syllables.map((_, i) => {
+        let longest = 0;
+        let silent = 0;
+        for (let n = Math.round(i * rate); n < Math.round((i + 1) * rate); n++) {
+            silent = Math.abs(sample(n)) < 1 / 4096 ? silent + 1 : 0;
+            longest = Math.max(longest, silent);
+        }
+        return Math.round((longest / rate) * 1000);
+    });
+    syllables.forEach((syllable, i) => {
+        check(quietFrames[i] <= 3, `${name}: "${syllable}" has ${quietFrames[i]} near-silent 10 ms frames inside it`);
+        check(silenceMs[i] < 3, `${name}: "${syllable}" has ${silenceMs[i]} ms of silence in it`);
+    });
+    console.log(JSON.stringify({ [name]: { quietFrames, silenceMs } }));
+};
+
+// High notes (L.4): sung from E5 to G5, "m" and "n" used to be stretched with the vowel into a long near-silence, and
+// each note ended with eSpeak's closing silence.
+await checkLine("high notes", "en", ["ma", "no", "la", "mi", "a", "o"], [76, 79, 77, 76, 79, 77]);
+// Syllables ending in a consonant (L.5): Spanish "mos" and "luz" had a silence between the vowel and the "s" or "z",
+// the room for the last note's lead-in.
+await checkLine("Spanish codas", "es", ["mos", "luz", "sol", "mar", "el", "mos"], [72, 76, 79, 77, 74, 72]);
 
 if (failures.length > 0) {
     console.error(`Sinsy smoke test failed:\n- ${failures.join("\n- ")}`);
