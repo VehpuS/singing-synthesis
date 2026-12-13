@@ -172,7 +172,8 @@ test("turning the phone with the score open keeps the same score and re-flows it
     await expect(app.scorePane()).toHaveAttribute("data-e2e-pane", "1");
     const paneWidth = (await box(app.scorePane())).width;
     await expect.poll(drawingWidth, { message: "the score re-flows to the side pane" }).not.toBeCloseTo(before, 0);
-    expect(await drawingWidth()).toBeLessThanOrEqual(paneWidth);
+    // WebKit can draw the score once at the full new width before the pane settles, so wait for it to fit.
+    await expect.poll(drawingWidth, { message: "the score fits the side pane" }).toBeLessThanOrEqual(paneWidth);
 });
 
 test("the score pane's header stays one row on small phones, keeping the pane's name", async ({ page }, testInfo) => {
