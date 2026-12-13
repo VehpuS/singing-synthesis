@@ -1,7 +1,8 @@
 // Smoke test of the Sinsy WebAssembly module under Node (openspec/changes/sinsy-wasm-engine, task 2.3).
 // Sings a 3-second uscore twice, each time in a fresh module instance, and checks the WAV, its length and that both
 // runs are byte-identical. Then sings a short line in six other languages, each with its dictionary written into the
-// instance as the worker does, and checks each note is heard (openspec/changes/sinsy-languages, task 2.2).
+// instance as the worker does, and checks each note is heard (openspec/changes/sinsy-languages, task 2.2). Last, it
+// sings the app's language demos (openspec/changes/language-demo-samples).
 // Needs a Node build of the module (npm run test:sinsy-smoke builds it first).
 //
 // usage: node scripts/sinsy-smoke.mjs <dir with sinsy_wasm.cjs, .wasm and .data>
@@ -386,6 +387,103 @@ await checkVoiced(
     ["\u05D1\u05BC\u05D5\u05B9", "\u05D1\u05BC\u05D5\u05B9", "\u05D1\u05BC\u05B8"],
     [76, 74, 76]
 );
+
+// The app's language demos (openspec/changes/language-demo-samples): each demo's uscore, as the app makes it from
+// public/samples/language-*.musicxml (src/samples/samples.test.ts keeps the copies in scripts/sinsy-demos/ in step).
+// Each must sing to length without clipping, and every note must be heard (not faded), sung (periodic, not noise) and
+// unbroken: no silence inside a note longer than a stop's closure (sinsy-languages L.10). With SINSY_DEMO_WAV_DIR set,
+// the demos are also written there as WAV files to listen to.
+const DEMO_MIN_NOTE_DB = -20;
+const DEMO_MIN_PERIODICITY = 0.9;
+const DEMO_MAX_SILENCE_MS = 80;
+const DEMO_MAX_PEAK = 0.95;
+const demosDir = new URL("./sinsy-demos/", import.meta.url);
+const demoReport = {};
+for (const file of fs.readdirSync(demosDir).filter((name) => name.endsWith(".uscore")).sort()) {
+    const name = file.replace(/\.uscore$/, "");
+    const uscore = fs.readFileSync(new URL(file, demosDir), "utf8");
+    const lines = uscore.split("\n").map((line) => line.split(" "));
+    const files = [...new Set(lines.filter(([kind]) => kind === "voice").map(([, voice]) => voice))]
+        .filter((voice) => voice !== "en")
+        .map((voice) => {
+            const { dictionary } = languages[voice];
+            return [
+                `/espeak-ng-data/${dictionary}_dict`,
+                zlib.gunzipSync(fs.readFileSync(new URL(`${dictionary}_dict.gz`, dictsDir))),
+            ];
+        });
+    // Each note's text, pitch and place in seconds (960 ticks a second at the module's tempo, 60).
+    const notes = [];
+    let ticks = 0;
+    for (const [kind, length, text, pitch] of lines) {
+        if (kind === "note") notes.push({ text, midi: Number(pitch), from: ticks / 960, to: (ticks + Number(length)) / 960 });
+        if (kind === "note" || kind === "rest") ticks += Number(length);
+    }
+    const run = await sing({ uscore, files });
+    check(run.rc === 0 && run.wav.byteLength > 44, `demo ${name}: sinsy_sing_uscore returned ${run.rc}`);
+    if (run.rc !== 0 || run.wav.byteLength <= 44) continue;
+    if (process.env.SINSY_DEMO_WAV_DIR) fs.writeFileSync(path.join(process.env.SINSY_DEMO_WAV_DIR, `${name}.wav`), run.wav);
+    const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
+    const rate = v.getUint32(24, true);
+    const samples = v.getUint32(40, true) / 2;
+    const sample = (n) => (n >= 0 && n < samples ? v.getInt16(44 + 2 * n, true) / 32768 : 0);
+    check(
+        Math.abs(samples / rate - ticks / 960) <= TOLERANCE_SECONDS,
+        `demo ${name}: expected ${(ticks / 960).toFixed(3)} s, got ${(samples / rate).toFixed(3)} s`
+    );
+    let peak = 0;
+    for (let n = 0; n < samples; n++) peak = Math.max(peak, Math.abs(sample(n)));
+    check(peak <= DEMO_MAX_PEAK, `demo ${name}: peaks at ${peak.toFixed(2)} (limit ${DEMO_MAX_PEAK})`);
+    const measured = notes.map(({ text, midi, from, to }) => {
+        // Loudness, leaving out the first and last 40 ms, where the consonants of the joins fall.
+        const start = Math.round((from + 0.04) * rate);
+        const end = Math.round((to - 0.04) * rate);
+        let sum = 0;
+        for (let n = start; n < end; n++) sum += sample(n) ** 2;
+        const db = Math.round(10 * Math.log10(sum / Math.max(1, end - start) + 1e-12));
+        let longest = 0;
+        let silent = 0;
+        for (let n = Math.round(from * rate); n < Math.round(to * rate); n++) {
+            silent = Math.abs(sample(n)) < 1 / 4096 ? silent + 1 : 0;
+            longest = Math.max(longest, silent);
+        }
+        const silenceMs = Math.round((longest / rate) * 1000);
+        // Periodicity of the middle of the note, as in checkVoiced.
+        const period = rate / (440 * 2 ** ((midi - 69) / 12));
+        const middle = (from + to) / 2;
+        const half = Math.min(0.2, (to - from) / 4);
+        const c0 = Math.round((middle - half) * rate);
+        const c1 = Math.round((middle + half) * rate);
+        let periodicity = 0;
+        for (let lag = Math.floor(period * 0.97); lag <= Math.ceil(period * 1.03); lag++) {
+            let xy = 0;
+            let xx = 0;
+            let yy = 0;
+            for (let n = c0; n < c1; n++) {
+                xy += sample(n) * sample(n + lag);
+                xx += sample(n) ** 2;
+                yy += sample(n + lag) ** 2;
+            }
+            if (xx > 0 && yy > 0) periodicity = Math.max(periodicity, xy / Math.sqrt(xx * yy));
+        }
+        periodicity = Number(periodicity.toFixed(2));
+        check(db >= DEMO_MIN_NOTE_DB, `demo ${name}: "${text}" is faint (${db} dB, limit ${DEMO_MIN_NOTE_DB} dB)`);
+        check(
+            periodicity >= DEMO_MIN_PERIODICITY,
+            `demo ${name}: "${text}" sounds like noise (periodicity ${periodicity})`
+        );
+        check(silenceMs <= DEMO_MAX_SILENCE_MS, `demo ${name}: "${text}" has ${silenceMs} ms of silence in it`);
+        return { db, periodicity, silenceMs };
+    });
+    demoReport[name] = {
+        peak: Number(peak.toFixed(2)),
+        quietestDb: Math.min(...measured.map((note) => note.db)),
+        minPeriodicity: Math.min(...measured.map((note) => note.periodicity)),
+        longestSilenceMs: Math.max(...measured.map((note) => note.silenceMs)),
+    };
+}
+check(Object.keys(demoReport).length >= 6, `expected the six language demos, sang ${Object.keys(demoReport).length}`);
+console.log(JSON.stringify({ demos: demoReport }));
 
 if (failures.length > 0) {
     console.error(`Sinsy smoke test failed:\n- ${failures.join("\n- ")}`);

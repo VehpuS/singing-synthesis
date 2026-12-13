@@ -32,6 +32,8 @@ export const useSinger = () => {
 
     const [uploadError, setUploadError] = React.useState<string | null>(null);
 
+    const [customVoicePerPart, setCustomVoicePerPart] = React.useState<Array<Voice | undefined>>([]);
+
     // The language Sinsy sings the score's lyrics in (sinsy-languages 5.2): guessed when the score is read, until chosen.
     const [scoreLanguage, setScoreLanguageState] = React.useState<{ language: string; guessed: boolean }>();
 
@@ -43,11 +45,12 @@ export const useSinger = () => {
     }, [resetAudioOutputs]);
 
     /**
-     * Load a score from its text: the upload button, a dropped file and the sample all come here. A file that can't
-     * be used keeps the current score and sets `uploadError`. Returns whether the score was loaded.
+     * Load a score from its text: the upload button, a dropped file and the samples all come here. A file that can't
+     * be used keeps the current score and sets `uploadError`. Returns whether the score was loaded. With `voice`, every
+     * part starts on that voice (a language demo starts on Sinsy); otherwise each part keeps the voice it had.
      */
     const loadScore = React.useCallback(
-        (fileName: string, text: string) => {
+        (fileName: string, text: string, { voice }: { voice?: Voice } = {}) => {
             const result = readScore(fileName, text);
             if ("error" in result) {
                 setUploadError(result.error);
@@ -58,6 +61,7 @@ export const useSinger = () => {
             resetForNewScore();
             setOddVoiceOutputs([]);
             setRawFile("");
+            if (voice) setCustomVoicePerPart(result.parts.map(() => voice));
             startTransition(() => {
                 setOddVoiceOutputs(result.parts);
                 setRawFile(text);
@@ -100,8 +104,6 @@ export const useSinger = () => {
         },
         [scoreLanguage]
     );
-
-    const [customVoicePerPart, setCustomVoicePerPart] = React.useState<Array<Voice | undefined>>([]);
 
     // Synthesis runs in a web worker; generateAudioForPart skips parts whose input hasn't changed.
     React.useEffect(() => {
