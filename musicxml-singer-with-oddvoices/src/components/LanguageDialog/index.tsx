@@ -26,7 +26,12 @@ export interface LanguageDialogProps {
     value?: string;
     /** For a part: the score's language, offered first as "Same as the score". */
     scoreLanguage?: string;
-    /** A language, or undefined for "Same as the score". */
+    /**
+     * Names the choice that follows something else, offered first instead of "Same as the score", such as "Automatic
+     * (Hebrew)" for one word's language.
+     */
+    followLabel?: string;
+    /** A language, or undefined for "Same as the score" (or the `followLabel` choice). */
     onChoose: (language: string | undefined) => void;
     onClose: () => void;
     /** Where focus goes when the dialog has closed: the control that opened it. */
@@ -43,6 +48,7 @@ export const LanguageDialog: React.FC<LanguageDialogProps> = ({
     title,
     value,
     scoreLanguage,
+    followLabel,
     onChoose,
     onClose,
     returnFocusTo,
@@ -100,9 +106,9 @@ export const LanguageDialog: React.FC<LanguageDialogProps> = ({
                     inputProps={{ "aria-controls": listId }}
                 />
                 <List id={listId} aria-label="Languages" sx={{ minHeight: 240 }}>
-                    {scoreLanguage &&
+                    {(followLabel || scoreLanguage) &&
                         !search.trim() &&
-                        choice("same", `Same as the score (${languageName(scoreLanguage)})`, undefined)}
+                        choice("same", followLabel ?? `Same as the score (${languageName(scoreLanguage!)})`, undefined)}
                     {choices.map(({ language, name }) => choice(language, name, language))}
                 </List>
                 {choices.length === 0 && (

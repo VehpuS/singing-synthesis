@@ -1,9 +1,11 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { LyricsDialog, type LyricsDialogProps } from "./LyricsDialog";
+import type { LyricsWord } from "../App/readScore";
+import type { WordLanguages } from "./wordLanguages";
 
 /** The dialog opened from a button, as from the part's menu. */
 function Harness(props: Partial<LyricsDialogProps>) {
@@ -20,8 +22,8 @@ function Harness(props: Partial<LyricsDialogProps>) {
                 generatedLyrics="Sing we now"
                 {...props}
                 open={open}
-                onSave={(lyrics) => {
-                    props.onSave?.(lyrics);
+                onSave={(...args) => {
+                    props.onSave?.(...args);
                     setOpen(false);
                 }}
                 onClose={() => setOpen(false)}
@@ -113,5 +115,81 @@ describe("LyricsDialog", () => {
     it("gives no syllable hint for a part oddvoices sings", async () => {
         render(<Harness />);
         expect(await open()).not.toHaveTextContent("syllable");
+    });
+
+    describe("the language of each word (sinsy-languages 5.5)", () => {
+        // One syllable per word; a word in Hebrew letters is Hebrew by itself, any other English.
+        const wordsOf = (lyrics: string, chosen: WordLanguages): LyricsWord[] =>
+            lyrics
+                .split(/\s+/)
+                .filter(Boolean)
+                .map((text, i) => {
+                    const automatic = /\p{Script=Hebrew}/u.test(text) ? "he" : "en";
+                    return { text, syllables: [i], language: chosen[i] ?? automatic, automatic, chosen: i in chosen };
+                });
+        const words = () => within(screen.getByRole("list", { name: "Language of each word" })).getAllByRole("button");
+
+        it("lists the words for a Sinsy part, each with the language it is sung in", async () => {
+            render(<Harness lyrics="Sing שִׁיר now" wordsOf={wordsOf} />);
+            await open();
+            expect(words().map((word) => word.getAttribute("aria-label"))).toEqual([
+                "Sing: English (Great Britain)",
+                "שִׁיר: Hebrew",
+                "now: English (Great Britain)",
+            ]);
+            // The list follows the lyrics being typed.
+            await userEvent.type(screen.getByRole("textbox", { name: "Lyrics" }), " Amen");
+            expect(words()).toHaveLength(4);
+        });
+
+        it("gives an oddvoices part no word list", async () => {
+            render(<Harness />);
+            await open();
+            expect(screen.queryByRole("list", { name: "Language of each word" })).toBeNull();
+        });
+
+        it("picks a word's language with a tap; Save keeps it with the lyrics, and focus returns to the word", async () => {
+            const onSave = vi.fn();
+            render(<Harness lyrics="Sing שִׁיר now" wordsOf={wordsOf} onSave={onSave} />);
+            await open();
+            const save = screen.getByRole("button", { name: "Save" });
+            expect(save).toBeDisabled();
+
+            await userEvent.click(screen.getByRole("button", { name: "שִׁיר: Hebrew" }));
+            const picker = await screen.findByRole("dialog", { name: "Language of “שִׁיר”" });
+            // "Automatic" names the language the word gets by itself, and is the current choice.
+            expect(within(picker).getByRole("button", { name: "Automatic (Hebrew)" })).toHaveAttribute(
+                "aria-current",
+                "true"
+            );
+            await userEvent.type(within(picker).getByRole("textbox", { name: "Search languages" }), "english");
+            await userEvent.click(within(picker).getByRole("button", { name: "English (Great Britain)" }));
+            await waitFor(() => expect(picker).not.toBeInTheDocument());
+            const word = screen.getByRole("button", { name: "שִׁיר: English (Great Britain), chosen by you" });
+            await waitFor(() => expect(word).toHaveFocus());
+
+            expect(save).toBeEnabled();
+            await userEvent.click(save);
+            expect(onSave).toHaveBeenCalledWith("Sing שִׁיר now", { 1: "en" });
+        });
+
+        it("sets a word back to automatic, and restoring the generated lyrics clears every choice", async () => {
+            const onSave = vi.fn();
+            render(<Harness lyrics="Sing שִׁיר now" wordsOf={wordsOf} wordLanguages={{ 1: "en" }} onSave={onSave} />);
+            await open();
+            await userEvent.click(
+                screen.getByRole("button", { name: "שִׁיר: English (Great Britain), chosen by you" })
+            );
+            const picker = await screen.findByRole("dialog", { name: "Language of “שִׁיר”" });
+            await userEvent.click(within(picker).getByRole("button", { name: "Automatic (Hebrew)" }));
+            await waitFor(() => expect(picker).not.toBeInTheDocument());
+            expect(screen.getByRole("button", { name: "שִׁיר: Hebrew" })).toBeInTheDocument();
+
+            await userEvent.click(screen.getByRole("button", { name: "Restore generated lyrics" }));
+            const confirm = await screen.findByRole("dialog", { name: "Restore the generated lyrics?" });
+            expect(confirm).toHaveTextContent("The languages you chose for its words go back to automatic.");
+            await userEvent.click(within(confirm).getByRole("button", { name: "Restore" }));
+            expect(onSave).toHaveBeenCalledWith("Sing we now", {});
+        });
     });
 });

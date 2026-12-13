@@ -36,6 +36,7 @@ import { useFileDrop } from "../../layout/useFileDrop";
 import { EmptyState } from "../EmptyState";
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
 import { useSinger } from "./useSinger";
+import { lyricsWords } from "./readScore";
 
 // The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
 const OpenSheetMusicDisplay = React.lazy(() => import("../OpenSheetMusicDisplay"));
@@ -223,6 +224,8 @@ function App() {
                                     sinsyScoreLyrics={oddVoiceOutput.sinsyScoreLyrics}
                                     lyricsLanguage={oddVoiceOutput.lyricsLanguage}
                                     lyricsLanguageOverride={oddVoiceOutput.lyricsLanguageOverride}
+                                    wordLanguageOverrides={oddVoiceOutput.wordLanguageOverrides}
+                                    lyricsWordsOf={(lyrics, choices) => lyricsWords(oddVoiceOutput, lyrics, choices)}
                                     scoreLanguage={singer.scoreLanguage?.language}
                                     onChangeLanguage={(language) => singer.setPartLanguage(i, language)}
                                     lyricsEvents={oddVoiceOutput?.unparsedPartEvents?.lyricsEvents}

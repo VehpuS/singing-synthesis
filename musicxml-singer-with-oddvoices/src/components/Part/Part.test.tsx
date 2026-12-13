@@ -9,6 +9,7 @@ import { createToneWav } from "../../oddvoices/fakeOddvoicesClient";
 import { PlaybackEngine } from "../../playback/engine";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
 import { fakeContextFactory } from "../../playback/testing/fakeAudioContext";
+import { type ScorePart, lyricsWords } from "../App/readScore";
 
 describe("Part", () => {
     it("renders the Part component", () => {
@@ -326,6 +327,53 @@ describe("Part", () => {
             const after = setOddVoiceOutputs.mock.calls[0][0]([{}, {}, bass]);
             expect(after[2].output.lyrics).toBe("");
             expect(after[2].uscore).toBe("voice he\nnote 960 שָׁ 45 0 0 0 0 0");
+        });
+
+        it("edit lyrics, a word's language: a word tapped in the dialog is sung in the language picked (sinsy-languages 5.5)", async () => {
+            const { wrapper, audio } = withEngine();
+            const setOddVoiceOutputs = vi.fn();
+            const noteEvents = [" sing", " can"].map((lyrics, i) => ({
+                time: i,
+                eventSeconds: 1,
+                frequency: 110,
+                lyrics,
+                lyricsChanged: true,
+                ...splitParams,
+            }));
+            const bass = {
+                splitParams,
+                unparsedPartEvents: { noteEvents },
+                scoreLyricsContext: { script: "latin" },
+                lyricsLanguage: "en",
+                generatedLyrics: "sing can",
+                output: { lyrics: "sing can", events: [] },
+            } as unknown as ScorePart;
+            render(
+                card({
+                    output: bass.output,
+                    generatedLyrics: "sing can",
+                    lyricsLanguage: "en",
+                    lyricsWordsOf: (lyrics, chosen) => lyricsWords(bass, lyrics, chosen),
+                    audioOutput: audio[2],
+                    customVoiceForPart: Voice.sinsy,
+                    setOddVoiceOutputs,
+                }),
+                { wrapper }
+            );
+            const region = screen.getByRole("region", { name: "Bass" });
+            await userEvent.click(within(region).getByRole("button", { name: "More actions for Bass" }));
+            await userEvent.click(screen.getByRole("menuitem", { name: "Edit lyrics" }));
+            const dialog = await screen.findByRole("dialog", { name: "Edit lyrics: Bass" });
+            await userEvent.click(within(dialog).getByRole("button", { name: "can: English (Great Britain)" }));
+            const picker = await screen.findByRole("dialog", { name: "Language of “can”" });
+            await userEvent.type(within(picker).getByRole("textbox", { name: "Search languages" }), "spanish");
+            await userEvent.click(within(picker).getByRole("button", { name: "Spanish (Spain)" }));
+            await waitFor(() => expect(picker).not.toBeInTheDocument());
+            await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+            const after = setOddVoiceOutputs.mock.calls[0][0]([{}, {}, bass]);
+            expect(after[2].wordLanguageOverrides).toEqual({ 1: "es" });
+            expect(after[2].uscore).toBe("voice en\nnote 960 sing 45 0 0 0 0 0\nvoice es\nnote 960 can 45 0 0 0 0 0");
         });
 
         it("split part: the heading is the part name, with its voice and chord level as secondary text", () => {
