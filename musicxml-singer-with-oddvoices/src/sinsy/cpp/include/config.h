@@ -1,4 +1,4 @@
-/* config.h for building the eSpeak NG fork in synthesize_with_sinsy/ with Emscripten.
+/* config.h for building eSpeak NG 1.52.0 (../../espeak-ng) with Emscripten.
  * Written by hand from the native `./configure --without-pcaudiolib --without-sonic --without-mbrola --without-async`
  * output: no audio output, no sonic, no MBROLA, no async thread. */
 #define HAVE_ENDIAN_H 1
@@ -38,9 +38,9 @@
 #define PACKAGE "espeak-ng"
 #define PACKAGE_BUGREPORT "https://github.com/espeak-ng/espeak-ng/issues"
 #define PACKAGE_NAME "eSpeak NG"
-#define PACKAGE_STRING "eSpeak NG 1.49.3-dev"
+#define PACKAGE_STRING "eSpeak NG 1.52.0"
 #define PACKAGE_TARNAME "espeak-ng"
 #define PACKAGE_URL "https://github.com/espeak-ng/espeak-ng"
-#define PACKAGE_VERSION "1.49.3-dev"
+#define PACKAGE_VERSION "1.52.0"
 #define STDC_HEADERS 1
-#define VERSION "1.49.3-dev"
+#define VERSION "1.52.0"

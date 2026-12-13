@@ -31,7 +31,7 @@ describe("LicenseFooter", () => {
         );
         expect(screen.getByRole("link", { name: "GNU General Public License v3.0" })).toHaveAttribute(
             "href",
-            `${files}/libespeak-NG/COPYING`
+            "https://github.com/VehpuS/singing-synthesis/blob/main/musicxml-singer-with-oddvoices/src/sinsy/espeak-ng/COPYING"
         );
     });
 });
