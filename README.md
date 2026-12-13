@@ -1,8 +1,15 @@
 # Singing Synthesis Projects
 
-A collection of projects aimed at creating a music xml to vocalized synthesized audio process.
+Sing every part of a choir score in the browser: upload a MusicXML file and each part is sung by its own synthetic voice, which you can play together, mute or solo, and download.
 
-TL;DR - jump to `musicxml-singer-with-oddvoices`.
+**Try it:** https://vehpus.github.io/singing-synthesis/ · **The app:** [`musicxml-singer-with-oddvoices`](musicxml-singer-with-oddvoices/)
+
+- Two singing engines compiled to WebAssembly, chosen per part: [OddVoices](https://oddvoices.org/) (three sampled voices) and [Sinsy-NG](https://github.com/740291272/Sinsy-NG) on eSpeak NG 1.52, which sings in 119 languages from a ~0.65 MB download
+- The lyrics' language is guessed from the score (`xml:lang`, then the writing system) and can be set per word for mixed-language songs; dictionaries load on demand
+- Score rendering (OpenSheetMusicDisplay), one Web Audio engine for all parts (shared clock, mute, solo, volume, the syllable being sung), lyrics editing and per-part WAV download
+- Fully client-side: no backend, synthesis runs in web workers, and it works on desktop and phones
+
+This repo also keeps the earlier experiments that led here, described below.
 
 ## How I got here
 
@@ -26,6 +33,10 @@ Both of these adventures lead to the code in `musicxml_python_helpers`. While th
 ### 3. A Client Side WebApp for Vocal Synthesis (`musicxml-singer-with-oddvoices`)
 
 Having successfully built a music XML parser in Python and finding the [Oddvoices](https://gitlab.com/oddvoices/oddvoices/) project, I realized I could move the parsing logic to Typescript and create a newer frontend for Oddvoices which accepts music-xml as input and generates the split audio parts.
+
+### 4. Sinsy comes back, in the browser and in 119 languages
+
+In December 2026 the app gained a second engine: Sinsy-NG (the project from step 1) compiled to WebAssembly with Emscripten, singing through stock eSpeak NG 1.52. Any part can switch to it from its Voice picker. It sounds more robotic than OddVoices, but it is a much smaller download and sings in every language eSpeak NG knows, including Hebrew, Japanese, Mandarin and Russian. The same release replaced the per-part audio players with one Web Audio engine that keeps all parts in step on phones, and added a responsive layout, accessible part controls and browser tests. These changes were planned as OpenSpec changes (see `openspec/`) and built with Claude Code. The app's own README covers how it all works.
 
 
 ## Unstructured notes for future features
