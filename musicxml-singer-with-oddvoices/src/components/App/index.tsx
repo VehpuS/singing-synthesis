@@ -37,12 +37,10 @@ import { EmptyState } from "../EmptyState";
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
 import { useSinger } from "./useSinger";
 import { lyricsWords } from "./readScore";
+import { CHOIR_SAMPLE, type SampleScore } from "../../samples";
 
 // The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
 const OpenSheetMusicDisplay = React.lazy(() => import("../OpenSheetMusicDisplay"));
-
-/** The sample score behind "Try a sample score" (in `public/samples/`). */
-const SAMPLE = "satb-short.musicxml";
 
 function App() {
     const layout = useLayout();
@@ -70,16 +68,20 @@ function App() {
     };
     const [aboutOpen, setAboutOpen] = React.useState(false);
     const { loadScore, setUploadError } = singer;
-    const trySample = React.useCallback(async () => {
-        try {
-            const response = await fetch(`${import.meta.env.BASE_URL}samples/${SAMPLE}`);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            loadScore(SAMPLE, await response.text());
-        } catch (error) {
-            console.warn("Could not load the sample score", error);
-            setUploadError("Couldn't load the sample score. Check your connection and try again.");
-        }
-    }, [loadScore, setUploadError]);
+    // "Try a sample score" and the language demos: a score from `public/samples/`, every part starting on the sample's voice.
+    const trySample = React.useCallback(
+        async (sample: SampleScore) => {
+            try {
+                const response = await fetch(`${import.meta.env.BASE_URL}samples/${sample.file}`);
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                loadScore(sample.file, await response.text(), { voice: sample.voice });
+            } catch (error) {
+                console.warn("Could not load the sample score", error);
+                setUploadError("Couldn't load the sample score. Check your connection and try again.");
+            }
+        },
+        [loadScore, setUploadError]
+    );
     // Desktop: a MusicXML file dropped anywhere on the window loads like an upload.
     const dragging = useFileDrop(layout === "desktop" && !isLoadingApp, singer.loadFile);
     const about = (
@@ -188,7 +190,8 @@ function App() {
                         <EmptyState
                             layout={layout}
                             disabled={isLoadingApp}
-                            onTrySample={trySample}
+                            onTrySample={() => void trySample(CHOIR_SAMPLE)}
+                            onTryLanguageDemo={(demo) => void trySample(demo)}
                             upload={
                                 <UploadButton
                                     label="Upload MusicXML"

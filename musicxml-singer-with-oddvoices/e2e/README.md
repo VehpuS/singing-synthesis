@@ -135,7 +135,7 @@ The helpers have their own unit tests (`helpers/audio-analysis.test.ts`, run by 
 `fixtures/index.ts` lists them. `satb-short.musicxml` (Soprano, Alto, Tenor, Bass; 16 s; Alto rest at 6–8 s; parts
 start on C5, E4, G3, C3) is the main one. Its conversion is pinned in `satb-short.oddvoices.json` by
 `src/oddVoiceJSON/tests/satbShort.test.ts`. After an intended conversion change, run `npx vitest run -u` and review
-that file's diff. `two-voices.musicxml` has one part with two voices. `six-parts.musicxml` is `satb-short` plus copies of its Soprano and Bass ("Soprano 2", "Bass 2"), for layout checks. `not-musicxml.xml` is well-formed XML that is not a score. The empty state's "Try a sample score" loads a copy of `satb-short.musicxml` from `public/samples/`.
+that file's diff. `two-voices.musicxml` has one part with two voices. `six-parts.musicxml` is `satb-short` plus copies of its Soprano and Bass ("Soprano 2", "Bass 2"), for layout checks. `not-musicxml.xml` is well-formed XML that is not a score. The empty state's "Try a sample score" loads a copy of `satb-short.musicxml` from `public/samples/`, and "Try a language demo" loads one of the `language-*.musicxml` melodies there with its part on Sinsy.
 
 ## The app shell in the page object
 

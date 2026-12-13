@@ -75,7 +75,7 @@ Each part is read from the score into two inputs (`src/oddVoiceJSON/`, `src/sins
   `src/theme/index.ts` builds the MUI theme from them. `src/theme/contrast.ts` and the token tests check contrast (4.5:1 for text, 3:1 for control edges). Lint refuses colour literals outside `src/theme/`, so components use palette roles.
 - **Colour scheme and motion follow the system.** `AppThemeProvider` follows `prefers-color-scheme` and `prefers-reduced-motion`. With reduced motion there are no transitions or ripples.
 - **Score appearance:** the score has its own appearance control in its header: Match theme, Light page or Dark page (`src/theme/scoreAppearance.ts`). It is remembered in `localStorage`. Changing it recolours the drawn score at once, without laying it out again.
-- **Empty state:** before a score is loaded, the app explains MusicXML and offers Upload and "Try a sample score" (`public/samples/satb-short.musicxml`). On desktop a `.musicxml` file can also be dropped anywhere on the window.
+- **Empty state:** before a score is loaded, the app explains MusicXML and offers Upload, "Try a sample score" (`public/samples/satb-short.musicxml`) and "Try a language demo": six one-part melodies sung by Sinsy in German, Hebrew, Japanese, Mandarin, Russian and Spanish (`public/samples/language-*.musicxml`, listed in `src/samples/index.ts`). The smoke test sings each demo (fixtures in `scripts/sinsy-demos/`; `UPDATE_DEMO_USCORES=1 npx vitest run src/samples` rewrites them after a change to a demo). On desktop a `.musicxml` file can also be dropped anywhere on the window.
 
 ## How to test the App
 

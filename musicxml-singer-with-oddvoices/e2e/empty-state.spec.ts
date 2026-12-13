@@ -7,7 +7,8 @@ import { collectPageErrors } from "./helpers/page-errors";
 import { AppPage } from "./pages/app";
 
 // Spec: app-layout, "Empty state leads to upload" (task 5.2): one primary "Upload MusicXML", a line on what MusicXML
-// is, a sample score to try, and on desktop a file dropped anywhere on the page loads like an upload.
+// is, a sample score to try, language demos (language-demo-samples), and on desktop a file dropped anywhere on the page
+// loads like an upload.
 
 const project = (name: string) => name.replace(/^(chromium|webkit)-/, "");
 
@@ -47,6 +48,32 @@ test("Try a sample score loads a four-part choir score", async ({ page }) => {
     await page.getByRole("button", { name: "Try a sample score" }).click();
     await app.expectPartNames(["Soprano", "Alto", "Tenor", "Bass"]);
     await app.waitAllReady();
+    await expect(page.getByRole("region", { name: "Hear every part of your choir score" })).toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+// Spec: language-demo-samples, "Language demos in the empty state" (task 2.3). The fast lane's fake Sinsy sings it.
+test("Try a language demo loads a Hebrew melody sung by Sinsy", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const app = new AppPage(page);
+    await app.open();
+    const button = page.getByRole("button", { name: "Try a language demo" });
+    await button.click();
+    const menu = page.getByRole("menu", { name: "Language demos" });
+    await expect(menu.getByRole("menuitem")).toHaveText([
+        /^German/,
+        /^Hebrew/,
+        /^Japanese/,
+        /^Mandarin Chinese/,
+        /^Russian/,
+        /^Spanish/,
+    ]);
+    await menu.getByRole("menuitem", { name: /^Hebrew/ }).click();
+    await app.expectPartNames(["Melody"]);
+    await expect.poll(() => app.voice("Melody")).toBe("sinsy");
+    await expect(page.getByText(/Sinsy sings the lyrics in/)).toContainText("Hebrew");
+    await app.waitAllReady();
+    expect((await app.lyrics("Melody")).split(" ")[0]).toBe("בּוֹ");
     await expect(page.getByRole("region", { name: "Hear every part of your choir score" })).toHaveCount(0);
     expect(errors).toEqual([]);
 });

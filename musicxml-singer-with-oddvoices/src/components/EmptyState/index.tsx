@@ -1,22 +1,89 @@
 import React from "react";
-import { Box, Button, Typography } from "@mui/material";
+import { Box, Button, ListItemText, Menu, MenuItem, Typography } from "@mui/material";
+import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
 
 import type { Layout } from "../../layout/useLayout";
+import { LANGUAGE_DEMOS, titleLang, type SampleScore } from "../../samples";
 
 export interface EmptyStateProps {
     layout: Layout;
     /** The primary "Upload MusicXML" button. */
     upload: React.ReactNode;
     onTrySample: () => void;
+    /** Loads one of the language demos (openspec/changes/language-demo-samples). */
+    onTryLanguageDemo: (demo: SampleScore) => void;
     /** Whether the app can take a score yet ("Try a sample" waits like Upload does). */
     disabled?: boolean;
 }
 
+const LANGUAGE_MENU_ID = "language-demo-menu";
+
+/** "Try a language demo": a menu of short melodies, one per language, sung by Sinsy. */
+const LanguageDemoMenu: React.FC<{ onChoose: (demo: SampleScore) => void; disabled: boolean }> = ({
+    onChoose,
+    disabled,
+}) => {
+    const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
+    const open = !!anchor;
+    return (
+        <>
+            <Button
+                variant="text"
+                size="large"
+                disabled={disabled}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                aria-controls={open ? LANGUAGE_MENU_ID : undefined}
+                endIcon={<ArrowDropDownIcon />}
+                onClick={(event) => setAnchor(event.currentTarget)}
+            >
+                Try a language demo
+            </Button>
+            <Menu
+                id={LANGUAGE_MENU_ID}
+                anchorEl={anchor}
+                open={open}
+                onClose={() => setAnchor(null)}
+                MenuListProps={{ "aria-label": "Language demos" }}
+                slotProps={{ paper: { sx: { minWidth: 240 } } }}
+            >
+                {LANGUAGE_DEMOS.map((demo) => (
+                    <MenuItem
+                        key={demo.file}
+                        onClick={() => {
+                            setAnchor(null);
+                            onChoose(demo);
+                        }}
+                    >
+                        <ListItemText
+                            primary={demo.label}
+                            secondary={
+                                demo.title && (
+                                    <span lang={titleLang(demo)} dir={demo.dir ?? "ltr"}>
+                                        {demo.title}
+                                    </span>
+                                )
+                            }
+                        />
+                    </MenuItem>
+                ))}
+            </Menu>
+        </>
+    );
+};
+
 /**
  * What a first visit sees (spec: Empty state leads to upload): what the app does, what a MusicXML file is, one
- * primary Upload, and a sample score to try. On desktop the box also says a file can be dropped anywhere.
+ * primary Upload, a sample score to try, and short demos of the languages Sinsy sings. On desktop the box also says a
+ * file can be dropped anywhere.
  */
-export const EmptyState: React.FC<EmptyStateProps> = ({ layout, upload, onTrySample, disabled = false }) => (
+export const EmptyState: React.FC<EmptyStateProps> = ({
+    layout,
+    upload,
+    onTrySample,
+    onTryLanguageDemo,
+    disabled = false,
+}) => (
     <Box
         component="section"
         aria-labelledby="empty-state-title"
@@ -54,6 +121,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ layout, upload, onTrySam
             <Button variant="text" size="large" onClick={onTrySample} disabled={disabled}>
                 Try a sample score
             </Button>
+            <LanguageDemoMenu onChoose={onTryLanguageDemo} disabled={disabled} />
         </Box>
         {layout === "desktop" && (
             <Typography color="text.secondary" variant="body2">
