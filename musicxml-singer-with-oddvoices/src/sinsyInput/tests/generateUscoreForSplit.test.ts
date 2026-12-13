@@ -6,6 +6,7 @@ import {
     frequencyToMidi,
     generateUscoreForSplit,
     lyricsToSyllables,
+    scoreSyllablesForSplit,
     sustainedVowelFor,
     syllableCountForSplit,
 } from "..";
@@ -347,6 +348,22 @@ describe("lyrics in other languages", () => {
             noteEvents: syllables.map((lyrics, i) => note(i, 1, { lyrics, ...extra[i] })),
             language,
         });
+
+    it("lists the score's own syllables as sung, one per syllable, and none for a wordless part (L.1)", () => {
+        const params = (lyrics: (string | undefined)[]) => ({
+            splitParams: SPLIT,
+            noteEvents: lyrics.map((l, i) => note(i, 1, { lyrics: l, lyricsChanged: l !== undefined })),
+            language: "he",
+        });
+        const hebrew = params([" שָׁ", " לוֹם", undefined]);
+        expect(scoreSyllablesForSplit(hebrew)).toEqual(["שָׁ", "לוֹם"]);
+        expect(scoreSyllablesForSplit(hebrew)).toHaveLength(syllableCountForSplit(hebrew));
+        // Saving them as lyrics sings the same as the score.
+        expect(generateUscoreForSplit({ ...hebrew, syllables: lyricsToSyllables("שָׁ לוֹם") })).toBe(
+            generateUscoreForSplit(hebrew)
+        );
+        expect(scoreSyllablesForSplit(params([undefined, undefined]))).toEqual([]);
+    });
 
     it("names the language on the voice line", () => {
         expect(linesOf(sung("he", [" שָׁ"]))[0]).toBe("voice he");

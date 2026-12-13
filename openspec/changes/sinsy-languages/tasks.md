@@ -52,4 +52,5 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## Follow-ups
 
-- [ ] L.1 "Edit lyrics" shows the oddvoices lyrics, which keep only a to z, so a Hebrew or Russian part opens with an empty field. For a part sung by Sinsy in another language, show the score's own syllables.
+- [x] L.1 "Edit lyrics" shows the oddvoices lyrics, which keep only a to z, so a Hebrew or Russian part opens with an empty field. For a part sung by Sinsy in another language, show the score's own syllables.
+  - `ScorePart.sinsyScoreLyrics`: in a language other than English, the score's syllables as Sinsy sings them, joined with spaces (`scoreSyllablesForSplit`), so saving them unchanged sings the same as the score. "Edit lyrics" shows them for a part whose voice is Sinsy, until the lyrics are edited; an oddvoices voice still shows the oddvoices lyrics. "Restore generated lyrics" restores both. `ScorePart.generatedLyrics` (the lyrics as read) replaces the card's ref, which took the first edit as the generated lyrics when the score gave none.

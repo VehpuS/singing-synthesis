@@ -49,6 +49,10 @@ export interface PartProps {
     uscore?: string;
     /** How many syllables Sinsy sings in the part, for the hint in "Edit lyrics" when the part's voice is Sinsy. */
     sinsySyllableCount?: number;
+    /** The lyrics the score gave the part, for "Restore generated lyrics". */
+    generatedLyrics?: string;
+    /** The score's own syllables in a language other than English, shown in "Edit lyrics" when Sinsy sings the part. */
+    sinsyScoreLyrics?: string;
     customVoiceForPart?: Voice;
     setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
     setOddVoiceOutputs: React.Dispatch<React.SetStateAction<ScoreParts>>;
@@ -67,6 +71,8 @@ export const Part: React.FC<PartProps> = ({
     debugInfo,
     uscore,
     sinsySyllableCount,
+    generatedLyrics,
+    sinsyScoreLyrics,
     lyricsEvents,
     setCustomVoicePerPart,
     setOddVoiceOutputs,
@@ -86,16 +92,15 @@ export const Part: React.FC<PartProps> = ({
     const [lyricsOpen, setLyricsOpen] = React.useState(false);
     const [detailsOpen, setDetailsOpen] = React.useState(false);
     const menuButtonRef = React.useRef<HTMLButtonElement>(null);
-    // The lyrics the score gave the part, for "Restore generated lyrics".
-    const generatedLyrics = React.useRef<string | undefined>(output?.lyrics || undefined);
-    React.useEffect(() => {
-        if (!generatedLyrics.current && output?.lyrics) generatedLyrics.current = output.lyrics;
-    }, [output?.lyrics]);
+    const sungBySinsy = voiceEngine(customVoiceForPart ?? Voice.air) === "sinsy";
+    // A part Sinsy sings in another language shows the score's own syllables: the oddvoices lyrics keep only a to z.
+    const scoreLyricsShown = (sungBySinsy && sinsyScoreLyrics) || generatedLyrics || undefined;
+    const lyricsShown = output.lyrics === generatedLyrics ? (scoreLyricsShown ?? output.lyrics) : output.lyrics;
     const saveLyrics = (lyrics: string) => {
-        if (lyrics && lyrics !== output.lyrics) {
+        if (lyrics && lyrics !== lyricsShown) {
             setOddVoiceOutputs((prev) => {
                 const next = [...prev];
-                next[splitIndex] = withEditedLyrics(next[splitIndex], lyrics, generatedLyrics.current);
+                next[splitIndex] = withEditedLyrics(next[splitIndex], lyrics);
                 return next;
             });
         }
@@ -207,11 +212,9 @@ export const Part: React.FC<PartProps> = ({
             <LyricsDialog
                 open={lyricsOpen}
                 partLabel={partLabel}
-                lyrics={output.lyrics}
-                generatedLyrics={generatedLyrics.current}
-                syllableCount={
-                    voiceEngine(customVoiceForPart ?? Voice.air) === "sinsy" ? sinsySyllableCount : undefined
-                }
+                lyrics={lyricsShown}
+                generatedLyrics={scoreLyricsShown}
+                syllableCount={sungBySinsy ? sinsySyllableCount : undefined}
                 onSave={saveLyrics}
                 onClose={() => setLyricsOpen(false)}
                 returnFocusTo={menuButtonRef}
