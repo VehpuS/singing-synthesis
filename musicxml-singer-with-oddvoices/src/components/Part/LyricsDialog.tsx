@@ -186,6 +186,8 @@ export const LyricsDialog: React.FC<LyricsDialogProps> = ({
                                                     {word.chosen && <CheckIcon fontSize="inherit" />}
                                                     <span dir="auto">{word.text}</span>
                                                 </Box>
+                                                {/* A space between the word and its language, so the text
+                                                    the button shows reads as two words, as its name does. */}{" "}
                                                 <Box component="span" sx={{ typography: "caption" }}>
                                                     {name}
                                                 </Box>
