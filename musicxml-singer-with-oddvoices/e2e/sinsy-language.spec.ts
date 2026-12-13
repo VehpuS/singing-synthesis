@@ -9,7 +9,8 @@ import { AppPage } from "./pages/app";
 // Spec: sinsy-languages, "Language data on demand" (task 6.1, fast lane). A score whose lyrics are Hebrew, with two
 // parts on "sinsy", downloads the Hebrew dictionary once; an English score downloads none, since English is packed into
 // the module. The fast lane's fake Sinsy downloads dictionaries as the real worker does. "Edit lyrics" on a Sinsy part
-// shows the score's Hebrew syllables (sinsy-languages L.1).
+// shows the score's Hebrew syllables (sinsy-languages L.1), and a part left on oddvoices says it sings them on "ah"
+// (L.2).
 
 /** satb-short with every syllable written in Hebrew, so the score is guessed to be Hebrew. */
 const HEBREW_SCORE = readFileSync(FIXTURES.satbShort, "utf8").replace(/<text>[^<]*<\/text>/g, "<text>לָה</text>");
@@ -36,6 +37,7 @@ test("a Hebrew score's Sinsy parts download the Hebrew dictionary once", async (
     await app.uploadScoreText("hebrew.musicxml", HEBREW_SCORE);
     await app.waitAllReady();
     expect(dictionaries, "no dictionary before a part chooses Sinsy").toEqual([]);
+    await expect(app.nonLatinLyricsNote("Bass"), "an oddvoices voice sings Hebrew on ah").toBeVisible();
 
     for (const part of ["Bass", "Tenor"]) {
         const before = await app.playedAudioSha256(part);
@@ -46,6 +48,8 @@ test("a Hebrew score's Sinsy parts download the Hebrew dictionary once", async (
     }
 
     expect(dictionaries, "the Hebrew dictionary, once for both parts").toEqual(["he_dict"]);
+    await expect(app.nonLatinLyricsNote("Bass"), "Sinsy sings the Hebrew words").toHaveCount(0);
+    await expect(app.nonLatinLyricsNote("Soprano")).toBeVisible();
     expect((await app.lyrics("Bass")).split(" ")[0]).toBe("לָה");
     expect(errors).toEqual([]);
 });

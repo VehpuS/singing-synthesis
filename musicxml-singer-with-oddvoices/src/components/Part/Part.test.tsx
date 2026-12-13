@@ -59,6 +59,51 @@ describe("Part", () => {
         expect(screen.getByText("This part has no lyrics in the score, so it is sung on “ah”.")).toBeTruthy();
     });
 
+    it("says when an oddvoices voice sings the score's words on 'ah'", () => {
+        render(
+            <Part
+                splitIndex={0}
+                output={{ lyrics: "ah ah", events: [] }}
+                splitParams={{
+                    partIdx: 0,
+                    partName: "Soprano",
+                    voice: 1,
+                    chordLevel: 1,
+                    largestChordLvl: 1,
+                    numVoices: 1,
+                }}
+                hasNonLatinLyrics
+                lyricsEvents={[]}
+                setOddVoiceOutputs={vi.fn()}
+                setCustomVoicePerPart={vi.fn()}
+            />
+        );
+        expect(screen.getByText(/This voice reads only English letters/)).toBeTruthy();
+    });
+
+    it("says nothing about letters when the part is sung by Sinsy", () => {
+        render(
+            <Part
+                splitIndex={0}
+                output={{ lyrics: "ah ah", events: [] }}
+                splitParams={{
+                    partIdx: 0,
+                    partName: "Soprano",
+                    voice: 1,
+                    chordLevel: 1,
+                    largestChordLvl: 1,
+                    numVoices: 1,
+                }}
+                hasNonLatinLyrics
+                customVoiceForPart={Voice.sinsy}
+                lyricsEvents={[]}
+                setOddVoiceOutputs={vi.fn()}
+                setCustomVoicePerPart={vi.fn()}
+            />
+        );
+        expect(screen.queryByText(/This voice reads only English letters/)).toBeNull();
+    });
+
     it("shows why the part's audio could not be generated", () => {
         render(
             <Part

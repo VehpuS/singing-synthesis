@@ -203,6 +203,7 @@ function App() {
                                     output={oddVoiceOutput.output}
                                     splitParams={oddVoiceOutput.splitParams}
                                     hasNoLyrics={oddVoiceOutput.hasNoLyrics}
+                                    hasNonLatinLyrics={oddVoiceOutput.hasNonLatinLyrics}
                                     debugInfo={oddVoiceOutput?.unparsedPartEvents}
                                     uscore={oddVoiceOutput.uscore}
                                     sinsySyllableCount={oddVoiceOutput.sinsySyllableCount}

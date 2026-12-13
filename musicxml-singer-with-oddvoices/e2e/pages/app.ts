@@ -276,6 +276,11 @@ export class AppPage {
         return this.part(name).getByText(/has no lyrics in the score/);
     }
 
+    /** The note a part shows when its voice cannot read the score's letters and sings the words on "ah". */
+    nonLatinLyricsNote(name: string): Locator {
+        return this.part(name).getByText(/reads only English letters/);
+    }
+
     /** A part's lyrics, read from its lyrics dialog, which is then cancelled. */
     async lyrics(name: string): Promise<string> {
         const value = await (await this.openLyricsEditor(name)).inputValue();
