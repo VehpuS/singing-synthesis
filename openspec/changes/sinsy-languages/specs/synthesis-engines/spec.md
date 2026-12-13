@@ -39,6 +39,12 @@ The system SHALL give each score a lyrics language, guessed when the score is re
 - **WHEN** the soprano is sung
 - **THEN** that word is sung in Hebrew, the rest in English, and the Hebrew dictionary is downloaded
 
+#### Scenario: The user picks one word's language
+
+- **GIVEN** a part on "sinsy" whose Edit lyrics lists a word sung in Hebrew
+- **WHEN** the user taps the word, picks Spanish and saves
+- **THEN** that word is sung in Spanish, the Spanish dictionary is downloaded, and the word's language stays when the part's language changes
+
 ### Requirement: A language's data downloads only when used
 
 The system SHALL NOT fetch a language's eSpeak data until a Sinsy part sings in that language, SHALL fetch it at most once per session, and SHALL show a failed fetch with Retry as it does for a failed engine download.

@@ -8,6 +8,7 @@ import {
     languagesForSplit,
     lyricsToSyllables,
     scoreSyllablesForSplit,
+    sungSyllablesForSplit,
     sustainedVowelFor,
     syllableCountForSplit,
 } from "..";
@@ -480,5 +481,52 @@ describe("words in another language (sinsy-languages 5.4)", () => {
             "voice he",
             "note 960 שָׁ",
         ]);
+    });
+});
+
+describe("a word's language chosen by hand (sinsy-languages 5.5)", () => {
+    const params = (lyrics: string[], extra: Partial<MusicXmlNoteEvent>[] = []) => ({
+        splitParams: SPLIT,
+        noteEvents: lyrics.map((l, i) => note(i, 1, { lyrics: l, ...extra[i] })),
+        language: "en",
+    });
+    const heads = (uscore: string) => linesOf(uscore).map((l) => l.split(" ").slice(0, 3).join(" "));
+
+    it("sings a score's syllable in the language chosen for it, cleaned for that language", () => {
+        const uscore = generateUscoreForSplit({
+            ...params([" sing", " señ", " or"]),
+            wordLanguages: { 1: "es", 2: "es" },
+        });
+        expect(heads(uscore)).toEqual(["voice en", "note 960 sing", "voice es", "note 960 señ", "note 960 or"]);
+    });
+
+    it("wins over the word's own language, and a choice of the lyrics' language undoes a guess", () => {
+        // A Hebrew word sung in English, as the user chose.
+        const uscore = generateUscoreForSplit({ ...params([" sing", " שָׁ", " lom"]), wordLanguages: { 1: "en" } });
+        expect(linesOf(uscore).filter((l) => l.startsWith("voice"))).toEqual(["voice en"]);
+    });
+
+    it("applies to edited syllables by their place, and to a melisma held on them", () => {
+        const uscore = generateUscoreForSplit({
+            ...params([" a", " b", ""], [{}, {}, { lyricsChanged: false, frequency: B4 }]),
+            syllables: ["hi", "can"],
+            wordLanguages: { 1: "es" },
+        });
+        expect(heads(uscore)).toEqual(["voice en", "note 960 hi", "voice es", "note 960 can", "note 960 a"]);
+    });
+
+    it("lists each syllable sung, as written, with its language and the one it gets by itself", () => {
+        const score = params([" sing", " שָׁ", ""], [{}, {}, { lyricsChanged: false, frequency: B4 }]);
+        expect(sungSyllablesForSplit({ ...score, wordLanguages: { 0: "de" } })).toEqual([
+            { index: 0, text: " sing", language: "de", automatic: "en" },
+            { index: 1, text: " שָׁ", language: "he", automatic: "he" },
+        ]);
+        // Edited lyrics: only the syllables sung, so none past the last note that starts one.
+        expect(sungSyllablesForSplit({ ...params([" a", " b"]), syllables: ["hi", "there", "you"] })).toEqual([
+            { index: 0, text: "hi", language: "en", automatic: "en" },
+            { index: 1, text: "there", language: "en", automatic: "en" },
+        ]);
+        // A wordless part has no words to choose a language for.
+        expect(sungSyllablesForSplit(params(["", ""]))).toEqual([]);
     });
 });
