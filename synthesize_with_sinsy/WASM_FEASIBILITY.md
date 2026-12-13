@@ -69,7 +69,7 @@ Rough size: the engine and worker are a day or two of work; the uscore generator
 - The repo's copy can't rebuild espeak's phoneme data: `.gitignore` (`**/*.wav` and some directory names) dropped `phsource/ustop`, `ufric`, `x`, `h`, `vocw` and every `*.wav`. Phoneme compilation fails with 845 errors until they're restored. `wasm-spike/build.sh` fetches them from RealTimeSingingSynthesizer.
 - `Sinsy-NG-0.0.1/build/` (86 files: CMake cache, `.o` files, `libsinsy.so`, `sinsyNG`) is committed.
 - `setup.sh` lines 34 to 36 use `$a` where they mean `$1`, so the library links and the data copy point at the wrong place.
-- `ecantorix.c` sings a lyric that starts with a capital letter about 2.4 × louder (`max_gain` 1.2 vs 0.5), so the first word of each line is accented.
+- `ecantorix.c` sang a lyric that starts with a capital letter about 2.4 × louder (`max_gain` 1.2 vs 0.5), so the first word of each line was accented. Since sinsy-languages L.7 every syllable has the same gain.
 
 ## Reproducing the spike
 
