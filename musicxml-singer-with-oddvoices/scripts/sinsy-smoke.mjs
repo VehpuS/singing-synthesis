@@ -144,6 +144,71 @@ for (const [voice, syllables] of Object.entries(LANGUAGES)) {
     report[voice] = { ms: Math.round(run.ms), noteDb };
 }
 console.log(JSON.stringify(report));
+
+// A word in another language (sinsy-languages 5.4): a `voice` line inside the uscore switches the language for the
+// notes after it. Two Hebrew notes between English ones should sound like the same notes sung in Hebrew alone, not
+// like Hebrew letters read by the English voice. Compared by zero crossings per 10 ms, a rough measure of the sounds.
+{
+    const dict = zlib.gunzipSync(fs.readFileSync(new URL("he_dict.gz", dictsDir)));
+    const files = [["/espeak-ng-data/he_dict", dict]];
+    const notes = (syllables) => syllables.map((syllable, i) => `note 480 ${syllable} ${60 + i} 0 0 0 0 0`);
+    const hebrew = ["שָׁ", "לוֹם"];
+    const switched = await sing({
+        uscore: [
+            "voice en",
+            ...notes(["la", "lo"]),
+            "voice he",
+            ...notes(hebrew),
+            "voice en",
+            ...notes(["sing"]),
+            "rest 480",
+        ].join("\n"),
+        files,
+    });
+    const unswitched = await sing({
+        uscore: ["voice en", ...notes(["la", "lo"]), ...notes(hebrew), ...notes(["sing"]), "rest 480"].join("\n"),
+        files,
+    });
+    const alone = await sing({ uscore: ["voice he", ...notes(hebrew), "rest 480"].join("\n"), files });
+    const crossings = ({ wav }, from) => {
+        const v = new DataView(wav.buffer, wav.byteOffset, wav.byteLength);
+        const rate = v.getUint32(24, true);
+        const sample = (n) => v.getInt16(44 + 2 * n, true);
+        return Array.from({ length: 90 }, (_, f) => {
+            let count = 0;
+            const start = Math.round((from + f * 0.01) * rate);
+            const end = Math.round((from + (f + 1) * 0.01) * rate);
+            for (let n = start + 1; n < end; n++) if (sample(n) >= 0 !== sample(n - 1) >= 0) count++;
+            return count;
+        });
+    };
+    const distance = (a, b) => a.reduce((sum, x, i) => sum + Math.abs(x - b[i]), 0) / a.length;
+    for (const [name, run] of [
+        ["switched", switched],
+        ["unswitched", unswitched],
+        ["Hebrew alone", alone],
+    ]) {
+        check(
+            run.rc === 0 && run.wav.byteLength > 44,
+            `mixed languages, ${name}: sinsy_sing_uscore returned ${run.rc}`
+        );
+    }
+    if (failures.length === 0) {
+        const reference = crossings(alone, 0);
+        const toSwitched = distance(crossings(switched, 1), reference);
+        const toUnswitched = distance(crossings(unswitched, 1), reference);
+        check(
+            toSwitched * 2 < toUnswitched,
+            `mixed languages: the Hebrew notes after "voice he" don't sound Hebrew (${toSwitched.toFixed(1)} vs ${toUnswitched.toFixed(1)})`
+        );
+        console.log(
+            JSON.stringify({
+                mixed: { toSwitched: Number(toSwitched.toFixed(1)), toUnswitched: Number(toUnswitched.toFixed(1)) },
+            })
+        );
+    }
+}
+
 if (failures.length > 0) {
     console.error(`Sinsy smoke test failed:\n- ${failures.join("\n- ")}`);
     process.exit(1);

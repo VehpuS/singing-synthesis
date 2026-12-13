@@ -6,6 +6,7 @@ import {
     createDictionaryLoader,
     gunzip,
     voiceOfUscore,
+    voicesOfUscore,
     type SinsyLanguage,
 } from "./sinsyDictionaries";
 
@@ -88,6 +89,15 @@ describe("voiceOfUscore", () => {
         expect(voiceOfUscore("voice he\nnote 960 la 69 0 0 0 0 0")).toBe("he");
         expect(voiceOfUscore("voice cmn-Latn-pinyin")).toBe("cmn-Latn-pinyin");
         expect(voiceOfUscore("note 960 la 69 0 0 0 0 0")).toBe("en");
+    });
+});
+
+describe("voicesOfUscore", () => {
+    it("lists every language a uscore switches to, once each, English when it names none", () => {
+        expect(
+            voicesOfUscore("voice en\nnote 960 la 69 0 0 0 0 0\nvoice he\nnote 960 לָה 69 0 0 0 0 0\nvoice en")
+        ).toEqual(["en", "he"]);
+        expect(voicesOfUscore("note 960 la 69 0 0 0 0 0")).toEqual(["en"]);
     });
 });
 

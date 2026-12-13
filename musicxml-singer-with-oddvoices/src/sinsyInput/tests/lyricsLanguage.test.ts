@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { guessLyricsLanguage, languageFromScript, lyricsLanguageCodes, sinsyLanguageForCode } from "../lyricsLanguage";
+import {
+    guessLyricsLanguage,
+    languageFromScript,
+    lyricsLanguageCodes,
+    scriptOf,
+    sinsyLanguageForCode,
+    wordLanguage,
+} from "../lyricsLanguage";
 
 // openspec/changes/sinsy-languages task 5.1.
 
@@ -71,4 +78,45 @@ describe("guessLyricsLanguage", () => {
         expect(guessLyricsLanguage("<text>Sing</text>", "Sing we now")).toBe("en");
         expect(guessLyricsLanguage("", "")).toBe("en");
     });
+
+    it("goes by the writing system most letters use, Latin included (5.4)", () => {
+        expect(guessLyricsLanguage("", "Sing we now a שִׁיר of light")).toBe("en");
+        expect(guessLyricsLanguage("", "שָׁלוֹם עֲלֵיכֶם הַלְלוּיָהּ amen")).toBe("he");
+    });
+});
+
+describe("scriptOf", () => {
+    it.each([
+        ["Ave", "latin"],
+        ["bạn", "latin"],
+        ["שָׁלוֹם", "hebrew"],
+        ["さくら", "cjk"],
+        ["花", "cjk"],
+        ["пе", "cyrillic"],
+        ["?!", undefined],
+    ])("%j is written in %j", (text, script) => {
+        expect(scriptOf(text)).toBe(script);
+    });
+});
+
+describe("wordLanguage (task 5.4)", () => {
+    const latin = { script: "latin" };
+    it.each([
+        ["sing", "en", latin, undefined, "en"],
+        ["שָׁ", "en", latin, undefined, "he"],
+        ["さ", "es", latin, undefined, "ja"],
+        ["花", "es", latin, undefined, "cmn"],
+        ["Ha", "he", { script: "hebrew" }, undefined, "en"],
+        ["שָׁ", "he", { script: "hebrew" }, undefined, "he"],
+        ["пі", "uk", { script: "cyrillic" }, undefined, "uk"],
+        ["sing", "en", latin, "de", "de"],
+        ["sing", "en", { script: "latin", xmlLang: "de" }, "de", "en"],
+        ["sing", "en", latin, "xx", "en"],
+        ["?!", "he", latin, undefined, "he"],
+    ])(
+        "%j with %j chosen for %j and xml:lang %j is sung in %j",
+        (syllable, baseLanguage, context, xmlLang, language) => {
+            expect(wordLanguage({ syllable, baseLanguage, context, xmlLang })).toBe(language);
+        }
+    );
 });

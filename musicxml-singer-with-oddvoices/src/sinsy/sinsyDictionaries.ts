@@ -25,6 +25,15 @@ export const ESPEAK_DATA_PATH = "/espeak-ng-data";
 /** The language a uscore is sung in: its `voice` line, or English when it has none. */
 export const voiceOfUscore = (uscore: string): string => /^voice[ \t]+(\S+)/.exec(uscore)?.[1] ?? "en";
 
+/**
+ * Every language a uscore is sung in, in order: its first `voice` line's and those of the words sung in another
+ * language (sinsy-languages 5.4), each once; English when it has none.
+ */
+export const voicesOfUscore = (uscore: string): string[] => {
+    const voices = [...uscore.matchAll(/^voice[ \t]+(\S+)/gm)].map((match) => match[1]);
+    return voices.length > 0 ? [...new Set(voices)] : ["en"];
+};
+
 /** A dictionary file to write into a module instance before it sings. */
 export interface DictionaryFile {
     path: string;

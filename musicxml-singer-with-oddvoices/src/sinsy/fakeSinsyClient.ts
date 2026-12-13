@@ -81,8 +81,8 @@ export class SinsyClient implements SinsyEngineClient {
         await (globalThis as { [HOLD_SYNTHESIS]?: Promise<void> })[HOLD_SYNTHESIS];
         // Like the real engine: an unknown language or a failed download fails the part. Imported here, not at the
         // top, because the browser tests import this file in Node, where Vite's import.meta.glob does not exist.
-        const { loadDictionary, voiceOfUscore } = await import("./sinsyDictionaryAssets");
-        await loadDictionary(voiceOfUscore(uscore));
+        const { loadDictionary, voicesOfUscore } = await import("./sinsyDictionaryAssets");
+        await Promise.all(voicesOfUscore(uscore).map((voice) => loadDictionary(voice)));
         return this.settle(() => {
             const { frequency, seconds } = fakeToneForUscore(uscore);
             return createToneWav(frequency, seconds, FAKE_SAMPLE_RATE, FAKE_SINSY_AMPLITUDE);

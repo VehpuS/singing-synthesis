@@ -115,6 +115,35 @@ describe("readScore", () => {
         expect(editedSpanish.uscore).toMatch(/^note \d+ zed /m);
     });
 
+    it("sings a word in another writing system, or tagged with another language, in its own language (5.4)", () => {
+        const mixed = readScore(
+            "mixed.musicxml",
+            SATB_SHORT.replace(/<text>/g, '<text xml:lang="en">')
+                .replace(/<text xml:lang="en">song<\/text>/g, "<text>שִׁיר</text>")
+                .replace(/<text xml:lang="en">light<\/text>/g, '<text xml:lang="la">lux</text>')
+        );
+        if (!("parts" in mixed)) throw new Error("expected parts");
+        expect(mixed.lyricsLanguage).toBe("en");
+        const soprano = mixed.parts[0];
+        const voices = (uscore: string) => uscore.split("\n").filter((line) => line.startsWith("voice "));
+        expect(voices(soprano.uscore).slice(0, 5)).toEqual([
+            "voice en",
+            "voice he",
+            "voice en",
+            "voice la",
+            "voice en",
+        ]);
+        expect(soprano.uscore).toMatch(/^voice he\nnote \d+ שִׁיר /m);
+        expect(soprano.uscore).toMatch(/^voice la\nnote \d+ lux /m);
+        // Edit lyrics shows the Hebrew word, which the oddvoices lyrics leave out.
+        expect(soprano.sinsyScoreLyrics?.split(" ")).toContain("שִׁיר");
+
+        // A part's own language replaces the score's, and the Hebrew word stays Hebrew.
+        const german = withLyricsLanguage(soprano, "de", "de");
+        expect(new Set(voices(german.uscore))).toEqual(new Set(["voice de", "voice he", "voice la"]));
+        expect(german.uscore).not.toMatch(/^voice en$/m);
+    });
+
     it("says when a file is not a MusicXML score", () => {
         vi.spyOn(console, "warn").mockImplementation(() => {});
         expect(readScore("notes.xml", NOT_MUSICXML)).toEqual({
