@@ -324,6 +324,69 @@ await checkLine("high notes", "en", ["ma", "no", "la", "mi", "a", "o"], [76, 79,
 // the room for the last note's lead-in.
 await checkLine("Spanish codas", "es", ["mos", "luz", "sol", "mar", "el", "mos"], [72, 76, 79, 77, 74, 72]);
 
+// Voiced notes that stay voiced on high notes (sinsy-languages L.12): eSpeak sang "bo" from about D5 to F5 as noise,
+// because its harmonic sum overflowed (a local change in src/sinsy/espeak-ng, see its SOURCE.md). For the middle of
+// each note, the correlation of the wave with itself one pitch period later: about 0.9 or more for a sung vowel, about 0.5
+// for that noise.
+const MIN_PERIODICITY = 0.75;
+const checkVoiced = async (name, voice, syllables, pitches) => {
+    const { dictionary } = languages[voice];
+    const files =
+        voice === "en"
+            ? []
+            : [
+                  [
+                      `/espeak-ng-data/${dictionary}_dict`,
+                      zlib.gunzipSync(fs.readFileSync(new URL(`${dictionary}_dict.gz`, dictsDir))),
+                  ],
+              ];
+    const uscore = [
+        `voice ${voice}`,
+        ...syllables.map((syllable, i) => `note 960 ${syllable} ${pitches[i]} 0 0 0 0 0`),
+        "rest 480",
+    ].join("\n");
+    const run = await sing({ uscore, files });
+    check(run.rc === 0 && run.wav.byteLength > 44, `${name}: sinsy_sing_uscore returned ${run.rc}`);
+    if (run.rc !== 0 || run.wav.byteLength <= 44) return;
+    const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
+    const rate = v.getUint32(24, true);
+    const sample = (n) => v.getInt16(44 + 2 * n, true) / 32768;
+    const periodicity = pitches.map((midi, i) => {
+        const period = rate / (440 * 2 ** ((midi - 69) / 12));
+        const start = Math.round((i + 0.3) * rate);
+        const end = Math.round((i + 0.7) * rate);
+        let best = 0;
+        for (let lag = Math.floor(period * 0.97); lag <= Math.ceil(period * 1.03); lag++) {
+            let xy = 0;
+            let xx = 0;
+            let yy = 0;
+            for (let n = start; n < end; n++) {
+                xy += sample(n) * sample(n + lag);
+                xx += sample(n) ** 2;
+                yy += sample(n + lag) ** 2;
+            }
+            if (xx > 0 && yy > 0) best = Math.max(best, xy / Math.sqrt(xx * yy));
+        }
+        return Number(best.toFixed(2));
+    });
+    syllables.forEach((syllable, i) => {
+        check(
+            periodicity[i] >= MIN_PERIODICITY,
+            `${name}: "${syllable}" at ${pitches[i]} sounds like noise (periodicity ${periodicity[i]})`
+        );
+    });
+    console.log(JSON.stringify({ [name]: { periodicity } }));
+};
+
+await checkVoiced("voiced high notes", "en", ["bo", "bo", "ba", "do", "bo"], [76, 74, 76, 76, 72]);
+// "בּוֹ", "בּוֹ" and "בָּ", the third note of the Hebrew line that was heard as noise.
+await checkVoiced(
+    "voiced high notes, Hebrew",
+    "he",
+    ["\u05D1\u05BC\u05D5\u05B9", "\u05D1\u05BC\u05D5\u05B9", "\u05D1\u05BC\u05B8"],
+    [76, 74, 76]
+);
+
 if (failures.length > 0) {
     console.error(`Sinsy smoke test failed:\n- ${failures.join("\n- ")}`);
     process.exit(1);

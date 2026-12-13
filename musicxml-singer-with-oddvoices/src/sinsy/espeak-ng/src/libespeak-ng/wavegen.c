@@ -836,7 +836,10 @@ static int Wavegen(int length, int modulation, bool resume, frame_t *fr1, frame_
 		// apply main peaks, formants 0 to 5
 		theta = waveph;
 
-		for (h = 1; h <= h_switch_sign; h++) {
+		// Local change (singing-synthesis, see SOURCE.md): h_switch_sign is set from the pitch at the start of a
+		// frame only, so after the pitch rises it can be above maxh, and this loop then added harmonics that this
+		// frame never set, left over from a lower pitch. Their sum overflowed `total` and turned the note into noise.
+		for (h = 1; h <= h_switch_sign && h <= maxh; h++) {
 			total += ((int)sin_tab[theta >> 5] * harmspect[h]);
 			theta += waveph;
 		}
