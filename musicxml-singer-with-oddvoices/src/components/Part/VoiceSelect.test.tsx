@@ -75,7 +75,7 @@ describe("VoiceSelect", () => {
         ]);
         // Each option is named by what it shows: the voice, then any description.
         expect(within(listbox).getByRole("option", { name: Voice.quake })).toBeInTheDocument();
-        expect(within(listbox).getByRole("option", { name: /^sinsy\s*English only · robotic · small download$/ })).toBeInTheDocument();
+        expect(within(listbox).getByRole("option", { name: /^sinsy\s*119 languages · robotic · small download$/ })).toBeInTheDocument();
     });
 
     it("chooses Sinsy, and the closed menu shows its name only", async () => {

@@ -36,7 +36,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 - [x] 5.1 Guess the lyrics language when the score is read (`xml:lang`, then writing system, then English); unit tests
   - `sinsyInput/lyricsLanguage.ts`, one guess for the whole score (each part gets it; 5.2 can change it per score or per part). Latin script alone says nothing, so a Spanish score without `xml:lang` is sung in English until the user changes it in 5.2.
 - [ ] 5.2 The control chosen in 1.2; regenerates only Sinsy parts on change; layout and axe scenarios in all three layouts
-- [ ] 5.3 The Sinsy option's description names the number of languages
+- [x] 5.3 The Sinsy option's description names the number of languages
+  - "119 languages · robotic · small download". The count leaves out the 22 eSpeak voices that are an accent or another writing of a language (`en-US`, `cmn-Latn-pinyin`); it is a constant (`SINSY_LANGUAGE_COUNT`) so the menu doesn't bundle `languages.json`, and `oddvoicesUtils.test.ts` checks it against the list. The README's voice step says the same; its "Sinsy sings English only" line is left for 6.3.
 
 ## 6. Tests and docs
 

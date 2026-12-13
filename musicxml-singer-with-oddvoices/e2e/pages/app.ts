@@ -288,7 +288,7 @@ export class AppPage {
         await this.part(name)
             .getByRole("combobox", { name: /^Voice for / })
             .click();
-        // An option is named by its voice, then any description ("sinsy" is followed by "English only …").
+        // An option is named by its voice, then any description ("sinsy" is followed by "119 languages …").
         await this.page.getByRole("option", { name: new RegExp(`^${voice}(?![a-z])`) }).click();
     }
 
