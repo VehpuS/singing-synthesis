@@ -45,6 +45,27 @@ describe("readScore", () => {
         expect(restored.uscore).toBe(soprano.uscore);
     });
 
+    it("sings an English score in English (sinsy-languages 5.1)", () => {
+        const result = readScore("satb-short.musicxml", SATB_SHORT);
+        if (!("parts" in result)) throw new Error("expected parts");
+        expect(result.parts.map((part) => part.lyricsLanguage)).toEqual(["en", "en", "en", "en"]);
+    });
+
+    it("sings a score in the language its lyrics name, or else the one their letters are written in", () => {
+        const spanish = readScore("es.musicxml", SATB_SHORT.replace(/<text>/g, '<text xml:lang="es">'));
+        const hebrew = readScore("he.musicxml", SATB_SHORT.replace(/<text>[^<]*<\/text>/g, "<text>לָה</text>"));
+        if (!("parts" in spanish) || !("parts" in hebrew)) throw new Error("expected parts");
+        expect(spanish.parts[0].lyricsLanguage).toBe("es");
+        expect(spanish.parts[0].uscore.split("\n")[0]).toBe("voice es");
+        expect(hebrew.parts.map((part) => part.lyricsLanguage)).toEqual(["he", "he", "he", "he"]);
+        const firstNote = hebrew.parts[0].uscore.split("\n").find((line) => line.startsWith("note "));
+        expect(firstNote).toMatch(/^note \d+ לָה /);
+        // Edited lyrics keep the score's language.
+        const edited = withEditedLyrics(hebrew.parts[0], "שָׁ לוֹם", undefined);
+        expect(edited.uscore.split("\n")[0]).toBe("voice he");
+        expect(edited.uscore).toMatch(/^note \d+ שָׁ /m);
+    });
+
     it("says when a file is not a MusicXML score", () => {
         vi.spyOn(console, "warn").mockImplementation(() => {});
         expect(readScore("notes.xml", NOT_MUSICXML)).toEqual({

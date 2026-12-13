@@ -338,3 +338,55 @@ describe("edited lyrics", () => {
         ]);
     });
 });
+
+// sinsy-languages tasks 4.1 and 4.2: lyrics in any language.
+describe("lyrics in other languages", () => {
+    const sung = (language: string, syllables: string[], extra: Partial<MusicXmlNoteEvent>[] = []) =>
+        generateUscoreForSplit({
+            splitParams: SPLIT,
+            noteEvents: syllables.map((lyrics, i) => note(i, 1, { lyrics, ...extra[i] })),
+            language,
+        });
+
+    it("names the language on the voice line", () => {
+        expect(linesOf(sung("he", [" שָׁ"]))[0]).toBe("voice he");
+        expect(linesOf(sung("cmn", [" 你"]))[0]).toBe("voice cmn");
+        expect(linesOf(generateUscoreForSplit({ splitParams: SPLIT, noteEvents: [note(0, 1)] }))[0]).toBe("voice en");
+    });
+
+    it.each([
+        ["he", " שָׁ", "שָׁ"],
+        ["he", "לוֹם-", "לוֹם"],
+        ["es", " Can", "can"],
+        ["es", " ción", "ción"],
+        ["de", " Grü", "grü"],
+        ["vi", " bạn", "bạn"],
+        ["ru", " Пе", "пе"],
+        ["ja", " さ", "さ"],
+        ["cmn", " 你", "你"],
+        ["ar", " يا", "يا"],
+        ["hi", " वन्", "वन्"],
+        ["el", " Κα", "κα"],
+        ["en", " Grü", "gru"],
+        ["en", " שָׁ", ""],
+    ])("in %s, %j is sung as %j", (language, lyrics, syllable) => {
+        expect(cleanSyllableForSinsy(lyrics, language)).toBe(syllable);
+    });
+
+    it("keeps the same letters whichever way the accents were typed", () => {
+        expect(cleanSyllableForSinsy(" cio\u0301n", "es")).toBe("ción");
+    });
+
+    it("holds a melisma on the syllable's last vowel letters in alphabets, and repeats the syllable otherwise", () => {
+        const held = (language: string, syllable: string) =>
+            linesOf(sung(language, [syllable, ""], [{}, { lyricsChanged: false, frequency: B4 }]))[2].split(" ")[2];
+        expect(held("es", " can")).toBe("a");
+        expect(held("vi", " bạn")).toBe("ạ");
+        expect(held("ru", " сня")).toBe("я");
+        expect(held("de", " Grün")).toBe("ü");
+        expect(held("ja", " さ")).toBe("さ");
+        expect(held("cmn", " 好")).toBe("好");
+        expect(held("he", " לוֹם")).toBe("לוֹם");
+        expect(held("en", " night")).toBe("eye");
+    });
+});
