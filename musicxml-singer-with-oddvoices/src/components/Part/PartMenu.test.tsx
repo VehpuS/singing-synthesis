@@ -38,6 +38,20 @@ const openMenu = async () => {
 };
 
 describe("PartMenu", () => {
+    it("offers Lyrics language only while Sinsy sings the part (sinsy-languages 5.2)", async () => {
+        const onChangeLanguage = vi.fn();
+        renderMenu({ lyricsLanguageLabel: "Spanish", onChangeLanguage });
+        const menu = await openMenu();
+        await userEvent.click(within(menu).getByRole("menuitem", { name: /Lyrics language\s*Spanish/ }));
+        expect(onChangeLanguage).toHaveBeenCalledTimes(1);
+    });
+
+    it("has no Lyrics language item for a part sung by oddvoices", async () => {
+        renderMenu();
+        const menu = await openMenu();
+        expect(within(menu).queryByRole("menuitem", { name: /Lyrics language/ })).toBeNull();
+    });
+
     beforeEach(() => {
         URL.createObjectURL = vi.fn(() => "blob:tenor");
         URL.revokeObjectURL = vi.fn();

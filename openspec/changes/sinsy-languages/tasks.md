@@ -5,7 +5,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 ## 1. Approval
 
 - [ ] 1.1 The user compares `english-satb-sinsy-today.wav` with `english-satb-sinsy-new.wav` (and the six other languages' samples) and approves moving Sinsy onto eSpeak NG 1.52; record it in `design.md`
-- [ ] 1.2 The user picks how a score gets its lyrics language (design Decision 3); record the choice and any change in `design.md`
+- [x] 1.2 The user picks how a score gets its lyrics language (design Decision 3); record the choice and any change in `design.md`
+  - Dec 12: one language for the score, with an override on each part, and a word-by-word override if possible (5.4).
 
 ## 2. Engine on eSpeak NG 1.52
 
@@ -35,7 +36,9 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 - [x] 5.1 Guess the lyrics language when the score is read (`xml:lang`, then writing system, then English); unit tests
   - `sinsyInput/lyricsLanguage.ts`, one guess for the whole score (each part gets it; 5.2 can change it per score or per part). Latin script alone says nothing, so a Spanish score without `xml:lang` is sung in English until the user changes it in 5.2.
-- [ ] 5.2 The control chosen in 1.2; regenerates only Sinsy parts on change; layout and axe scenarios in all three layouts
+- [x] 5.2 The control chosen in 1.2; regenerates only Sinsy parts on change; layout and axe scenarios in all three layouts
+  - A row above the parts while any part is sung by Sinsy ("Sinsy sings the lyrics in Hebrew (guessed from the lyrics)", "Change lyrics language"), and "Lyrics language" in each part's More actions menu; both open `LanguageDialog`, a searchable list of the 141 eSpeak voices by name. `useGenerateAudio` now compares a Sinsy part's uscore and an oddvoices part's JSON, so a language change sings again only Sinsy parts that follow it. `e2e/sinsy-language-choice.spec.ts` runs in all three fast-lane viewports.
+- [ ] 5.4 A word-by-word language, for songs in more than one language: guess each word's language (`xml:lang`, writing system), switch with a `voice` line inside the uscore (Sinsy-NG's `handleUScore` already does), load every language a uscore names, and a way to change it while editing lyrics
 - [x] 5.3 The Sinsy option's description names the number of languages
   - "119 languages · robotic · small download". The count leaves out the 22 eSpeak voices that are an accent or another writing of a language (`en-US`, `cmn-Latn-pinyin`); it is a constant (`SINSY_LANGUAGE_COUNT`) so the menu doesn't bundle `languages.json`, and `oddvoicesUtils.test.ts` checks it against the list. The README's voice step says the same; its "Sinsy sings English only" line is left for 6.3.
 

@@ -4,7 +4,7 @@ import { filter, forEach } from "lodash";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { appStatus } from "../StatusArea/appStatus";
 import { useGenerateAudio } from "./useGenerateAudio";
-import { readScore, type ScoreParts } from "./readScore";
+import { readScore, withLyricsLanguage, type ScoreParts } from "./readScore";
 
 /**
  * The app's state: the uploaded score, its parts and their voices, generation (in a web worker) and the one status
@@ -32,6 +32,9 @@ export const useSinger = () => {
 
     const [uploadError, setUploadError] = React.useState<string | null>(null);
 
+    // The language Sinsy sings the score's lyrics in (sinsy-languages 5.2): guessed when the score is read, until chosen.
+    const [scoreLanguage, setScoreLanguageState] = React.useState<{ language: string; guessed: boolean }>();
+
     // Goes up with each new score, so playback stops and releases the previous score's parts.
     const [scoreVersion, setScoreVersion] = React.useState(0);
     const resetForNewScore = React.useCallback(() => {
@@ -58,6 +61,7 @@ export const useSinger = () => {
             startTransition(() => {
                 setOddVoiceOutputs(result.parts);
                 setRawFile(text);
+                setScoreLanguageState({ language: result.lyricsLanguage, guessed: true });
             });
             return true;
         },
@@ -75,6 +79,27 @@ export const useSinger = () => {
         retryFailedVoices();
         setRetryCount((count) => count + 1);
     }, [appLoadFailed, retryApp, retryFailedVoices]);
+
+    /** Sings the score in another language: every part without a language of its own is sung again by Sinsy. */
+    const setScoreLanguage = React.useCallback((language: string) => {
+        setScoreLanguageState({ language, guessed: false });
+        setOddVoiceOutputs((parts) =>
+            parts.map((part) => (part.lyricsLanguageOverride ? part : withLyricsLanguage(part, language)))
+        );
+    }, []);
+
+    /** Gives a part a language of its own, or with `undefined` the score's language again. */
+    const setPartLanguage = React.useCallback(
+        (splitIndex: number, language: string | undefined) => {
+            if (!scoreLanguage) return;
+            setOddVoiceOutputs((parts) =>
+                parts.map((part, i) =>
+                    i === splitIndex ? withLyricsLanguage(part, language ?? scoreLanguage.language, language) : part
+                )
+            );
+        },
+        [scoreLanguage]
+    );
 
     const [customVoicePerPart, setCustomVoicePerPart] = React.useState<Array<Voice | undefined>>([]);
 
@@ -128,6 +153,10 @@ export const useSinger = () => {
         retryPart,
         customVoicePerPart,
         setCustomVoicePerPart,
+        /** The score's lyrics language for Sinsy, and whether it is the app's guess. */
+        scoreLanguage,
+        setScoreLanguage,
+        setPartLanguage,
         status,
     };
 };

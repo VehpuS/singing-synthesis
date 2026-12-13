@@ -13,7 +13,7 @@ The system SHALL offer, for each part, the oddvoices voices and a Sinsy voice in
 
 ### Requirement: Sinsy sings in the score's lyrics language
 
-The system SHALL give each score a lyrics language, guessed when the score is read from the lyrics' language tags, then their writing system, then English, and SHALL let the user change it. A Sinsy part SHALL sing its syllables as written (any script, accents and vowel points kept) in that language.
+The system SHALL give each score a lyrics language, guessed when the score is read from the lyrics' language tags, then their writing system, then English, and SHALL let the user change it for the score and give any part its own language. A Sinsy part SHALL sing its syllables as written (any script, accents and vowel points kept) in its own language if it has one, otherwise the score's.
 
 #### Scenario: A Hebrew score is guessed as Hebrew
 
@@ -26,6 +26,12 @@ The system SHALL give each score a lyrics language, guessed when the score is re
 - **GIVEN** a Latin-script score in Spanish, guessed as English, with the bass on "sinsy"
 - **WHEN** the user sets the lyrics language to Spanish
 - **THEN** the bass regenerates in Spanish and the oddvoices parts keep their audio
+
+#### Scenario: A part keeps its own language
+
+- **GIVEN** a score in Spanish with the bass and tenor on "sinsy", and the tenor set to German
+- **WHEN** the user sets the score's lyrics language to French
+- **THEN** the bass regenerates in French and the tenor keeps singing in German
 
 ### Requirement: A language's data downloads only when used
 

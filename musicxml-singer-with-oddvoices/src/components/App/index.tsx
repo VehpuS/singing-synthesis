@@ -26,7 +26,8 @@ import { StatusArea } from "../StatusArea";
 import { TopBar } from "../TopBar";
 import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
-import { Voice } from "../../oddvoices/oddvoicesUtils";
+import { Voice, voiceEngine } from "../../oddvoices/oddvoicesUtils";
+import { ScoreLanguageControl } from "../LanguageDialog/ScoreLanguageControl";
 import { ScorePane } from "../ScorePane";
 import { ScoreAppearanceControl } from "../ScorePane/ScoreAppearanceControl";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
@@ -51,6 +52,10 @@ function App() {
         resolved: scoreAppearance,
     } = useScoreAppearance();
     const { rawFile, oddVoiceOutputs, audioOutputs, isLoadingApp } = singer;
+    // The score's lyrics language matters only to Sinsy, so it shows while any part is sung by Sinsy.
+    const anySungBySinsy = oddVoiceOutputs.some(
+        (_, i) => voiceEngine(singer.customVoicePerPart?.[i] ?? Voice.air) === "sinsy"
+    );
     // Shown by default on desktop, where it has its own column; on phones it opens on request (design Decision 2).
     const [scoreChoice, setScoreChoice] = React.useState<boolean>();
     const scoreOpen = !!rawFile && (scoreChoice ?? layout === "desktop");
@@ -196,6 +201,13 @@ function App() {
 
                     {!isLoadingApp && oddVoiceOutputs.length > 0 && (
                         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, alignItems: "stretch" }}>
+                            {singer.scoreLanguage && anySungBySinsy && (
+                                <ScoreLanguageControl
+                                    language={singer.scoreLanguage.language}
+                                    guessed={singer.scoreLanguage.guessed}
+                                    onChange={singer.setScoreLanguage}
+                                />
+                            )}
                             {map(oddVoiceOutputs, (oddVoiceOutput, i) => (
                                 <Part
                                     key={i}
@@ -209,6 +221,10 @@ function App() {
                                     sinsySyllableCount={oddVoiceOutput.sinsySyllableCount}
                                     generatedLyrics={oddVoiceOutput.generatedLyrics}
                                     sinsyScoreLyrics={oddVoiceOutput.sinsyScoreLyrics}
+                                    lyricsLanguage={oddVoiceOutput.lyricsLanguage}
+                                    lyricsLanguageOverride={oddVoiceOutput.lyricsLanguageOverride}
+                                    scoreLanguage={singer.scoreLanguage?.language}
+                                    onChangeLanguage={(language) => singer.setPartLanguage(i, language)}
                                     lyricsEvents={oddVoiceOutput?.unparsedPartEvents?.lyricsEvents}
                                     audioOutput={audioOutputs[i]}
                                     generationError={singer.partErrors[i]}

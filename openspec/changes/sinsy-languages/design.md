@@ -26,11 +26,15 @@ Only `src/libespeak-ng`, `src/include` and `src/ucd-tools/src` are vendored (2.3
 - *Alternative: preload every language.* Lost: 12 MB for everyone, 6 times today's Sinsy download.
 - *Alternative: build the dictionaries in CI.* Lost: 42 MB of dictionary sources or a network fetch in every build, and a native toolchain for `npm run dev`.
 
-### 3. How a part gets its language (pending the user's choice, task 1.2)
+### 3. How a part gets its language (chosen Dec 12, task 1.2)
 
-Recommended: one lyrics language per score, guessed when the score is read and changeable in the top bar's More menu as "Lyrics language: Hebrew (guessed)", opening a searchable list of the languages by their own names. The guess uses MusicXML's `xml:lang` on lyrics when present, then the writing system of the lyrics (Hebrew, Arabic, Cyrillic, Greek, kana, Hangul, Han, Devanagari and so on), then English. A Latin-script score in another language (Latin, Spanish, German) is guessed as English and needs one change.
+The user chose one lyrics language for the score, with an override on each part, and asked for a word-by-word override where possible, since some songs are in more than one language.
 
-- *Alternative: a language per part, in each part's More actions menu.* Lost for now: a choir score is almost always in one language, and a wrong guess would need one fix per part. Can come later as an override.
+- The score's language is guessed when the score is read: MusicXML's `xml:lang` on lyrics when present, then the writing system of the lyrics (Hebrew, Arabic, Cyrillic, Greek, kana, Hangul, Han, Devanagari and so on), then English. A Latin-script score in another language (Latin, Spanish, German) is guessed as English and needs one change.
+- It shows in a row above the parts, "Sinsy sings the lyrics in Hebrew (guessed from the lyrics)", with a "Change lyrics language" button. The row shows only while a part is sung by Sinsy, since oddvoices sings English letters only. It is not in the top bar's More menu, as first recommended, because that menu is on desktop only.
+- Each part's More actions menu has "Lyrics language", with "Hebrew, as the score" or the part's own language. Both open the same searchable list of the languages, with "Same as the score" first in a part's list.
+- Changing the score's language sings again only the Sinsy parts that follow the score; a part with its own language keeps it.
+- Word by word (task 5.4): Sinsy-NG reads `voice` lines anywhere in a uscore and switches language for the notes after them, so the engine can do it. The app needs a per-word guess, voice switches in `buildUscore`, a dictionary loader that loads every language the uscore names, and a way to change a word's language.
 - *Alternative: one Voice option per language under "Sinsy".* Lost: 117 options in a menu that has four today (Hick's law).
 
 ### 4. Syllables keep their own letters
