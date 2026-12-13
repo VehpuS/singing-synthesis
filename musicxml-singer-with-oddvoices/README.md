@@ -25,7 +25,7 @@ Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-sy
 
 - `npm run build-oddvoices` builds the oddvoices module into `src/oddvoices/js/`; `npm run build-sinsy` builds the Sinsy module into `src/sinsy/js/` from eSpeak NG 1.52 (vendored in `src/sinsy/espeak-ng/`), Sinsy-NG's singer (`src/sinsy/cpp/singer/`) and Sinsy-NG's score reader in `synthesize_with_sinsy/synthesisSoftware/` (Emscripten only, no autotools). `dev`, `build` and `build-github-pages` run both.
 - `npm run test:sinsy-smoke` builds a Node copy of the Sinsy module and checks that it sings a short score with the right length and identical bytes twice.
-- The compiled English eSpeak NG data under `src/sinsy/espeak-ng-data/` is committed; `src/sinsy/scripts/build-espeak-data.sh` rebuilds it from the same eSpeak NG release and records it.
+- The compiled eSpeak NG data is committed: `src/sinsy/espeak-ng-data/` (phonemes, every language's settings and the English dictionary, packed into the module), `src/sinsy/espeak-ng-dicts/` (the other 116 dictionaries, gzipped) and `src/sinsy/languages.json` (each eSpeak voice's name and the dictionary it reads). `src/sinsy/scripts/build-espeak-data.sh` rebuilds all three from the vendored eSpeak NG release; the dictionaries are gzipped with `-n`, so a rebuild gives the same bytes.
 
 ## How synthesis works (performance notes)
 
@@ -42,7 +42,9 @@ Each part is read from the score into two inputs (`src/oddVoiceJSON/`, `src/sins
 
 - Sinsy-NG and eSpeak NG 1.52 are compiled with Emscripten (`src/sinsy/cpp/Makefile`) into `src/sinsy/js/`: a loader, a `.wasm` file (about 210 KB gzipped) and a `.data` file holding the English eSpeak NG data (about 440 KB gzipped). There is no separate voice file. Sinsy-NG's singer was written against its own eSpeak NG fork; eSpeak NG 1.52 has the same singing hooks upstream (`espeak_ng_SetOutputHooks`, `espeak_ng_SetConstF0`), so the singer in `src/sinsy/cpp/singer/` uses those and eSpeak is unchanged.
 - The module runs in its own web worker (`src/sinsy/sinsy.worker.ts`, logic in `sinsyEngine.ts`), started only when a part first chooses "sinsy", so it costs nothing until then. The `.wasm` and `.data` are fetched and compiled once; each part is sung in a fresh instance, so the same part always gives the same bytes.
-- Sinsy sings English only and sounds robotic. Its score text counts time in ticks at a fixed tempo, so tempo changes are written into note lengths, and a melisma is sung on the held syllable's vowel.
+- Sinsy sings in 119 languages (eSpeak NG's, plus their accents) and sounds robotic. The score's lyrics language is guessed when it is read (`src/sinsyInput/lyricsLanguage.ts`): the lyrics' `xml:lang`, then their writing system (Hebrew letters give Hebrew, kana Japanese), then English, since Latin letters alone don't say which language. It is the `voice` line of the part's uscore. English syllables keep only the letters a to z; other languages keep every letter and accent.
+- Only English is packed into the module. The first time a part is sung in another language, the worker fetches that language's dictionary (`src/sinsy/sinsyDictionaries.ts`; nine in ten are under 70 KB gzipped, Russian is 4.7 MB), unzips it and writes it into each instance before singing; it is fetched once per session. A failed download fails only that part, and its Retry fetches again.
+- Sinsy's score text counts time in ticks at a fixed tempo, so tempo changes are written into note lengths, and a melisma is sung on the held syllable's vowel.
 
 ## How playback works
 
