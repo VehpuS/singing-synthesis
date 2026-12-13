@@ -26,6 +26,17 @@ ESPEAK_COMMIT="4870adfa25b1a32b4361592f1be8a40337c58d6c" # tag 1.52.0
 rm -rf "$ESPEAK" && git init -q "$ESPEAK"
 git -C "$ESPEAK" fetch -q --depth 1 "$ESPEAK_URL" "$ESPEAK_COMMIT"
 git -C "$ESPEAK" checkout -q FETCH_HEAD
+# Hebrew: a vowel point or mark that no rule of a letter takes (bet with dagesh and holam, or shin's dot after its
+# vowel) makes eSpeak spell the word out, letter names and "Hebrew" included. he_rules-points.txt reads such a point as
+# its vowel, or as nothing (sinsy-languages L.6); it goes before the Latin-letter groups of he_rules.
+node - "$ESPEAK/dictsource/he_rules" "$HERE/he_rules-points.txt" <<'NODE'
+const fs = require("fs");
+const [rules, points] = process.argv.slice(2);
+const text = fs.readFileSync(rules, "utf8");
+const at = text.indexOf("\n.group a\n");
+if (at < 0) throw new Error("he_rules: no .group a");
+fs.writeFileSync(rules, text.slice(0, at + 1) + fs.readFileSync(points, "utf8") + text.slice(at + 1));
+NODE
 
 # A native build, only to compile the phoneme data and every language's dictionary.
 (cd "$ESPEAK" && ./autogen.sh && ./configure --without-pcaudiolib --without-sonic --without-mbrola --without-async \

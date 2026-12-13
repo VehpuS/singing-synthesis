@@ -152,7 +152,8 @@ console.log(JSON.stringify(report));
     const dict = zlib.gunzipSync(fs.readFileSync(new URL("he_dict.gz", dictsDir)));
     const files = [["/espeak-ng-data/he_dict", dict]];
     const notes = (syllables) => syllables.map((syllable, i) => `note 480 ${syllable} ${60 + i} 0 0 0 0 0`);
-    const hebrew = ["שָׁ", "לוֹם"];
+    // "שָׁ" with its shin dot before the vowel, as the app writes it for eSpeak (sinsy-languages L.6).
+    const hebrew = ["\u05E9\u05C1\u05B8", "לוֹם"];
     const switched = await sing({
         uscore: [
             "voice en",
@@ -182,7 +183,11 @@ console.log(JSON.stringify(report));
             return count;
         });
     };
-    const distance = (a, b) => a.reduce((sum, x, i) => sum + Math.abs(x - b[i]), 0) / a.length;
+    // The first 150 ms are left out: sung alone, the first consonant starts at the note; after another note it starts
+    // before it. "שָׁ" sung as "sha" (L.6) is short enough for that shift to outweigh the rest.
+    const SKIP = 15;
+    const distance = (a, b) =>
+        a.slice(SKIP).reduce((sum, x, i) => sum + Math.abs(x - b[SKIP + i]), 0) / (a.length - SKIP);
     for (const [name, run] of [
         ["switched", switched],
         ["unswitched", unswitched],

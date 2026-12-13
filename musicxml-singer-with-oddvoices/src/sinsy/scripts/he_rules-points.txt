@@ -1,0 +1,68 @@
+// shva
+.group ְ
+       ְ        
+
+// hataf segol
+.group ֱ
+       ֱ        e
+
+// hataf patah
+.group ֲ
+       ֲ        a
+
+// hataf qamats
+.group ֳ
+       ֳ        o
+
+// hiriq
+.group ִ
+       ִ        i
+
+// tsere
+.group ֵ
+       ֵ        e
+
+// segol
+.group ֶ
+       ֶ        e
+
+// patah
+.group ַ
+       ַ        a
+
+// qamats
+.group ָ
+       ָ        a
+
+// holam
+.group ֹ
+       ֹ        o
+
+// holam haser for vav
+.group ֺ
+       ֺ        o
+
+// qubuts
+.group ֻ
+       ֻ        u
+
+// dagesh
+.group ּ
+       ּ        
+
+// meteg
+.group ֽ
+       ֽ        
+
+// shin dot
+.group ׁ
+       ׁ        
+
+// sin dot
+.group ׂ
+       ׂ        
+
+// qamats qatan
+.group ׇ
+       ׇ        o
+
