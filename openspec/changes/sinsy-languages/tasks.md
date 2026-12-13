@@ -41,7 +41,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 6. Tests and docs
 
-- [ ] 6.1 Fast-lane scenario: a Hebrew sample score with a part on "sinsy" requests the Hebrew data once, and an English score requests none
+- [x] 6.1 Fast-lane scenario: a Hebrew sample score with a part on "sinsy" requests the Hebrew data once, and an English score requests none
+  - `e2e/sinsy-language.spec.ts`: `satb-short` with every syllable written in Hebrew, uploaded from the test (`AppPage.uploadScoreText`); no dictionary before a part chooses Sinsy, then the bass and the tenor on "sinsy" request `he_dict` once between them, and the bass's "Edit lyrics" shows the Hebrew syllables (L.1). `satb-short` with the bass on "sinsy" requests none. The fake Sinsy now downloads the language's dictionary as the worker does (`sinsyDictionaryAssets.ts`, shared by both), so the fast lane also checks that each dictionary is served; it imports it lazily, since the browser tests import the fake in Node.
 - [ ] 6.2 Full-lane scenario: a part sung in Hebrew on real Sinsy has the score's length and sound in its first half second
 - [x] 6.3 README and CLAUDE.md: languages, the data layout, rebuilding the data
   - The app README's "How to run the App?" describes the three committed data parts and how `build-espeak-data.sh` rebuilds them; "Sinsy" under "How synthesis works" says how the lyrics language is guessed and how a dictionary is fetched once, with sizes (median 20 KB gzipped, nine in ten under 70 KB, Russian 4.7 MB). The root `CLAUDE.md` lists the data script and says the smoke test sings six other languages.
@@ -52,5 +53,6 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## Follow-ups
 
+- [ ] L.2 A score in a writing system other than Latin gives oddvoices empty lyrics (`readScore` on Hebrew `satb-short`: `output.lyrics` is "" but `hasNoLyrics` is false), so its oddvoices parts may sing nothing. Sing them on "ah" like a wordless part, or say so on the card. Seen while writing 6.1; it also decides whether 6.2's full-lane scenario can wait for every part.
 - [x] L.1 "Edit lyrics" shows the oddvoices lyrics, which keep only a to z, so a Hebrew or Russian part opens with an empty field. For a part sung by Sinsy in another language, show the score's own syllables.
   - `ScorePart.sinsyScoreLyrics`: in a language other than English, the score's syllables as Sinsy sings them, joined with spaces (`scoreSyllablesForSplit`), so saving them unchanged sings the same as the score. "Edit lyrics" shows them for a part whose voice is Sinsy, until the lyrics are edited; an oddvoices voice still shows the oddvoices lyrics. "Restore generated lyrics" restores both. `ScorePart.generatedLyrics` (the lyrics as read) replaces the card's ref, which took the first edit as the generated lyrics when the score gave none.

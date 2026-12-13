@@ -33,6 +33,15 @@ export class AppPage {
         await this.uploadInput.setInputFiles(filePath);
     }
 
+    /** Upload a score made in the test, as a file with this name. */
+    async uploadScoreText(fileName: string, musicXml: string) {
+        await this.uploadInput.setInputFiles({
+            name: fileName,
+            mimeType: "application/vnd.recordare.musicxml+xml",
+            buffer: Buffer.from(musicXml, "utf8"),
+        });
+    }
+
     // --- Parts --------------------------------------------------------------------------------
 
     /** Every part's region (a `section` named by its full label, id `part-<index>`), in score order. */
