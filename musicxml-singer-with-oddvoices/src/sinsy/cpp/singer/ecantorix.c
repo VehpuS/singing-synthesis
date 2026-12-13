@@ -24,6 +24,8 @@ extern int samplerate; // eSpeak NG's output rate, set by its wavegen
 extern ESPEAK_NG_API void strncpy0(char *to, const char *from, int size);
 
 #define NOTES_COUNT 128
+#define LEAD_PAUSE_MS 20
+#define NUCLEUS_DB 12.0 // the loud part of a voiced stretch, the vowel, is within this many dB of its loudest pulse
 
 
 static double sinsy_notepos = 0;
@@ -36,6 +38,8 @@ static int current_sample_length=0;
 static int current_syllable=0;
 static int preutter=0;
 static int voiced=0;
+static int lead_silence=0; // eSpeak's silent samples before the first sound of the note
+static bool lead_open=false;
 
 
 static ecantorix_note_t* new_note(size_t duration,size_t pitch)
@@ -64,6 +68,7 @@ void sinsy_sample(short sample, ecantorix_sample_type_t type)
 
 		current_note->samples[sample_pos] = sample/32768.0;
 		sample_pos++;
+		if(lead_open) { if(type==SAMPLE_SILENCE) lead_silence++; else lead_open=false; }
 
 		if(current_sample!=type && current_sample!=SAMPLE_NONE)
 		{
@@ -154,6 +159,10 @@ ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_addNote(size_t duration,
     current_syllable=0;
 	preutter=0;
 	voiced=0;
+	lead_silence=0;
+	lead_open=true;
+	current_sample=SAMPLE_NONE; // the last note's closing sample is not part of this one
+	current_sample_length=0;
 	note->f0 = midi_freq(note->pitch);
 	if(note->lyric[0]==toupper(note->lyric[0]))
 	{
@@ -164,8 +173,24 @@ ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_addNote(size_t duration,
 		note->max_gain=0.5;
 	}
     sync_ecantorix_Note(note);
+    // eSpeak ends every syllable with a short silence (about 7 ms) and starts some with a pause before the word (about
+    // 12 ms): sung one after another, they left a gap at every note. Drop the closing silence, and an opening one
+    // shorter than LEAD_PAUSE_MS; a longer one is a stop's closure ("ta", "ca"), which the consonant needs.
+    if(current_sample==SAMPLE_SILENCE && current_syllable>0)
+    {
+        sample_pos -= current_sample_length;
+        current_sample_length = 0;
+    }
     sinsy_sample(0, SAMPLE_NONE);
-    note->samples = realloc (note->samples, sample_pos * sizeof(float));
+    sample_pos--; // the flush sample above only closes the last stretch
+    int drop = (lead_silence < sample_pos && lead_silence*1000 < LEAD_PAUSE_MS*samplerate) ? lead_silence : 0;
+    if(drop > 0)
+    {
+        memmove(note->samples, note->samples+drop, sizeof(float)*(sample_pos-drop));
+        sample_pos -= drop;
+        preutter -= drop;
+    }
+    note->samples = realloc (note->samples, (sample_pos > 0 ? sample_pos : 1) * sizeof(float));
     note->samples_count = sample_pos;
     note->preutter=preutter;
     note->voiced=voiced;
@@ -184,6 +209,34 @@ ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_addRest(size_t duration)
 {
     CArrayAdd(notes,(void*)new_note(duration,255));
     return 0;   
+}
+
+// A voiced sound before the vowel ("m", "n", "l", "th" in "the") whose low resonance sits below a high note's pitch
+// comes out of eSpeak 30 dB or more under the vowel, so the note seems to start late, with a gap after the last one.
+// Bring it up to ONSET_FLOOR_DB under the vowel (by at most ONSET_MAX_LIFT_DB), easing back over 10 ms into the vowel.
+// `out` is the note's voiced stretch as sung, where the onset keeps its spoken length.
+#define ONSET_FLOOR_DB 18.0
+#define ONSET_MAX_LIFT_DB 24.0
+static void lift_onset(ecantorix_note_t* note,int nucleus_start,int nucleus_end,float* out,int out_length)
+{
+	float* input = &note->samples[note->preutter];
+	double onset = 0, vowel = 0;
+	for(int i=0;i<nucleus_start;i++) onset += input[i]*input[i];
+	for(int i=nucleus_start;i<nucleus_end;i++) vowel += input[i]*input[i];
+	onset /= nucleus_start;
+	vowel /= (nucleus_end-nucleus_start);
+	if(onset <= 0 || vowel <= 0) return;
+	double gap_db = 10*log10(vowel/onset);
+	if(gap_db <= ONSET_FLOOR_DB) return;
+	double lift_db = gap_db-ONSET_FLOOR_DB < ONSET_MAX_LIFT_DB ? gap_db-ONSET_FLOOR_DB : ONSET_MAX_LIFT_DB;
+	float gain = powf(10.0f,lift_db/20.0f);
+	int ramp = samplerate/100;
+	if(ramp > nucleus_start) ramp = nucleus_start;
+	for(int i=0;i<nucleus_start && i<out_length;i++)
+	{
+		float g = i < nucleus_start-ramp ? gain : gain+(1-gain)*(i-(nucleus_start-ramp))/(float)ramp;
+		out[i] *= g;
+	}
 }
 
 ESPEAK_NG_API float* sinsy_ng_getAudioData(int* length)
@@ -223,7 +276,7 @@ ESPEAK_NG_API float* sinsy_ng_getAudioData(int* length)
 			int coda_length = p2-p1;
 			for(int i=0;i<p0;i++)
 			{
-				ret[i+offset]=note->samples[i];
+				if(i+offset >= 0 && i+offset < song_length) ret[i+offset]=note->samples[i];
 			}
 			#ifdef DEBUG_INPUT
 			for(int i=p0;i<p1;i++)
@@ -237,27 +290,39 @@ ESPEAK_NG_API float* sinsy_ng_getAudioData(int* length)
 			fprintf(stderr,"silence=%i\n",notelength-note->samples_count);
 			#else
 			float voiced_input = note->cutoff*1.0/samplerate;
-			float voiced_output = (note->end-note->start)-(coda_length+preutter)*1.0/samplerate;
-			float point1 = 0.001*40;
-			
-			int coda_start = 0;
-			
-			if(point1<voiced_input && point1<voiced_output)
+			// The note's own lead-in, not the last note's: with the last note's, a song ending on "ta" or "chang" cut
+			// every note short by that lead-in and left a gap after each (the original code read the global).
+			float voiced_output = (note->end-note->start)-(coda_length+p0)*1.0/samplerate;
+
+			// Stretch only the vowel. Quiet voiced sounds around it ("m", "n", "l", "th" in "the") keep their spoken
+			// length: on high notes they are much quieter (their low resonance sits below the note's pitch), and
+			// stretched with the vowel they became a long near-silence at the start of the note.
+			int nucleus_start = 0, nucleus_end = 0;
+			float x[4], y[4];
+			int n = 0;
+			if(tn_fnds_find_nucleus(note,NUCLEUS_DB,&nucleus_start,&nucleus_end) && voiced_output > voiced_input)
 			{
-				float x[3] = {0.0,point1,voiced_output};
-				float y[3] = {0.0,point1,voiced_input};	
-				coda_start = tn_fnds_synth(note,x,y,3,ret,song_length);	
+				float onset = nucleus_start*1.0/samplerate;
+				float tail = (note->cutoff-nucleus_end)*1.0/samplerate;
+				x[n] = 0; y[n] = 0; n++;
+				if(nucleus_start > 0) { x[n] = onset; y[n] = onset; n++; }
+				if(nucleus_end < note->cutoff) { x[n] = voiced_output-tail; y[n] = nucleus_end*1.0/samplerate; n++; }
+				x[n] = voiced_output; y[n] = voiced_input; n++;
 			}
 			else
 			{
-				float x[2] = {0.0,voiced_output};
-				float y[2] = {0.0,voiced_input};
-				coda_start = tn_fnds_synth(note,x,y,2,ret,song_length);	
+				float point1 = 0.001*40;
+				x[n] = 0; y[n] = 0; n++;
+				if(point1<voiced_input && point1<voiced_output) { x[n] = point1; y[n] = point1; n++; }
+				x[n] = voiced_output; y[n] = voiced_input; n++;
 			}
-			
+			int coda_start = voiced_output > 0 ? tn_fnds_synth(note,x,y,n,ret,song_length) : 0;
+			if(nucleus_start > 0 && coda_start > nucleus_start) lift_onset(note,nucleus_start,nucleus_end,ret+offset+p0,song_length-offset-p0);
+
 			for(int i=p1;i<p2;i++)
 			{
-				ret[i+offset-p1+preutter+coda_start]=note->samples[i];
+				int at = i+offset-p1+p0+coda_start;
+				if(at >= 0 && at < song_length) ret[at]=note->samples[i];
 			}
 			#endif
 		}
