@@ -250,7 +250,7 @@ function App() {
                             <Accordion>
                                 {/* The heading wraps the button: a heading inside a button is not listed as one. */}
                                 <Typography variant="h6" component="h2">
-                                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>About Oddvoices</AccordionSummary>
+                                    <AccordionSummary expandIcon={<ExpandMoreIcon />}>About MusicXML Singer</AccordionSummary>
                                 </Typography>
                                 <AccordionDetails>
                                     <AboutSection />
@@ -267,7 +267,7 @@ function App() {
                 maxWidth="md"
                 scroll="paper"
             >
-                <DialogTitle>About Oddvoices</DialogTitle>
+                <DialogTitle>About MusicXML Singer</DialogTitle>
                 <DialogContent dividers>{about}</DialogContent>
                 <DialogActions>
                     <Button onClick={() => setAboutOpen(false)}>Close</Button>

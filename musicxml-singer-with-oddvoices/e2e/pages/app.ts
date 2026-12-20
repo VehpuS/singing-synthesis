@@ -404,9 +404,9 @@ export class AppPage {
         if (await more.isVisible()) {
             await more.click();
             await this.page.getByRole("menuitem", { name: "About" }).click();
-            await expect(this.page.getByRole("dialog", { name: "About Oddvoices" })).toBeVisible();
+            await expect(this.page.getByRole("dialog", { name: "About MusicXML Singer" })).toBeVisible();
         } else {
-            await this.page.getByRole("button", { name: "About Oddvoices" }).click();
+            await this.page.getByRole("button", { name: "About MusicXML Singer" }).click();
         }
     }
 
