@@ -22,7 +22,7 @@ Status: **established** (a standard or long-settled convention, read by major cr
 | Read me | Markdown pages | established practice | yes, as `.md` files (no content negotiation) | yes |
 | Read me | llms.txt | widely copied convention, rarely read (Ahrefs, June 2026: 97% of llms.txt files got no requests in a month) | yes | yes, it is cheap |
 | Use me | WebMCP (tools in the page) | early: W3C community group draft; Chrome origin trial from Chrome 149, API renamed and reshaped almost every release (`navigator.modelContext` removed in 152 for `document.modelContext`) | yes, it is client-side by design | yes (Decisions 4 to 7) |
-| Use me | CLI and skills | established (Agent Skills) | a `SKILL.md` file, yes; a CLI needs a package | skill yes; CLI follow-up A.1 |
+| Use me | CLI and skills | established (Agent Skills); skill discovery at `/.well-known/agent-skills/` early (draft 0.2.0) | a `SKILL.md` file and its index, yes; a CLI needs a package | skill yes, published three ways (Decision 11); CLI follow-up A.1 |
 | Use me | MCP server | established | only a local one (stdio, on the user's machine) | follow-up A.1 |
 | Use me | OpenAPI, NLWeb, A2A | established (OpenAPI), early (NLWeb, A2A) | no: they describe or are HTTP endpoints | no |
 | Trust me | Web Bot Auth, auth.md, OAuth and CIMD, Poppy, TAP | early or speculative | no: about signing in and identifying bots to a server | no |
@@ -138,6 +138,24 @@ Each failure names the file, the step and what was expected. The script runs in 
 The script has its own unit tests on fixtures: a good set passes, and each kind of break (a missing file, a wrong content type, a robots rule that blocks the page, a nested catalog link that 404s, a cross-host redirect) fails with its message. Alternatives: `ax audit` as the check (a hosted score, not a pass or fail on our trail, Decision 9); Playwright alone (fine for the page, awkward for robots parsing and JSON walking, so Playwright only serves the files and the script does the walking).
 
 The robots.txt parser: a small, well-used package (`robots-parser`) if the user agrees to the dependency, otherwise a parser of our own with RFC 9309's test cases.
+
+### Decision 11: Publishing the Agent Skill three ways (asked for Dec 20)
+
+The user asked for "a publishing workflow" for the skill, with a slide of the three ways an agent gets one: copy the folder (`.claude/skills/`), one command (`npx skills add`), or from a URL (`/.well-known/agent-skills/`). One generated skill, `singing-synthesis`, is published all three ways by one workflow:
+
+- **Copy the folder and one command:** the skill lives in this repo at `skills/singing-synthesis/SKILL.md`, the layout the `skills` CLI (Vercel's) reads from a GitHub repo, so `npx skills add VehpuS/singing-synthesis --skill singing-synthesis` installs it and the folder can be copied as is. The repo also keeps its development skills in `.agents/skills/`; whether `npx skills add VehpuS/singing-synthesis --list` offers those too is checked in task 4.4, and if it does they are kept out of the listing (or the user decides they can stay).
+- **From a URL:** the Agent Skills Discovery draft (Cloudflare, v0.2.0, March 2026) puts an index at `/.well-known/agent-skills/index.json` on the host root, listing each skill's `name`, `type` (`skill-md`), `description`, `url` and `digest` (`sha256:` of the file's bytes); clients must refuse a file whose digest doesn't match. The index sits in `VehpuS.github.io` with one entry per site (Decision 1), and the entry's `url` points into this site.
+- **Immutable versions so the digest can't go stale:** each release of the skill is served at its own path, `/singing-synthesis/skills/singing-synthesis/<version>/SKILL.md`, and old versions stay served. The root index names a version and its digest, so it stays correct even when it lags behind a new release; it moves to the new version when the root repo next rebuilds. Alternative: one unversioned URL, which breaks every client's digest check from the moment the skill changes until the root index catches up.
+- **Version:** `metadata.version` in the skill's front matter. A unit test fails when the skill's content changes without a new version, and when a version's served file changes after release.
+
+The workflow, `publish-agent-skill.yml`, runs on pushes to `main` that change the skill's source, and by hand:
+
+1. Generate the skill and check it: front matter by the Agent Skills specification (`name` 1 to 64 lowercase letters, digits and hyphens, matching its folder; `description` up to 1,024 characters), every link resolves, every tool it names exists.
+2. When the version is new: write the versioned copy into `public/skills/singing-synthesis/<version>/`, write this site's index entry (name, type, description, url, digest) to `public/agent-skills-entry.json`, and tag the commit `skill-v<version>` with a GitHub release carrying the skill folder as a `.tar.gz`. The Pages deploy then serves the new version.
+3. Ask the root repo to rebuild its index: `VehpuS.github.io`'s workflow builds `index.json` from each site's `agent-skills-entry.json` daily and when dispatched. Dispatching from this repo needs a token with access to the root repo, stored as a secret (the user's step); without it the daily run picks up the new version within a day, and the old version keeps working meanwhile.
+4. The discovery check (Decision 10) then follows the root index to this skill, downloads it, verifies the digest and compares name and description with the front matter.
+
+Listing on skills.sh: how skills get there isn't documented on the pages checked; installs by `owner/repo` work without it. Follow-up A.7.
 
 ## What emulation can't verify
 

@@ -76,6 +76,27 @@ The site SHALL serve an Agent Skill (`SKILL.md`) that tells an agent how to use 
 - **WHEN** the generated `SKILL.md` is checked
 - **THEN** it has the Agent Skills front matter (name, description) and names every tool the app registers
 
+### Requirement: The Agent Skill is published three ways
+
+The project SHALL publish the skill in the repository at `skills/singing-synthesis/SKILL.md` (so it can be copied or installed with `npx skills add VehpuS/singing-synthesis`), and at a versioned URL under the site that the host's `/.well-known/agent-skills/index.json` lists with its SHA-256 digest. Each released version's file SHALL stay served unchanged, and a change to the skill's content SHALL come with a new version.
+
+#### Scenario: A new version
+
+- **GIVEN** the skill's text changes and its version goes from 1.0.0 to 1.1.0
+- **WHEN** the change reaches `main`
+- **THEN** the publishing workflow serves `skills/singing-synthesis/1.1.0/SKILL.md` on the site, keeps 1.0.0 served, writes this site's index entry with 1.1.0's digest, and tags `skill-v1.1.0`
+
+#### Scenario: A change without a new version
+
+- **GIVEN** the skill's text changes and its version stays the same
+- **WHEN** the unit tests run
+- **THEN** a test fails saying the skill needs a new version
+
+#### Scenario: The digest matches what is served
+
+- **WHEN** the discovery check follows the host's skills index to this site's entry
+- **THEN** the file at its URL has exactly the digest the index gives, and its name and description equal the entry's
+
 ### Requirement: One source for agent-facing text
 
 Every agent-facing file (the HTML description, JSON-LD, `llms.txt`, the markdown pages, `sitemap.xml`, the catalog files and `SKILL.md`) SHALL be generated from one source, and the checked-in copies SHALL match what the generator writes.
