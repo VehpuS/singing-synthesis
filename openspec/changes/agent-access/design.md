@@ -157,6 +157,20 @@ The workflow, `publish-agent-skill.yml`, runs on pushes to `main` that change th
 
 Listing on skills.sh: how skills get there isn't documented on the pages checked; installs by `owner/repo` work without it. Follow-up A.7.
 
+### Decision 12: Standard skills set up the protocols (asked for Dec 20)
+
+The user asked that the plan use "standard skills to set up some of the agent access protocols (ie webmcp, if relevant)". The implementing agent loads these before the tasks they cover, and they are added the way the repo already adds third-party skills: `npx skills add`, pinned with its hash in `skills-lock.json`, with a symlink in `.claude/skills/`.
+
+| Skill | Source | Used for | Status in the repo |
+|---|---|---|---|
+| Modern Web Guidance | `GoogleChrome/modern-web-guidance` | WebMCP (its `guides/webmcp/`: imperative tools, forms, React integration, annotations), the pre-JavaScript page's HTML and accessibility, structured data | already installed; refreshed before task 2.1, since its WebMCP pages follow Chrome's changes |
+| WebMCP Tools skills | `GoogleChromeLabs/webmcp-tools`, folder `webmcp-skills/` (Apache-2.0, "not an officially supported Google product") | designing the tool set, role-playing an agent against it, implementing, auditing and evaluating it (tasks 3.x) | added in task 3.0 with the user's yes |
+| `webmcp-evals` CLI | same repo | test cases that check an agent picks the right tool for a request ("load the Hebrew demo" calls `load_sample`) | task 3.8; runs with a built-in LLM agent (needs an API key, the user's) or a Chrome extension agent, so it runs by hand, not in CI |
+| WebMCP polyfill | same repo, `demos/shared/webmcp-polyfill.js` | Playwright scenarios in Chromium and WebKit get a WebMCP implementation close to Chrome's, instead of a stub of our own | task 3.7 vendors a pinned copy if its license header and size allow; otherwise the stub stays |
+| `agent-ready-website` | ora's skill registry (`npx ax skill agent-ready-website`, checked against a sha256 digest) | a second opinion on the discovery files after task 6.2's audit | read, not installed, unless the user wants it kept |
+
+What the skills say is guidance for the implementing agent, not part of the app: where a skill and this design differ, the checkpoint brings it to the user. Alternatives: writing the tools from the Chrome docs alone (the skills carry the same docs plus the audit and eval steps, and they move with the API); installing every skill found on skills.sh under "webmcp" (unknown authors; only Google's two sources are used).
+
 ## What emulation can't verify
 
 - WebMCP in a real browser with a real agent: Chrome with the WebMCP testing flag and the Model Context Tool Inspector extension, loading a sample and switching a part to Sinsy through the tools (task 7.1). Playwright tests use a stub `modelContext`, so they prove our tools, not Chrome's.

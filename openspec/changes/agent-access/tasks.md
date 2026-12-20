@@ -1,6 +1,6 @@
 # Tasks: Agent access without a backend
 
-Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md). Decision 1 (root files) was made Dec 20: the subpath plus a `VehpuS.github.io` repo with rules per site; the user created that repo the same day. Decisions still open: 4 (origin trial) any time, 5 (the `use-webmcp-tool` dependency) before 3.1, 8 (crawler policy) before 5.1.
+Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md). Decision 1 (root files) was made Dec 20: the subpath plus a `VehpuS.github.io` repo with rules per site; the user created that repo the same day. Decisions still open: 12's skill installs before 3.0, 4 (origin trial) any time, 5 (the `use-webmcp-tool` dependency) before 3.1, 8 (crawler policy) before 5.1.
 
 ## 1. One source for agent-facing text
 
@@ -15,17 +15,20 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 
 ## 3. Tools in the page (WebMCP)
 
+- [ ] 3.0 With the user's yes, add the WebMCP Tools skills from `GoogleChromeLabs/webmcp-tools` (`webmcp-skills/`) with `npx skills add`, pinned in `skills-lock.json` and linked in `.claude/skills/`, and refresh `modern-web-guidance` (Decision 12). Use the design skill to review Decision 6's tool set before 3.1, and note any change in design.md.
 - [ ] 3.1 Ask the user about `use-webmcp-tool` (Decision 5); install it, or write `src/agentTools/useAgentTool.ts` over `document.modelContext` with feature detection, `enabled` and `AbortSignal` clean-up. A test helper `fakeModelContext()` records registrations and runs `execute`. Unit test: nothing registers and nothing is logged without `document.modelContext`.
 - [ ] 3.2 `list_samples`, `load_sample`, `load_musicxml` (5 MB limit, the upload's error messages), registered from `App`. Unit tests through the fake: each result, and that the page shows the loaded score before the call resolves.
 - [ ] 3.3 `get_score` (read-only, untrusted content) and part lookup by id or unique name, with the error that lists the parts. Unit tests.
 - [ ] 3.4 `set_part_voice`, `set_lyrics_language` (score or part, error for oddvoices parts) resolving on ready or failed, honouring the call's `signal`. Unit tests with the fake synthesis clients, including a Sinsy failure and a cancelled wait.
 - [ ] 3.5 `set_part_mix`, `control_playback` (error when audio is blocked until the user interacts), `download_part_audio` (`enabled` only while a part is ready). Unit tests.
 - [ ] 3.6 `agents.md` and `SKILL.md` list the tools from their definitions (names, descriptions, inputs), so they can't drift; regenerate the docs.
-- [ ] 3.7 Fast-lane scenarios with a stub `document.modelContext` added by `addInitScript` (Chromium and WebKit, three viewports): load the Hebrew demo, switch a choir part to Sinsy and wait, mute the alto in phone portrait with the pane unchanged, play and pause; each step checked in the visible controls. The stub calls `execute` the way Chrome does (input object, `{ signal }`).
+- [ ] 3.7 Fast-lane scenarios with the WebMCP Tools polyfill (pinned copy) or, if it can't be vendored, a stub `document.modelContext`, added by `addInitScript` (Chromium and WebKit, three viewports): load the Hebrew demo, switch a choir part to Sinsy and wait, mute the alto in phone portrait with the pane unchanged, play and pause; each step checked in the visible controls. The stub calls `execute` the way Chrome does (input object, `{ signal }`).
+
+- [ ] 3.8 Run the WebMCP Tools audit skill on the finished tools and fix what it finds that fits this design; write `webmcp-evals` cases (one per tool, from requests a singer would make) in `e2e/webmcp-evals/`, run them once by hand with the user's agent or API key, and record the results here.
 
 ## 4. Agent Skill and catalog content
 
-- [ ] 4.1 `skills/singing-synthesis/SKILL.md` (Agent Skills format, `metadata.version` 1.0.0: name, description, when to use, steps in the browser with and without WebMCP, what the app can't do: no server, no accounts, audio stays in the browser). Generated from the same source; unit tests for the front matter rules and for "content changed, version didn't".
+- [ ] 4.1 `skills/singing-synthesis/SKILL.md`, written with Anthropic's `skill-creator` skill (Agent Skills format, `metadata.version` 1.0.0: name, description, when to use, steps in the browser with and without WebMCP, what the app can't do: no server, no accounts, audio stays in the browser). Generated from the same source; unit tests for the front matter rules and for "content changed, version didn't".
 - [ ] 4.2 Generate this site's `public/ai-catalog.json` and `public/ard.json` (served under `/singing-synthesis/`, linked from the page with `<link rel="ai-catalog">`): the web app, the docs, the skill and the in-page tools, no server. Check the field names against the current ARD and AI Catalog specification and examples when writing it; the schema is months old. Unit test: both parse, every URL is `https` on the site and resolves in the build.
 - [ ] 4.4 Skill publishing workflow (Decision 11): `.github/workflows/publish-agent-skill.yml` writes the versioned copy into `public/skills/singing-synthesis/<version>/`, this site's index entry (`public/agent-skills-entry.json`, with the SHA-256 digest), tags `skill-v<version>` and makes a release with the folder as `.tar.gz`. Check whether `npx skills add VehpuS/singing-synthesis --list` also offers the development skills in `.agents/skills/` (with `DISABLE_TELEMETRY=1`, and the user's yes to running that CLI), and keep them out of the listing if it does. Unit tests: a released version's file never changes; the entry's digest equals the file's.
 - [ ] 4.3 Checkpoint: the user confirms Decision 8 (crawler policy) (the user created `VehpuS/VehpuS.github.io` on Dec 20).
@@ -38,7 +41,7 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 ## 6. Deployed checks and docs
 
 - [ ] 6.1 `@deploy` scenarios: under `/singing-synthesis/`, every agent-facing file loads with status 200 and its content type; the page without JavaScript has the description and JSON-LD.
-- [ ] 6.2 After deploy, run `npx ax audit https://vehpus.github.io/singing-synthesis/` once by hand and record its score and top fixes here. Also run `npx ax generate-files` for the site into a scratch folder and compare its `ard.json` and `ai-catalog.json` with ours field by field (it follows ora's reading of the specs, as the user's screenshot of Dec 20 shows); new fixes become follow-ups.
+- [ ] 6.2 After deploy, run `npx ax audit https://vehpus.github.io/singing-synthesis/` once by hand and record its score and top fixes here. Also read ora's `agent-ready-website` skill against our files (Decision 12), and run `npx ax generate-files` for the site into a scratch folder and compare its `ard.json` and `ai-catalog.json` with ours field by field (it follows ora's reading of the specs, as the user's screenshot of Dec 20 shows); new fixes become follow-ups.
 - [ ] 6.3 README ("How agents can use the app": the files, the tools, how to try them with Chrome's WebMCP flag), `CLAUDE.md` (`npm run agent-docs`, the staleness test), e2e README.
 - [ ] 6.4 The discovery check (Decision 10), written test first. 6.4.1: `scripts/agent-docs/check-discovery.mjs` with unit tests on fixtures (a good set passes; a missing file, a wrong content type, a robots rule hiding the page, a dead nested catalog link, a cross-host redirect and a skill whose digest doesn't match each fail with their message); ask about `robots-parser` first. 6.4.2: the deploy gate serves the Pages build and a checkout of `VehpuS/VehpuS.github.io` together and runs the check. 6.4.3: a workflow that runs it against the live host after each Pages deploy and daily. Each failure names the file and the step.
 
