@@ -25,7 +25,7 @@ The app is a static Vite build on GitHub Pages and stays one: everything below i
 
 **Find me: discovery files**
 
-- A `robots` meta tag and the sitemap under the app's path now. robots.txt, `/.well-known/ai-catalog.json` and `/.well-known/ard.json` only count at the root of the host (`vehpus.github.io/`), not under `/singing-synthesis/`, so where they live is a decision for the user (design, Decision 1). Their content is written in this change; where they are served waits on that decision.
+- A `robots` meta tag and the sitemap under the app's path now. robots.txt, `/.well-known/ai-catalog.json` and `/.well-known/ard.json` only count at the root of the host (`vehpus.github.io/`), not under `/singing-synthesis/`, so they go in a user-site repo, `VehpuS/VehpuS.github.io`, that the user will create (chosen Dec 20). Each site keeps its own rules there: robots.txt gets one block of path rules per site, and the root catalog lists each site's own catalog, which this site serves under its path (design, Decision 1).
 - The catalog lists what the app offers agents: the web app, its in-page tools, the markdown docs and an Agent Skill (below), with no MCP server.
 - An Agent Skill, `SKILL.md` served with the site, telling a coding or browsing agent how to use the app (open it, load a score, pick Sinsy and a language, get WAVs out) and what it can't do.
 
@@ -72,5 +72,5 @@ None. The UI is unchanged for people.
 - Build: a script (`scripts/agent-docs/`) generates the HTML description, the markdown pages, llms.txt, the sitemap, the catalog files and `SKILL.md` from one source file (`src/agentDocs/content.ts`), and the languages list from `languages.json`. It runs before `vite build`; its output is checked in under `public/` so `npm run dev` serves it too, and a unit test fails when the checked-in files are stale.
 - Code: `src/agentTools/` (tool definitions over `useSinger`, the part state, `usePartMix` and `usePlayback`), registered once in `App`.
 - Dependency: `use-webmcp-tool` (React hook for WebMCP), if the user agrees (design, Decision 5).
-- Deploy: no change to the Pages workflow; the deploy gate gains `@deploy` scenarios for the new files. A user-site repo or custom domain if the user picks one for the root files (Decision 1).
+- Deploy: no change to the Pages workflow; the deploy gate gains `@deploy` scenarios for the new files. A `VehpuS/VehpuS.github.io` repo, created by the user, for the root robots.txt and catalog (Decision 1).
 - Size: the HTML description adds a few KB to `index.html`; the tools a few KB of JavaScript.

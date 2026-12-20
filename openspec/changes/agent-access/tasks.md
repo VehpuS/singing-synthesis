@@ -1,6 +1,6 @@
 # Tasks: Agent access without a backend
 
-Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md). Decisions the user makes: 1 (root files) after task 4, 4 (origin trial) any time, 5 (the `use-webmcp-tool` dependency) before 3.1, 8 (crawler policy) before 5.1.
+Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md). Decision 1 (root files) was made Dec 20: the subpath plus a `VehpuS.github.io` repo with rules per site. Decisions still open: 4 (origin trial) any time, 5 (the `use-webmcp-tool` dependency) before 3.1, 8 (crawler policy) before 5.1.
 
 ## 1. One source for agent-facing text
 
@@ -26,13 +26,13 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 ## 4. Agent Skill and catalog content
 
 - [ ] 4.1 `public/SKILL.md` (Agent Skills format: name, description, when to use, steps in the browser with and without WebMCP, what the app can't do: no server, no accounts, audio stays in the browser). Generated from the same source.
-- [ ] 4.2 Generate `ai-catalog.json` and `ard.json` content into `agent-docs-root/.well-known/` (not served yet): the web app, the docs, the skill and the in-page tools, no server. Check the field names against the current ARD and AI Catalog specification and examples when writing it; the schema is months old. Unit test: both parse, every URL is `https` on the site and resolves in the build.
-- [ ] 4.3 Checkpoint: the user picks Decision 1 (A subpath only, B a `VehpuS.github.io` repo, C a custom domain) and Decision 8 (crawler policy).
+- [ ] 4.2 Generate this site's `public/ai-catalog.json` and `public/ard.json` (served under `/singing-synthesis/`, linked from the page with `<link rel="ai-catalog">`): the web app, the docs, the skill and the in-page tools, no server. Check the field names against the current ARD and AI Catalog specification and examples when writing it; the schema is months old. Unit test: both parse, every URL is `https` on the site and resolves in the build.
+- [ ] 4.3 Checkpoint: the user confirms Decision 8 (crawler policy) and says whether `VehpuS/VehpuS.github.io` exists yet (creating it, public, is the user's step).
 
 ## 5. Root files (after 4.3)
 
-- [ ] 5.1 Write `robots.txt` from Decision 8, with a `Sitemap:` line, into `agent-docs-root/`.
-- [ ] 5.2 If B: a pull request in `VehpuS/VehpuS.github.io` (with the user's yes for that repo) adding `robots.txt` and `.well-known/` from `agent-docs-root/`, and a CI check in this repo that fails when they differ from the generated copies. If C: move them into `public/`, set the domain in Pages and the one URL constant, and update the Open Graph tags and `--base`. If A: drop `agent-docs-root/` from the build and note it in the README.
+- [ ] 5.1 Generate this site's robots.txt block (Decision 8: one group per crawler named, `Allow: /singing-synthesis/`, its `Sitemap:` line) between `# begin singing-synthesis` and `# end singing-synthesis` lines, and its root catalog entry (a nested `application/ai-catalog+json` entry pointing to `/singing-synthesis/ai-catalog.json`), into `agent-docs-root/` (not deployed). Unit test: the block has only rules under `/singing-synthesis/` and the entry parses.
+- [ ] 5.2 Once the user has created `VehpuS/VehpuS.github.io`: a pull request there (attached with the user's yes) adding `robots.txt` built from per-site blocks, `/.well-known/ai-catalog.json` and `ard.json` listing one nested entry per site, a short README saying each site owns its block, and a Pages workflow with no Jekyll so `.well-known/` is served. The root repo's CI checks the joined file: every block keeps to its own path, and it warns when one block names a crawler that another block covers only through `*`. Then a scheduled CI check in this repo that fetches the live root files and fails when this site's block or entry differs from the generated one.
 
 ## 6. Deployed checks and docs
 
@@ -52,3 +52,4 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 - [ ] A.2 `load_score_from_url`: fetch MusicXML from a URL the agent gives (CORS limits which hosts work; treat the content as untrusted). Seen while choosing the tool set.
 - [ ] A.3 WebMCP origin trial token (Decision 4), once the user wants visitors' Chrome agents to see the tools; the trial's origin is `https://vehpus.github.io`, so it covers every project site on that host.
 - [ ] A.4 More tools: edit lyrics (and a word's language), tempo, chord splitting, once 3.x shows how agents use the first set.
+- [ ] A.5 Other sites on `vehpus.github.io` can add their own robots.txt block and catalog entry to `VehpuS.github.io` the same way; each is a change in that site's repo.

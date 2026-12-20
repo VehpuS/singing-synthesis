@@ -41,21 +41,40 @@ The site SHALL serve `llms.txt` at its root path, following the llms.txt format 
 
 ### Requirement: Sitemap and crawler policy
 
-The site SHALL serve `sitemap.xml` listing the page and the markdown pages, SHALL link it from the page, and SHALL state its crawler policy in a `robots` meta tag. Where the site is served from a host root it controls (design, Decision 1), the same policy and a `Sitemap:` line SHALL be served at `/robots.txt`.
+The site SHALL serve `sitemap.xml` listing the page and the markdown pages, SHALL link it from the page, and SHALL state its crawler policy in a `robots` meta tag. The site SHALL also provide its block for the host's `/robots.txt` (served from the `VehpuS.github.io` repo, design Decision 1): rules only for paths under its own base path and its `Sitemap:` line, between comment lines naming the site.
 
 #### Scenario: Under the project path
 
 - **GIVEN** the site is served at `/singing-synthesis/`
 - **THEN** `sitemap.xml` is served there, the page links it, and the page has a `robots` meta tag allowing indexing
 
-### Requirement: Agent catalog and skill
+#### Scenario: The root block stays in its lane
 
-The build SHALL produce an Agentic Resource Discovery manifest (`ard.json`) and an AI catalog (`ai-catalog.json`) describing what the app offers agents (the web app, its in-page tools, the markdown docs and an Agent Skill), naming no server, and an Agent Skill (`SKILL.md`) that tells an agent how to use the app and what it can't do. The catalog files SHALL be served from `/.well-known/` at a host root only where the user has chosen one (design, Decision 1).
+- **WHEN** the site's robots.txt block is generated
+- **THEN** every `Allow` and `Disallow` path in it starts with `/singing-synthesis/`, and it names the site's sitemap
+
+### Requirement: Agent catalog
+
+The site SHALL serve an AI catalog (`ai-catalog.json`) and an Agentic Resource Discovery manifest (`ard.json`) under its own base path, linked from the page, listing what the app offers agents (the web app, its in-page tools, the markdown docs and the Agent Skill) and naming no server. It SHALL also provide one nested-catalog entry pointing to them for the host's `/.well-known/ai-catalog.json` (design, Decision 1).
 
 #### Scenario: The catalog points only at static files
 
 - **WHEN** the generated catalog is checked
 - **THEN** it parses as JSON, every URL in it is an `https` URL on the site that resolves to a file in the build, and it lists no MCP server, API or sign-in
+
+#### Scenario: The root entry points to the site's own catalog
+
+- **WHEN** the site's entry for the host's catalog is generated
+- **THEN** it has type `application/ai-catalog+json` and its URL is the site's own `ai-catalog.json` under `/singing-synthesis/`
+
+### Requirement: Agent Skill
+
+The site SHALL serve an Agent Skill (`SKILL.md`) that tells an agent how to use the app, with and without WebMCP, and what it can't do.
+
+#### Scenario: The skill names every tool
+
+- **WHEN** the generated `SKILL.md` is checked
+- **THEN** it has the Agent Skills front matter (name, description) and names every tool the app registers
 
 ### Requirement: One source for agent-facing text
 

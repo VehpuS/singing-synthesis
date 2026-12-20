@@ -12,8 +12,8 @@ Status: **established** (a standard or long-settled convention, read by major cr
 
 | Row | Item | Status | Static fit | In this change |
 |---|---|---|---|---|
-| Find me | robots.txt (crawler policy by bot) | established (RFC 9309) | yes, but only at the host root | content now; placement is Decision 1 |
-| Find me | ai-catalog.json, ard.json (Agentic Resource Discovery, Google, Microsoft and Hugging Face) | early (published 2026; ARD's contact protocol is an Internet-Draft) | yes, but `/.well-known/` is at the host root | content now; placement is Decision 1 |
+| Find me | robots.txt (crawler policy by bot) | established (RFC 9309) | yes, but only at the host root | yes, in a `VehpuS.github.io` repo with a section per site (Decision 1) |
+| Find me | ai-catalog.json, ard.json (Agentic Resource Discovery, Google, Microsoft and Hugging Face) | early (published 2026; ARD's contact protocol is an Internet-Draft) | yes, but `/.well-known/` is at the host root | yes: this site's own catalog under its path, listed from a root catalog in `VehpuS.github.io` (Decision 1) |
 | Find me | MCP Registry | early (preview, data resets possible) | only for a published package (npm, PyPI, OCI, MCPB) or a remote server | no; follow-up A.1 |
 | Find me | Storefronts (ChatGPT, Claude, Meta Muse) | established for MCP servers and apps | no: they list MCP servers or apps | no |
 | Find me | poppy.json (Personal Agent Protocol 1.0, Sierra, Nov 2026) | speculative | no: it describes customer accounts, OAuth scopes and MCP endpoints | no |
@@ -35,17 +35,23 @@ Trust me, Pay me and Show me were not researched past what decides scope: each n
 
 ## Decisions
 
-### Decision 1: Where root-only files go (the user's choice)
+### Decision 1: Where root-only files go (chosen Dec 20: A and B, with rules per site)
 
 robots.txt is read only at `https://host/robots.txt` (RFC 9309), and well-known URIs only at `https://host/.well-known/…` (RFC 8615). The app is served at `vehpus.github.io/singing-synthesis/`, so `robots.txt`, `ai-catalog.json` and `ard.json` placed in this build would be ignored. llms.txt, the sitemap, the markdown pages, the JSON-LD and WebMCP all work under the subpath.
 
 Options:
 
 - **A. Subpath only.** Ship everything that works under `/singing-synthesis/`; use a `robots` meta tag and a `<link rel="sitemap">`; publish no catalog. No setup; crawlers fall back to their defaults for the host.
-- **B. A user-site repo, `VehpuS/VehpuS.github.io`.** It serves `vehpus.github.io/` itself, so it can hold robots.txt and `/.well-known/ai-catalog.json` and `ard.json` that point into `/singing-synthesis/`. Free and still static. But it is one host for all of the user's project sites (choir-lms, tab suspender and any other Pages site), so its robots.txt and catalog speak for all of them, and it is a second repo to keep in step.
+- **B. A user-site repo, `VehpuS/VehpuS.github.io`.** It serves `vehpus.github.io/` itself, so it can hold robots.txt and `/.well-known/ai-catalog.json` and `ard.json` that point into `/singing-synthesis/`. Free and still static. But it is one host for all of the user's project sites, so its robots.txt and catalog speak for all of them, and it is a second repo to keep in step.
 - **C. A custom domain for the app** (for example `sing.example`). Every file lives in this repo's `public/`. Costs a domain and DNS setup, and changes the site's address (Open Graph tags, links, the `--base` path).
 
-Recommendation: do A in this change (tasks 1 to 4 need nothing else), and write the root files' content so they can be dropped into B or C later (task 5). The user picks B, C or "A only" at the checkpoint after task 4. I couldn't check from here whether a `VehpuS.github.io` repo already exists.
+The user chose (Dec 20): "Path + the vehpus.github.io repo if we can create scoped notes per specific site". Both files can be scoped per site, so the root repo holds a thin layer and each site keeps its own rules:
+
+- **robots.txt** rules match path prefixes (RFC 9309), so each site's block holds only `Allow` and `Disallow` lines under its own path (`/singing-synthesis/`) and its own `Sitemap:` line (a file may list several). Groups naming the same crawler in different blocks are merged into one (RFC 9309, section 2.2.1), so each block can carry its own groups. One limit: once any block names a crawler (say `GPTBot`), that crawler ignores every `User-agent: *` group, so a site whose `*` rules should also bind that crawler must repeat them under its name. A generated check (task 5.2) flags this. The root file is the blocks joined, each between `# begin <site>` and `# end <site>` comment lines, and each site's block is generated in its own repo.
+- **The catalog** can nest: an AI Catalog entry of type `application/ai-catalog+json` points to another catalog. So this site serves its own `ai-catalog.json` (and `ard.json`) under `/singing-synthesis/`, linked from its page with `<link rel="ai-catalog">`, and the root `/.well-known/ai-catalog.json` lists one nested entry per site. A site's resources and wording live only in its own repo. Whether ARD indexers follow nested catalogs and `<link rel>` pointers as readily as the well-known file isn't documented yet; the root entry covers that case.
+- Creating `VehpuS/VehpuS.github.io` is the user's step: GitHub Pages serves a free user site only from a public repo, and it then answers for `vehpus.github.io/` itself (a 404 page there covers paths no project site serves). Once it exists, task 5.2 adds the files there in a pull request.
+
+Everything in tasks 1 to 4 works under the subpath alone (option A), so the work doesn't wait on the root repo.
 
 ### Decision 2: A visible HTML description in `#root`, generated at build
 
@@ -107,7 +113,7 @@ There is no agent mode. A tool's effect appears in the controls a person uses (t
 
 ### Decision 8: Crawler policy (the user's choice)
 
-robots.txt (where Decision 1 lets it count) and the `robots` meta tag allow every crawler, AI crawlers included: the app is free and GPL-licensed and the user wants it found. The user may prefer to block training crawlers (GPTBot, ClaudeBot, Google-Extended, CCBot) while allowing search and agent fetchers; that is a few lines either way. Cloudflare's `Content-Signal` lines are a proposal few crawlers read; left out.
+robots.txt (this site's block in the root file, Decision 1) and the `robots` meta tag allow every crawler, AI crawlers included: the app is free and GPL-licensed and the user wants it found. The user may prefer to block training crawlers (GPTBot, ClaudeBot, Google-Extended, CCBot) while allowing search and agent fetchers; that is a few lines either way. Cloudflare's `Content-Signal` lines are a proposal few crawlers read; left out.
 
 ### Decision 9: Our own checks instead of a hosted score
 
