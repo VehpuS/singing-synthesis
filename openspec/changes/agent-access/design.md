@@ -15,8 +15,8 @@ Status: **established** (a standard or long-settled convention, read by major cr
 | Find me | robots.txt (crawler policy by bot) | established (RFC 9309) | yes, but only at the host root | yes, in a `VehpuS.github.io` repo with a section per site (Decision 1) |
 | Find me | ai-catalog.json, ard.json (Agentic Resource Discovery, Google, Microsoft and Hugging Face) | early (published 2026; ARD's contact protocol is an Internet-Draft) | yes, but `/.well-known/` is at the host root | yes: this site's own catalog under its path, listed from a root catalog in `VehpuS.github.io` (Decision 1) |
 | Find me | MCP Registry | early (preview, data resets possible) | only for a published package (npm, PyPI, OCI, MCPB) or a remote server | no; follow-up A.1 |
-| Find me | Storefronts (ChatGPT, Claude, Meta Muse) | established for MCP servers and apps | no: they list MCP servers or apps | no |
-| Find me | poppy.json (Personal Agent Protocol 1.0, Sierra, Nov 2026) | speculative | mostly no: it describes customer accounts, OAuth scopes and MCP endpoints; a signed-out mode may fit (follow-up A.6) | no |
+| Find me | Storefronts (ChatGPT, Claude, Meta Muse) | established | yes for Claude and ChatGPT: both directories list skills-only plugins, with no server (rechecked Dec 20); Meta Muse not checked | yes, a skills-only plugin (Decision 13) |
+| Find me | poppy.json (Personal Agent Protocol 1.0, Sierra, Nov 2026) | speculative | yes: 1.0 accepts a website-only file (no `auth`), and agents then browse the site signed out (rechecked Dec 20) | yes, at the host root (Decision 14) |
 | Read me | Server-rendered HTML | established | as a build-time HTML description (Decision 2) | yes |
 | Read me | Structured data (schema.org JSON-LD) | established | yes | yes |
 | Read me | Markdown pages | established practice | yes, as `.md` files (no content negotiation) | yes |
@@ -25,7 +25,7 @@ Status: **established** (a standard or long-settled convention, read by major cr
 | Use me | CLI and skills | established (Agent Skills); skill discovery at `/.well-known/agent-skills/` early (draft 0.2.0) | a `SKILL.md` file and its index, yes; a CLI needs a package | skill yes, published three ways (Decision 11); CLI follow-up A.1 |
 | Use me | MCP server | established | only a local one (stdio, on the user's machine) | follow-up A.1 |
 | Use me | OpenAPI, NLWeb, A2A | established (OpenAPI), early (NLWeb, A2A) | no: they describe or are HTTP endpoints | no |
-| Trust me | Web Bot Auth, auth.md, OAuth and CIMD, Poppy, TAP | early or speculative | no: about signing in and identifying bots to a server | no |
+| Trust me | Web Bot Auth, auth.md, OAuth and CIMD, Poppy sign-in, TAP | early or speculative | no: about signing in and identifying bots to a server | no |
 | Pay me | x402, MPP, UCP, ACP, AP2 | early or speculative | no: nothing is sold | no |
 | Show me | MCP Apps, plugin extensions, Intelligent UI, A2UI, AG-UI | early | no: drawn by an agent host from an MCP server or agent backend | no |
 | Fix it | `npx ax audit` (ora) | speculative (one vendor's score) | runs on ora's hosted service, rate-limited, MIT CLI | manual run only (task 6.2) |
@@ -170,6 +170,24 @@ The user asked that the plan use "standard skills to set up some of the agent ac
 | `agent-ready-website` | ora's skill registry (`npx ax skill agent-ready-website`, checked against a sha256 digest) | a second opinion on the discovery files after task 6.2's audit | read, not installed, unless the user wants it kept |
 
 What the skills say is guidance for the implementing agent, not part of the app: where a skill and this design differ, the checkpoint brings it to the user. Alternatives: writing the tools from the Chrome docs alone (the skills carry the same docs plus the audit and eval steps, and they move with the API); installing every skill found on skills.sh under "webmcp" (unknown authors; only Google's two sources are used).
+
+### Decision 13: Agent stores through a skills-only plugin (asked about Dec 20)
+
+The first draft ruled storefronts out as needing an MCP server. Rechecked after the user asked: Anthropic's directory lists a "plugin bundle" (skills, commands, agents, hooks, MCP references, "whatever the plugin contains") from a public GitHub repository, and ChatGPT's directory guidelines cover "MCP and skills-only plugins". So the app's skill can be listed in both with no server.
+
+- **One plugin folder,** `agent-plugin/`, generated from the same source as the skill: the plugin manifest each store reads (Claude's `.claude-plugin/plugin.json`; ChatGPT's format looked up at task 4.5) and a copy of `skills/singing-synthesis/`, kept in step by the staleness test. Claude's directory picks up each commit on the tracked branch after a scan, so a new skill version reaches the listing without a resubmission.
+- **A privacy page,** `privacy.md` and a link from the page: ChatGPT requires a published policy (what is collected, why, who receives it, how long, what controls users have). For this app the honest answer is short: scores, audio and settings stay in the browser, and the site's host (GitHub Pages) keeps its own logs.
+- **Submitting is the user's step:** Claude's needs a paid Claude plan and the developer portal (the first organization to submit a repository folder owns the listing); ChatGPT's needs identity verification in the OpenAI Platform dashboard and a support contact. Both accept their directory terms. The plan prepares everything up to the submit button (task 7.5).
+- **Meta Muse** wasn't checked; the slide lists it as "API or MCP". Follow-up A.8.
+- **Name:** the listings use the product's name, MusicXML Singer (chosen Dec 20 for the launch); the skill's id stays `singing-synthesis`, after the repository.
+
+### Decision 14: A website-only poppy.json (asked about Dec 20)
+
+The first draft ruled Poppy out as being about customer accounts. Poppy 1.0 needs only `protocol_version`, `organization` (`name`, `domain`) and at least one of `agent`, `apis` or `web`; without `auth` a company "can offer signed-out Sessions", and with a `web` object and no browser-session endpoint, personal agents "browse the site as ordinary signed-out visitors". So a three-field file at `https://vehpus.github.io/.well-known/poppy.json` is valid and costs little.
+
+- It speaks for the whole host: `organization.domain` must be the host that serves it, and Poppy has no per-path scope, so it names the user as the organization and covers every site on `vehpus.github.io`. It lives in the root repo beside the other host files, not in this site's block.
+- What it gains is uncertain: the spec leaves it to each personal agent which companies it uses the protocol with, and says nothing of how one treats a website-only file. Its value is telling personal agents (Meta Muse among them) that browsing is welcome.
+- The rest of the 1.0 spec (the last part of the page wasn't read) is checked at task 5.2, and the discovery check validates the file.
 
 ## What emulation can't verify
 

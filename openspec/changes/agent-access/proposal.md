@@ -29,6 +29,11 @@ The app is a static Vite build on GitHub Pages and stays one: everything below i
 - The catalog lists what the app offers agents: the web app, its in-page tools, the markdown docs and an Agent Skill (below), with no MCP server.
 - An Agent Skill, `singing-synthesis`, telling a coding or browsing agent how to use the app (open it, load a score, pick Sinsy and a language, get WAVs out) and what it can't do. A publishing workflow releases it three ways (the user asked for this, Dec 20): as a folder in the repo (`skills/singing-synthesis/`) to copy, through `npx skills add VehpuS/singing-synthesis`, and from a URL listed in the host's `/.well-known/agent-skills/index.json` with its digest. Each version is served at its own path so the index's digest never goes stale (design, Decision 11).
 
+**Find me in agent stores, and poppy.json**
+
+- The skill, packaged as a skills-only plugin, ready to list in Anthropic's directory and ChatGPT's (both list plugins without a server), with a short privacy page that ChatGPT requires. Submitting is the user's step (design, Decision 13).
+- A website-only `poppy.json` at the host root telling personal agents they may browse the sites signed out (design, Decision 14).
+
 **Use me: tools in the page (WebMCP)**
 
 - When the browser offers WebMCP (`document.modelContext`), the app registers tools that do what the UI does, through the same state, so the screen always shows what the agent did: list and load the samples, load MusicXML text, describe the loaded score and each part's state, set a part's voice and lyrics language, mute, solo and set volume, play, pause, seek and stop, and download a part's WAV.
@@ -43,8 +48,8 @@ The app is a static Vite build on GitHub Pages and stays one: everything below i
 
 Out of scope:
 
-- Anything that needs a server of ours: a remote MCP server, OpenAPI, NLWeb, A2A, MCP Apps, ChatGPT or Claude storefront listings (they list MCP servers), and content negotiation (`Accept: text/markdown`) on the same URL.
-- Trust me and Pay me (Web Bot Auth, auth.md, OAuth and CIMD, Poppy, TAP, x402, MPP, UCP, ACP, AP2): the app has no accounts, no customers and nothing to sell.
+- Anything that needs a server of ours: a remote MCP server, OpenAPI, NLWeb, A2A, MCP Apps, a connector listing in an agent store, and content negotiation (`Accept: text/markdown`) on the same URL.
+- Trust me and Pay me (Web Bot Auth, auth.md, OAuth and CIMD, Poppy's sign-in, TAP, x402, MPP, UCP, ACP, AP2): the app has no accounts, no customers and nothing to sell.
 - A local MCP server or CLI that runs the engines in Node (`npx`), and listing it in the MCP Registry. It needs no backend and the Sinsy engine already has a Node build, but it is a product of its own with an npm package to publish; follow-up A.1.
 - A WebMCP origin trial token (design, Decision 4).
 - Using `npx ax audit` as a CI gate: it scores on ora's hosted service, so CI would depend on a third party's uptime and rate limit. A manual run is task 6.2.

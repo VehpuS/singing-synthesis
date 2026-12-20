@@ -138,3 +138,26 @@ The project SHALL check, before each deploy, after each deploy and daily, that a
 - **GIVEN** the site and the root repo are deployed
 - **WHEN** the daily check runs against `https://vehpus.github.io`
 - **THEN** it passes, or the workflow fails with the broken step
+
+### Requirement: A skills-only plugin for agent stores
+
+The project SHALL keep a plugin folder that packages the Agent Skill for Anthropic's directory and ChatGPT's, with no server, generated from the same source as the skill, and SHALL serve a privacy page saying what the app collects.
+
+#### Scenario: The plugin's skill matches the published skill
+
+- **WHEN** the unit tests run
+- **THEN** the skill inside the plugin folder is byte-identical to `skills/singing-synthesis/SKILL.md`, and each manifest parses and names that skill
+
+#### Scenario: The privacy page is reachable
+
+- **WHEN** the discovery check runs
+- **THEN** `privacy.md` answers 200 and is linked from the page and from `llms.txt`
+
+### Requirement: A website-only poppy.json at the host root
+
+The host SHALL serve `/.well-known/poppy.json` with protocol version 1.0, an organization whose domain is the serving host, and a `web` object with no browser-session endpoint and no `auth`, so personal agents browse signed out.
+
+#### Scenario: Valid and served without a cross-host redirect
+
+- **WHEN** the discovery check fetches `https://vehpus.github.io/.well-known/poppy.json`
+- **THEN** it answers 200 as JSON at exactly that path, `organization.domain` is `vehpus.github.io`, and it has `web` and no `auth`
