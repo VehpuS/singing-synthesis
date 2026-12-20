@@ -16,7 +16,7 @@ Status: **established** (a standard or long-settled convention, read by major cr
 | Find me | ai-catalog.json, ard.json (Agentic Resource Discovery, Google, Microsoft and Hugging Face) | early (published 2026; ARD's contact protocol is an Internet-Draft) | yes, but `/.well-known/` is at the host root | yes: this site's own catalog under its path, listed from a root catalog in `VehpuS.github.io` (Decision 1) |
 | Find me | MCP Registry | early (preview, data resets possible) | only for a published package (npm, PyPI, OCI, MCPB) or a remote server | no; follow-up A.1 |
 | Find me | Storefronts (ChatGPT, Claude, Meta Muse) | established for MCP servers and apps | no: they list MCP servers or apps | no |
-| Find me | poppy.json (Personal Agent Protocol 1.0, Sierra, Nov 2026) | speculative | no: it describes customer accounts, OAuth scopes and MCP endpoints | no |
+| Find me | poppy.json (Personal Agent Protocol 1.0, Sierra, Nov 2026) | speculative | mostly no: it describes customer accounts, OAuth scopes and MCP endpoints; a signed-out mode may fit (follow-up A.6) | no |
 | Read me | Server-rendered HTML | established | as a build-time HTML description (Decision 2) | yes |
 | Read me | Structured data (schema.org JSON-LD) | established | yes | yes |
 | Read me | Markdown pages | established practice | yes, as `.md` files (no content negotiation) | yes |
@@ -49,7 +49,7 @@ The user chose (Dec 20): "Path + the vehpus.github.io repo if we can create scop
 
 - **robots.txt** rules match path prefixes (RFC 9309), so each site's block holds only `Allow` and `Disallow` lines under its own path (`/singing-synthesis/`) and its own `Sitemap:` line (a file may list several). Groups naming the same crawler in different blocks are merged into one (RFC 9309, section 2.2.1), so each block can carry its own groups. One limit: once any block names a crawler (say `GPTBot`), that crawler ignores every `User-agent: *` group, so a site whose `*` rules should also bind that crawler must repeat them under its name. A generated check (task 5.2) flags this. The root file is the blocks joined, each between `# begin <site>` and `# end <site>` comment lines, and each site's block is generated in its own repo.
 - **The catalog** can nest: an AI Catalog entry of type `application/ai-catalog+json` points to another catalog. So this site serves its own `ai-catalog.json` (and `ard.json`) under `/singing-synthesis/`, linked from its page with `<link rel="ai-catalog">`, and the root `/.well-known/ai-catalog.json` lists one nested entry per site. A site's resources and wording live only in its own repo. Whether ARD indexers follow nested catalogs and `<link rel>` pointers as readily as the well-known file isn't documented yet; the root entry covers that case.
-- Creating `VehpuS/VehpuS.github.io` is the user's step: GitHub Pages serves a free user site only from a public repo, and it then answers for `vehpus.github.io/` itself (a 404 page there covers paths no project site serves). Once it exists, task 5.2 adds the files there in a pull request.
+- The user created `VehpuS/VehpuS.github.io` on Dec 20. GitHub Pages serves a free user site only from a public repo, and it then answers for `vehpus.github.io/` itself (a 404 page there covers paths no project site serves). Task 5.2 adds the files there in a pull request.
 
 Everything in tasks 1 to 4 works under the subpath alone (option A), so the work doesn't wait on the root repo.
 
@@ -118,6 +118,26 @@ robots.txt (this site's block in the root file, Decision 1) and the `robots` met
 ### Decision 9: Our own checks instead of a hosted score
 
 `npx ax audit` sends the URL to ora's service, which scores it (30 scans a day per IP, exit code 3 on API failure), so a CI gate would fail when their service does. The checks we need are local and specific: files exist and parse, links resolve inside the build, content types are right on the deployed path, tools work. One manual `ax audit` run after deploy (task 6.2) shows what a third-party scorer still flags; its fixes become follow-ups.
+
+### Decision 10: A discovery check that walks the files as an agent would (asked for Dec 20)
+
+The user asked for "a test to ensure the discovery files are working properly". Unit tests on generated files (tasks 1.2, 4.2, 5.1) prove the files are well formed, not that an agent arriving at `vehpus.github.io` can follow them. So one script, `scripts/agent-docs/check-discovery.mjs <host> <base path>`, walks the trail from the host's root, with no third-party service:
+
+1. `/robots.txt`: status 200, `text/plain`, parsed by RFC 9309's rules (groups for the same crawler merged, longest match wins). For `*` and each crawler the policy names (Decision 8), the page, `llms.txt`, the markdown pages, the catalog files and `SKILL.md` under `/singing-synthesis/` are allowed, and this site's `Sitemap:` line is present.
+2. `sitemap.xml`: parses, and every `<loc>` answers 200.
+3. `llms.txt`: has the format's heading and summary, and every link answers 200 with a fitting content type.
+4. `/.well-known/ai-catalog.json` and `/.well-known/ard.json` at the root: 200, `application/json`, no redirect to another host, parse, and contain this site's nested entry; following it reaches `/singing-synthesis/ai-catalog.json`, whose every entry URL answers 200 with a fitting content type. Where the AI Catalog or ARD publishes a JSON Schema, a pinned copy in the repo validates them.
+5. The page without JavaScript: one `WebApplication` JSON-LD block that parses, `<link rel="ai-catalog">` and `<link rel="sitemap">` that resolve, the description's links answer 200.
+
+Each failure names the file, the step and what was expected. The script runs in three places:
+
+- **Before deploy (the deploy gate):** the Playwright web server for `@deploy` serves the Pages build under `/singing-synthesis/` and a copy of the root repo's files (checked out in the workflow) at `/`, so a broken file stops the upload.
+- **After deploy and daily:** a workflow in this repo runs it against the live `https://vehpus.github.io` after each Pages deploy and on a daily schedule, so a change in the root repo that breaks this site's trail fails here (GitHub emails the failure).
+- **In `VehpuS/VehpuS.github.io`:** its CI runs the same script, fetched from this repo at a pinned commit, for every site whose block it holds, before and after its own deploy.
+
+The script has its own unit tests on fixtures: a good set passes, and each kind of break (a missing file, a wrong content type, a robots rule that blocks the page, a nested catalog link that 404s, a cross-host redirect) fails with its message. Alternatives: `ax audit` as the check (a hosted score, not a pass or fail on our trail, Decision 9); Playwright alone (fine for the page, awkward for robots parsing and JSON walking, so Playwright only serves the files and the script does the walking).
+
+The robots.txt parser: a small, well-used package (`robots-parser`) if the user agrees to the dependency, otherwise a parser of our own with RFC 9309's test cases.
 
 ## What emulation can't verify
 

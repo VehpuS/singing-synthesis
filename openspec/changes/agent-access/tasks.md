@@ -1,6 +1,6 @@
 # Tasks: Agent access without a backend
 
-Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md). Decision 1 (root files) was made Dec 20: the subpath plus a `VehpuS.github.io` repo with rules per site. Decisions still open: 4 (origin trial) any time, 5 (the `use-webmcp-tool` dependency) before 3.1, 8 (crawler policy) before 5.1.
+Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md). Decision 1 (root files) was made Dec 20: the subpath plus a `VehpuS.github.io` repo with rules per site; the user created that repo the same day. Decisions still open: 4 (origin trial) any time, 5 (the `use-webmcp-tool` dependency) before 3.1, 8 (crawler policy) before 5.1.
 
 ## 1. One source for agent-facing text
 
@@ -27,18 +27,19 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 
 - [ ] 4.1 `public/SKILL.md` (Agent Skills format: name, description, when to use, steps in the browser with and without WebMCP, what the app can't do: no server, no accounts, audio stays in the browser). Generated from the same source.
 - [ ] 4.2 Generate this site's `public/ai-catalog.json` and `public/ard.json` (served under `/singing-synthesis/`, linked from the page with `<link rel="ai-catalog">`): the web app, the docs, the skill and the in-page tools, no server. Check the field names against the current ARD and AI Catalog specification and examples when writing it; the schema is months old. Unit test: both parse, every URL is `https` on the site and resolves in the build.
-- [ ] 4.3 Checkpoint: the user confirms Decision 8 (crawler policy) and says whether `VehpuS/VehpuS.github.io` exists yet (creating it, public, is the user's step).
+- [ ] 4.3 Checkpoint: the user confirms Decision 8 (crawler policy) (the user created `VehpuS/VehpuS.github.io` on Dec 20).
 
 ## 5. Root files (after 4.3)
 
 - [ ] 5.1 Generate this site's robots.txt block (Decision 8: one group per crawler named, `Allow: /singing-synthesis/`, its `Sitemap:` line) between `# begin singing-synthesis` and `# end singing-synthesis` lines, and its root catalog entry (a nested `application/ai-catalog+json` entry pointing to `/singing-synthesis/ai-catalog.json`), into `agent-docs-root/` (not deployed). Unit test: the block has only rules under `/singing-synthesis/` and the entry parses.
-- [ ] 5.2 Once the user has created `VehpuS/VehpuS.github.io`: a pull request there (attached with the user's yes) adding `robots.txt` built from per-site blocks, `/.well-known/ai-catalog.json` and `ard.json` listing one nested entry per site, a short README saying each site owns its block, and a Pages workflow with no Jekyll so `.well-known/` is served. The root repo's CI checks the joined file: every block keeps to its own path, and it warns when one block names a crawler that another block covers only through `*`. Then a scheduled CI check in this repo that fetches the live root files and fails when this site's block or entry differs from the generated one.
+- [ ] 5.2 A pull request in `VehpuS/VehpuS.github.io` (created by the user Dec 20) (attached with the user's yes) adding `robots.txt` built from per-site blocks, `/.well-known/ai-catalog.json` and `ard.json` listing one nested entry per site, a short README saying each site owns its block, and a Pages workflow with no Jekyll so `.well-known/` is served. The root repo's CI checks the joined file: every block keeps to its own path, and it warns when one block names a crawler that another block covers only through `*`. Its CI also runs the discovery check (6.4) for every site it holds a block for, before and after deploy.
 
 ## 6. Deployed checks and docs
 
 - [ ] 6.1 `@deploy` scenarios: under `/singing-synthesis/`, every agent-facing file loads with status 200 and its content type; the page without JavaScript has the description and JSON-LD.
-- [ ] 6.2 After deploy, run `npx ax audit https://vehpus.github.io/singing-synthesis/` once by hand and record its score and top fixes here; new fixes become follow-ups.
+- [ ] 6.2 After deploy, run `npx ax audit https://vehpus.github.io/singing-synthesis/` once by hand and record its score and top fixes here. Also run `npx ax generate-files` for the site into a scratch folder and compare its `ard.json` and `ai-catalog.json` with ours field by field (it follows ora's reading of the specs, as the user's screenshot of Dec 20 shows); new fixes become follow-ups.
 - [ ] 6.3 README ("How agents can use the app": the files, the tools, how to try them with Chrome's WebMCP flag), `CLAUDE.md` (`npm run agent-docs`, the staleness test), e2e README.
+- [ ] 6.4 The discovery check (Decision 10), written test first. 6.4.1: `scripts/agent-docs/check-discovery.mjs` with unit tests on fixtures (a good set passes; a missing file, a wrong content type, a robots rule hiding the page, a dead nested catalog link and a cross-host redirect each fail with their message); ask about `robots-parser` first. 6.4.2: the deploy gate serves the Pages build and a checkout of `VehpuS/VehpuS.github.io` together and runs the check. 6.4.3: a workflow that runs it against the live host after each Pages deploy and daily. Each failure names the file and the step.
 
 ## 7. Manual checks (the user)
 
@@ -53,3 +54,4 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 - [ ] A.3 WebMCP origin trial token (Decision 4), once the user wants visitors' Chrome agents to see the tools; the trial's origin is `https://vehpus.github.io`, so it covers every project site on that host.
 - [ ] A.4 More tools: edit lyrics (and a word's language), tempo, chord splitting, once 3.x shows how agents use the first set.
 - [ ] A.5 Other sites on `vehpus.github.io` can add their own robots.txt block and catalog entry to `VehpuS.github.io` the same way; each is a change in that site's repo.
+- [ ] A.6 `poppy.json`: ora's generator writes a Personal Agent Protocol file that lets personal agents browse a site signed out (seen in the user's screenshot, Dec 20, as draft 0.2; the published spec is 1.0). Check whether 1.0 keeps a signed-out mode worth serving for a site with no accounts.

@@ -95,3 +95,25 @@ The deployed site SHALL serve each agent-facing file under its base path with a 
 - **GIVEN** the Pages build served under `/singing-synthesis/`
 - **WHEN** the `@deploy` scenarios run
 - **THEN** each file loads with status 200 and an expected content type
+
+### Requirement: Discovery files are checked end to end
+
+The project SHALL check, before each deploy, after each deploy and daily, that an agent starting at the host's root can follow robots.txt, the sitemap, llms.txt and the root catalog to every agent-facing file of this site, that crawlers the policy allows are allowed to fetch them, and that each answers 200 with a fitting content type and parses. A failure SHALL name the file and the step.
+
+#### Scenario: A broken nested catalog link fails the gate
+
+- **GIVEN** the root catalog's entry for this site points to a path that doesn't exist
+- **WHEN** the discovery check runs in the deploy gate
+- **THEN** it fails, naming the root `ai-catalog.json` and the missing URL, and the build is not uploaded
+
+#### Scenario: A robots rule that hides the app
+
+- **GIVEN** a block in the root robots.txt disallows `/singing-synthesis/` for a crawler the policy allows
+- **WHEN** the discovery check runs
+- **THEN** it fails, naming the crawler and the rule
+
+#### Scenario: The live site, daily
+
+- **GIVEN** the site and the root repo are deployed
+- **WHEN** the daily check runs against `https://vehpus.github.io`
+- **THEN** it passes, or the workflow fails with the broken step
