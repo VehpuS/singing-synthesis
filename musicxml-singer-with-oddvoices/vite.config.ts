@@ -29,7 +29,7 @@ const fakeSynthesisInE2eMode = (): Plugin => ({
 });
 
 /** Used when a mode has no .env file setting VITE_APP_TITLE, so the page never shows the raw placeholder. */
-const DEFAULT_APP_TITLE = "MusicXML Singer with Odd Voices";
+const DEFAULT_APP_TITLE = "MusicXML Singer";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {

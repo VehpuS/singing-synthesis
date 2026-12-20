@@ -8,15 +8,22 @@ export const AboutSection: React.FC = () => {
         <Grid item container direction="column" gap={3} width="100%" alignItems="flex-start">
             <Grid item container gap={3}>
                 <Typography textAlign="start" variant="body1">
-                    OddVoices is a project to create free and open source singing synthesizers for American English.
-                    This app contains a WebAssembly version of OddVoices, so everything happens in your browser and
-                    nothing is sent to a server. Please note that this is experimental alpha software and has many bugs.
+                    MusicXML Singer sings every part of a MusicXML choir score with its own synthetic voice, so you can
+                    hear your line before rehearsal. Everything runs in your browser: the singing engines are compiled
+                    to WebAssembly, and your score is never sent to a server.
                 </Typography>
                 <Typography textAlign="start" variant="body1">
-                    See <a href="https://gitlab.com/oddvoices/oddvoices">oddvoices/oddvoices</a> on GitLab for the core
-                    DSP code and command-line version of OddVoices, and{" "}
-                    <a href="https://gitlab.com/oddvoices/oddvoices-web">oddvoices/oddvoices-web</a> for the source code
-                    of it's Web application version for MIDI + lyrics input.
+                    Each part can use one of two open source engines. <a href="https://oddvoices.org/">OddVoices</a>{" "}
+                    has three sampled voices (air, cicada and quake) and sings American English. Sinsy, built from{" "}
+                    <a href="https://github.com/740291272/Sinsy-NG">Sinsy-NG</a> and{" "}
+                    <a href="https://github.com/espeak-ng/espeak-ng">eSpeak NG</a>, sings in 119 languages and sounds
+                    more robotic. The voices are meant for learning notes and words, not for a finished recording.
+                </Typography>
+                <Typography textAlign="start" variant="body1">
+                    The app&apos;s source code is{" "}
+                    <a href="https://github.com/VehpuS/singing-synthesis">VehpuS/singing-synthesis</a> on GitHub, where
+                    you can report a score that doesn&apos;t sing right. OddVoices&apos; own code is{" "}
+                    <a href="https://gitlab.com/oddvoices/oddvoices">oddvoices/oddvoices</a> on GitLab.
                 </Typography>
             </Grid>
 
