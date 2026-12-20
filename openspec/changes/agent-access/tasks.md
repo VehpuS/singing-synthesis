@@ -1,0 +1,54 @@
+# Tasks: Agent access without a backend
+
+Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md). Decisions the user makes: 1 (root files) after task 4, 4 (origin trial) any time, 5 (the `use-webmcp-tool` dependency) before 3.1, 8 (crawler policy) before 5.1.
+
+## 1. One source for agent-facing text
+
+- [ ] 1.1 `src/agentDocs/content.ts`: the app's facts once (name, descriptions, features, steps, limits, privacy, links, the site's absolute URL as one constant), the language count from `src/sinsy/languages.json`, the samples from `src/samples/index.ts`. Unit test that the counts and samples match their sources.
+- [ ] 1.2 `scripts/agent-docs/generate.mjs` writes `public/llms.txt`, `public/about.md`, `public/use.md`, `public/agents.md` (empty tool list until 3.x) and `public/sitemap.xml`; `npm run agent-docs` runs it. Check llms.txt's format against the current llmstxt.org page before writing it. Unit test: the files regenerated in memory equal the checked-in ones (`UPDATE_AGENT_DOCS=1` rewrites them), and every link in `llms.txt` and the sitemap resolves to a file in `public/` or the page.
+
+## 2. The page without JavaScript
+
+- [ ] 2.1 Vite plugin (`transformIndexHtml`) that puts the generated description inside `#root` and the `WebApplication` JSON-LD, `<link rel="sitemap">` and `robots` meta tag in `<head>`, in dev and build. Unit test on the transformed HTML (one `h1`, the links, JSON-LD parses and its name and description equal the title and meta description).
+- [ ] 2.2 Style the description as a loading page in the existing inline `<style>` (token colours in both schemes, system font, 40 rem column, safe-area padding, 44 px link targets); extend `src/theme/indexHtml.test.ts` so its colours stay in step with the tokens.
+- [ ] 2.3 Fast-lane scenarios with JavaScript disabled (Chromium and WebKit, three viewports): the description shows; axe in both schemes finds nothing; no sideways scroll. With JavaScript on: the description is gone once the empty state shows. Write the JavaScript-off scenario first and see it fail on today's page.
+
+## 3. Tools in the page (WebMCP)
+
+- [ ] 3.1 Ask the user about `use-webmcp-tool` (Decision 5); install it, or write `src/agentTools/useAgentTool.ts` over `document.modelContext` with feature detection, `enabled` and `AbortSignal` clean-up. A test helper `fakeModelContext()` records registrations and runs `execute`. Unit test: nothing registers and nothing is logged without `document.modelContext`.
+- [ ] 3.2 `list_samples`, `load_sample`, `load_musicxml` (5 MB limit, the upload's error messages), registered from `App`. Unit tests through the fake: each result, and that the page shows the loaded score before the call resolves.
+- [ ] 3.3 `get_score` (read-only, untrusted content) and part lookup by id or unique name, with the error that lists the parts. Unit tests.
+- [ ] 3.4 `set_part_voice`, `set_lyrics_language` (score or part, error for oddvoices parts) resolving on ready or failed, honouring the call's `signal`. Unit tests with the fake synthesis clients, including a Sinsy failure and a cancelled wait.
+- [ ] 3.5 `set_part_mix`, `control_playback` (error when audio is blocked until the user interacts), `download_part_audio` (`enabled` only while a part is ready). Unit tests.
+- [ ] 3.6 `agents.md` and `SKILL.md` list the tools from their definitions (names, descriptions, inputs), so they can't drift; regenerate the docs.
+- [ ] 3.7 Fast-lane scenarios with a stub `document.modelContext` added by `addInitScript` (Chromium and WebKit, three viewports): load the Hebrew demo, switch a choir part to Sinsy and wait, mute the alto in phone portrait with the pane unchanged, play and pause; each step checked in the visible controls. The stub calls `execute` the way Chrome does (input object, `{ signal }`).
+
+## 4. Agent Skill and catalog content
+
+- [ ] 4.1 `public/SKILL.md` (Agent Skills format: name, description, when to use, steps in the browser with and without WebMCP, what the app can't do: no server, no accounts, audio stays in the browser). Generated from the same source.
+- [ ] 4.2 Generate `ai-catalog.json` and `ard.json` content into `agent-docs-root/.well-known/` (not served yet): the web app, the docs, the skill and the in-page tools, no server. Check the field names against the current ARD and AI Catalog specification and examples when writing it; the schema is months old. Unit test: both parse, every URL is `https` on the site and resolves in the build.
+- [ ] 4.3 Checkpoint: the user picks Decision 1 (A subpath only, B a `VehpuS.github.io` repo, C a custom domain) and Decision 8 (crawler policy).
+
+## 5. Root files (after 4.3)
+
+- [ ] 5.1 Write `robots.txt` from Decision 8, with a `Sitemap:` line, into `agent-docs-root/`.
+- [ ] 5.2 If B: a pull request in `VehpuS/VehpuS.github.io` (with the user's yes for that repo) adding `robots.txt` and `.well-known/` from `agent-docs-root/`, and a CI check in this repo that fails when they differ from the generated copies. If C: move them into `public/`, set the domain in Pages and the one URL constant, and update the Open Graph tags and `--base`. If A: drop `agent-docs-root/` from the build and note it in the README.
+
+## 6. Deployed checks and docs
+
+- [ ] 6.1 `@deploy` scenarios: under `/singing-synthesis/`, every agent-facing file loads with status 200 and its content type; the page without JavaScript has the description and JSON-LD.
+- [ ] 6.2 After deploy, run `npx ax audit https://vehpus.github.io/singing-synthesis/` once by hand and record its score and top fixes here; new fixes become follow-ups.
+- [ ] 6.3 README ("How agents can use the app": the files, the tools, how to try them with Chrome's WebMCP flag), `CLAUDE.md` (`npm run agent-docs`, the staleness test), e2e README.
+
+## 7. Manual checks (the user)
+
+- [ ] 7.1 In Chrome with `chrome://flags/#enable-webmcp-testing` and the Model Context Tool Inspector extension, ask for "load the Hebrew demo and play it" and "switch the bass of the choir sample to Sinsy", and watch the page follow.
+- [ ] 7.2 Fetch the live page with an LLM tool that doesn't run JavaScript (for example a chat assistant's web fetch) and ask what the app does; run Google's Rich Results Test on the URL.
+- [ ] 7.3 On an iPhone (Safari) and an Android phone with a slow network (or Low Data Mode), reload: the loading description reads well in light and dark and gives way to the app without a jump.
+
+## Follow-ups
+
+- [ ] A.1 A local MCP server and CLI (`npx …`) that runs the Sinsy engine's Node build (and oddvoices, if it builds for Node) on the user's machine: MusicXML in, one WAV per part out. Needs no backend, but an npm package (the user's npm account), then a `server.json` in the MCP Registry under `io.github.vehpus/…` and an entry in the catalog. A change of its own.
+- [ ] A.2 `load_score_from_url`: fetch MusicXML from a URL the agent gives (CORS limits which hosts work; treat the content as untrusted). Seen while choosing the tool set.
+- [ ] A.3 WebMCP origin trial token (Decision 4), once the user wants visitors' Chrome agents to see the tools; the trial's origin is `https://vehpus.github.io`, so it covers every project site on that host.
+- [ ] A.4 More tools: edit lyrics (and a word's language), tempo, chord splitting, once 3.x shows how agents use the first set.
