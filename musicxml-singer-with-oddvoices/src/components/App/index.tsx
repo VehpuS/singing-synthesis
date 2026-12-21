@@ -117,7 +117,12 @@ function App() {
   );
   const about = (
     <>
-      <AboutSection />
+      <AboutSection
+        onOpenHelp={() => {
+          setAboutOpen(false);
+          openHelp();
+        }}
+      />
       <LicenseFooter />
     </>
   );
@@ -336,7 +341,7 @@ function App() {
                   </AccordionSummary>
                 </Typography>
                 <AccordionDetails>
-                  <AboutSection />
+                  <AboutSection onOpenHelp={openHelp} />
                 </AccordionDetails>
               </Accordion>
               <LicenseFooter />

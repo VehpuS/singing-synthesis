@@ -1,33 +1,41 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { AboutSection } from ".";
 import { LicenseFooter } from "../LicenseFooter";
 
 describe("AboutSection", () => {
     it("renders the AboutSection component", () => {
-        render(<AboutSection />);
+        render(<AboutSection onOpenHelp={vi.fn()} />);
 
         // screen.debug();
     });
 
-    it("nests its headings under About, and the licences are a section of their own, without skipping a level", () => {
+    it("leaves pronunciation to Help, and the licences are a section of their own, without skipping a level", () => {
         render(
             <>
                 <h2>About MusicXML Singer</h2>
-                <AboutSection />
+                <AboutSection onOpenHelp={vi.fn()} />
                 <LicenseFooter />
             </>
         );
-        expect(screen.getByRole("heading", { name: "Phonetic entry" }).tagName).toBe("H3");
+        expect(screen.queryByRole("heading", { name: "Phonetic entry" })).toBeNull();
+        expect(screen.queryByText("Phoneme Guide")).toBeNull();
         expect(screen.getByRole("heading", { name: "Copyrights" }).tagName).toBe("H2");
     });
 
     it("describes both singing engines and drops the old alpha and English-only wording", () => {
-        render(<AboutSection />);
+        render(<AboutSection onOpenHelp={vi.fn()} />);
         expect(screen.getByText(/MusicXML Singer sings every part/)).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "OddVoices" })).toBeInTheDocument();
         expect(screen.getByText(/sings in 119 languages/)).toBeInTheDocument();
         expect(screen.queryByText(/alpha software/)).not.toBeInTheDocument();
+    });
+
+    it("opens Help from How to use it", () => {
+        const onOpenHelp = vi.fn();
+        render(<AboutSection onOpenHelp={onOpenHelp} />);
+        fireEvent.click(screen.getByRole("button", { name: "How to use it" }));
+        expect(onOpenHelp).toHaveBeenCalledOnce();
     });
 });
