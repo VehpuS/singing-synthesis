@@ -18,7 +18,8 @@ The user approved this plan on Dec 21 ("Build it", 15:43 UTC): built in small PR
 
 ## 3. Docs
 
-- [ ] 3.1 README ("How to use the App?" points to the in-app Help and `#help`, and keeps its steps for people reading the repository), `CLAUDE.md` (the guide's source in `src/help/guide.ts`; a UI change that adds or renames a control updates the guide, and the label test enforces renames).
+- [x] 3.1 README ("How to use the App?" points to the in-app Help and `#help`, and keeps its steps for people reading the repository), `CLAUDE.md` (the guide's source in `src/help/guide.ts`; a UI change that adds or renames a control updates the guide, and the label test enforces renames).
+  - The README's "How to use the App?" opens with where the guide is and where its text lives; `CLAUDE.md` says where the guide lives and that the label test enforces renames.
 
 ## 4. Manual checks (the user)
 
