@@ -118,6 +118,9 @@ export const PLUGIN = {
     author: { name: "VehpuS", url: "https://github.com/VehpuS" },
 } as const;
 
+/** The marketplace that lists the plugin (`.claude-plugin/marketplace.json` at the repository root, follow-up A.9). */
+export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.json" } as const;
+
 /**
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
