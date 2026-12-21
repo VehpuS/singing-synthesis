@@ -73,14 +73,6 @@ for (const scheme of ["light", "dark"] as const) {
         await details.getByRole("button", { name: "Close" }).click();
         await expect(details).toBeHidden();
 
-        // The Help guide (user-guide 1.2), full screen on phones.
-        await page.getByRole("button", { name: "Help", exact: true }).click();
-        const help = page.getByRole("dialog", { name: "Help" });
-        await expect(help).toBeVisible();
-        expect(await scan(page), "help").toEqual([]);
-        await page.keyboard.press("Escape");
-        await expect(help).toBeHidden();
-
         await app.openScore();
         expect(await scan(page), "score open").toEqual([]);
     });

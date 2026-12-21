@@ -11,7 +11,7 @@ export const renderInline = (source: string, basePath: string = import.meta.env.
                 return <strong key={i}>{part.text}</strong>;
             case "code":
                 return (
-                    <Box key={i} component="code" sx={{ fontFamily: "monospace", whiteSpace: "nowrap" }}>
+                    <Box key={i} component="code" sx={{ fontFamily: "monospace", overflowWrap: "anywhere" }}>
                         {part.text}
                     </Box>
                 );

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { axeViolations } from "./helpers/axe";
 import { collectPageErrors } from "./helpers/page-errors";
 import { AppPage } from "./pages/app";
 
@@ -80,3 +81,23 @@ test("?sample= and #help work together", async ({ page }) => {
     await app.expectPartNames(["Soprano", "Alto", "Tenor", "Bass"]);
     expect(new URL(page.url()).search).toBe("?sample=satb-short");
 });
+
+// Here rather than in a11y-axe.spec.ts, whose one long test per scheme was already close to its 30 s limit on WebKit.
+for (const scheme of ["light", "dark"] as const) {
+    test(`the open guide has no axe violations (${scheme})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        const app = new AppPage(page);
+        await app.open();
+        await page.getByRole("button", { name: "Help", exact: true }).click();
+        const dialog = page.getByRole("dialog", { name: "Help" });
+        await expect(dialog.getByRole("heading", { level: 2, name: "Help" })).toBeFocused();
+        // Mid-fade text is partly transparent, and axe would report its contrast.
+        await page.waitForFunction(() =>
+            document.getAnimations().every((animation) => {
+                const target = (animation.effect as KeyframeEffect | null)?.target;
+                return animation.playState !== "running" || !target?.closest(".MuiModal-root");
+            })
+        );
+        expect(await axeViolations(page)).toEqual([]);
+    });
+}
