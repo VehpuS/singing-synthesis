@@ -371,6 +371,25 @@ describe("AgentTools", () => {
             expect(paused.value).toEqual({ state: "paused", position_seconds: 0.5, duration_seconds: 2 });
         });
 
+        it("moves to a bar by the number printed in the score, and names the bars when there's no such bar", async () => {
+            const app = await loaded();
+            const seek = vi.spyOn(app.engine, "seek");
+            const moved = await app.call("control_playback", { action: "seek", bar: 1 });
+            expect(moved).toMatchObject({ isError: false, value: { position_seconds: 0 } });
+            expect(seek).toHaveBeenLastCalledWith(0);
+            await app.call("control_playback", { action: "seek", bar: 3 });
+            // satb-short is 4/4 at 120 beats a minute: bar 3 starts after four seconds.
+            expect(seek).toHaveBeenLastCalledWith(4);
+
+            const missing = await app.call("control_playback", { action: "seek", bar: 40 });
+            expect(missing).toMatchObject({
+                isError: true,
+                text: "The score has no bar 40. Its bars are numbered 1 to 8.",
+            });
+            const both = await app.call("control_playback", { action: "seek", bar: 2, seconds: 1 });
+            expect(both).toMatchObject({ isError: true, text: "Give seconds or bar, not both." });
+        });
+
         it("asks for a tap when the browser won't start audio", async () => {
             const app = await loaded({ rejectResume: true });
             const result = await app.call("control_playback", { action: "play" });

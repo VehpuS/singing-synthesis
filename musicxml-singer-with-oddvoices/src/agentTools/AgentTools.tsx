@@ -9,6 +9,7 @@ import { partFileName } from "../components/Part/partFileName";
 import { Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
 import { usePlayback } from "../playback/usePlayback";
 import { CHOIR_SAMPLE, LANGUAGE_DEMOS, type SampleScore } from "../samples";
+import { barStartSeconds } from "./bars";
 import { TOOLS, sampleId } from "./definitions";
 import { resolveLanguage, resolvePart } from "./resolve";
 import { scoreSummary, toolPartStatus, type ScoreState } from "./scoreSummary";
@@ -278,10 +279,10 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
         },
     });
 
-    useWebMCP<{ action: "play" | "pause" | "stop" | "seek"; seconds?: number }>({
+    useWebMCP<{ action: "play" | "pause" | "stop" | "seek"; seconds?: number; bar?: number }>({
         ...TOOLS.control_playback,
         enabled: hasScore,
-        execute: async ({ action, seconds }, { signal }) => {
+        execute: async ({ action, seconds, bar }, { signal }) => {
             switch (action) {
                 case "play": {
                     if (engine.partIds().length === 0) {
@@ -309,8 +310,16 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
                     engine.stop();
                     break;
                 case "seek":
+                    if (bar !== undefined) {
+                        if (seconds !== undefined) throw new Error("Give seconds or bar, not both.");
+                        const state = latest.current;
+                        engine.seek(barStartSeconds(state.rawFile, state.oddVoiceOutputs, bar));
+                        break;
+                    }
                     if (typeof seconds !== "number" || !(seconds >= 0)) {
-                        throw new Error("Give seconds: the time in the score to move to, from 0.");
+                        throw new Error(
+                            "Give seconds (the time in the score to move to, from 0) or bar (a bar number in the score)."
+                        );
                     }
                     engine.seek(seconds);
                     break;

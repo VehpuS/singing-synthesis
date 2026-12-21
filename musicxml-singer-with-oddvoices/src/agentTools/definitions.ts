@@ -181,7 +181,7 @@ export const TOOLS = {
     control_playback: {
         name: "control_playback",
         description:
-            "Plays, pauses or stops all parts together, or moves to a time in the score. Use when the user wants to hear the score or a part, or to start from a later point.",
+            "Plays, pauses or stops all parts together, or moves to a time or a bar in the score. Use when the user wants to hear the score or a part, or to start from a later point.",
         inputSchema: {
             type: "object",
             properties: {
@@ -190,6 +190,11 @@ export const TOOLS = {
                     type: "number",
                     minimum: 0,
                     description: "For seek: the time to move to",
+                },
+                bar: {
+                    type: "integer",
+                    minimum: 0,
+                    description: "For seek, instead of seconds: the bar number printed in the score",
                 },
             },
             required: ["action"],
