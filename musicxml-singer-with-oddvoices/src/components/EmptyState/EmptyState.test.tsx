@@ -9,7 +9,15 @@ const upload = <button type="button">Upload MusicXML</button>;
 describe("EmptyState", () => {
     it("explains the app and MusicXML, offers Upload and a sample", () => {
         const onTrySample = vi.fn();
-        render(<EmptyState layout="portrait" upload={upload} onTrySample={onTrySample} onTryLanguageDemo={vi.fn()} />);
+        render(
+            <EmptyState
+                layout="portrait"
+                upload={upload}
+                onTrySample={onTrySample}
+                onTryLanguageDemo={vi.fn()}
+                onOpenHelp={vi.fn()}
+            />
+        );
         expect(screen.getByRole("region", { name: "Hear every part of your choir score" })).toBeInTheDocument();
         expect(screen.getByText(/MusicXML is the score format/)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Upload MusicXML" })).toBeInTheDocument();
@@ -19,12 +27,29 @@ describe("EmptyState", () => {
     });
 
     it("says a file can be dropped on desktop", () => {
-        render(<EmptyState layout="desktop" upload={upload} onTrySample={vi.fn()} onTryLanguageDemo={vi.fn()} />);
+        render(
+            <EmptyState
+                layout="desktop"
+                upload={upload}
+                onTrySample={vi.fn()}
+                onTryLanguageDemo={vi.fn()}
+                onOpenHelp={vi.fn()}
+            />
+        );
         expect(screen.getByText("or drop a .musicxml file anywhere on this window")).toBeInTheDocument();
     });
 
     it("waits with the sample while the app loads", () => {
-        render(<EmptyState layout="landscape" upload={upload} onTrySample={vi.fn()} onTryLanguageDemo={vi.fn()} disabled />);
+        render(
+            <EmptyState
+                layout="landscape"
+                upload={upload}
+                onTrySample={vi.fn()}
+                onTryLanguageDemo={vi.fn()}
+                onOpenHelp={vi.fn()}
+                disabled
+            />
+        );
         expect(screen.getByRole("button", { name: "Try a sample score" })).toBeDisabled();
         expect(screen.getByRole("button", { name: "Try a language demo" })).toBeDisabled();
     });
@@ -32,7 +57,13 @@ describe("EmptyState", () => {
     it("offers a demo in each language, titled in its own writing, and loads the one chosen", () => {
         const onTryLanguageDemo = vi.fn();
         render(
-            <EmptyState layout="portrait" upload={upload} onTrySample={vi.fn()} onTryLanguageDemo={onTryLanguageDemo} />
+            <EmptyState
+                layout="portrait"
+                upload={upload}
+                onTrySample={vi.fn()}
+                onTryLanguageDemo={onTryLanguageDemo}
+                onOpenHelp={vi.fn()}
+            />
         );
         const button = screen.getByRole("button", { name: "Try a language demo" });
         expect(button).toHaveAttribute("aria-haspopup", "menu");
@@ -51,5 +82,20 @@ describe("EmptyState", () => {
         fireEvent.click(within(menu).getByRole("menuitem", { name: /^Hebrew/ }));
         expect(onTryLanguageDemo).toHaveBeenCalledWith(LANGUAGE_DEMOS.find((demo) => demo.language === "he"));
         expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("offers How it works, which opens Help", () => {
+        const onOpenHelp = vi.fn();
+        render(
+            <EmptyState
+                layout="portrait"
+                upload={upload}
+                onTrySample={vi.fn()}
+                onTryLanguageDemo={vi.fn()}
+                onOpenHelp={onOpenHelp}
+            />
+        );
+        fireEvent.click(screen.getByRole("button", { name: "How it works" }));
+        expect(onOpenHelp).toHaveBeenCalledOnce();
     });
 });

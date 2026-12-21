@@ -12,6 +12,8 @@ export interface EmptyStateProps {
     onTrySample: () => void;
     /** Loads one of the language demos (openspec/changes/language-demo-samples). */
     onTryLanguageDemo: (demo: SampleScore) => void;
+    /** Opens the Help guide at its start (openspec/changes/user-guide, Decision 1). */
+    onOpenHelp: () => void;
     /** Whether the app can take a score yet ("Try a sample" waits like Upload does). */
     disabled?: boolean;
 }
@@ -82,6 +84,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
     upload,
     onTrySample,
     onTryLanguageDemo,
+    onOpenHelp,
     disabled = false,
 }) => (
     <Box
@@ -128,5 +131,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
                 or drop a .musicxml file anywhere on this window
             </Typography>
         )}
+        <Button variant="text" onClick={onOpenHelp}>
+            How it works
+        </Button>
     </Box>
 );

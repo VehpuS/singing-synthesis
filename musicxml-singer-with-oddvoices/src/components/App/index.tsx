@@ -45,6 +45,8 @@ import { useSampleLink } from "./useSampleLink";
 import { lyricsWords } from "./readScore";
 import { CHOIR_SAMPLE, type SampleScore } from "../../samples";
 import { AgentTools } from "../../agentTools/AgentTools";
+import { HelpDialog } from "../../help/HelpDialog";
+import { useHelpLink } from "../../help/useHelpLink";
 
 // The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
 const OpenSheetMusicDisplay = React.lazy(
@@ -81,6 +83,8 @@ function App() {
     requestAnimationFrame(() => scoreToggleRef.current?.focus());
   };
   const [aboutOpen, setAboutOpen] = React.useState(false);
+  // The Help guide (openspec/changes/user-guide): from the top bar, the empty state, or a #help link.
+  const { help, openHelp, closeHelp } = useHelpLink();
   const { loadScore, setUploadError } = singer;
   // "Try a sample score" and the language demos: a score from `public/samples/`, every part starting on the sample's voice.
   const trySample = React.useCallback(
@@ -171,6 +175,7 @@ function App() {
               scoreOpen ? closeScore() : setScoreChoice(true)
             }
             onOpenAbout={() => setAboutOpen(true)}
+            onOpenHelp={openHelp}
             upload={(compact) => (
               <UploadButton
                 compact={compact}
@@ -252,6 +257,7 @@ function App() {
               disabled={isLoadingApp}
               onTrySample={() => void trySample(CHOIR_SAMPLE)}
               onTryLanguageDemo={(demo) => void trySample(demo)}
+              onOpenHelp={openHelp}
               upload={
                 <UploadButton
                   label="Upload MusicXML"
@@ -338,6 +344,12 @@ function App() {
           )}
         </Box>
       </AppShell>
+      <HelpDialog
+        layout={layout}
+        open={help.open}
+        section={help.section}
+        onClose={closeHelp}
+      />
       <Dialog
         open={aboutOpen && layout === "desktop"}
         onClose={() => setAboutOpen(false)}

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 
 import { TopBar, type TopBarProps } from ".";
 import type { Layout } from "../../layout/useLayout";
@@ -12,6 +12,7 @@ const setUp = (layout: Layout, overrides: Partial<TopBarProps> = {}) => {
         scoreOpen: false,
         onToggleScore: vi.fn(),
         onOpenAbout: vi.fn(),
+        onOpenHelp: vi.fn(),
         upload: (compact) => (
             <button type="button" aria-label={compact ? "Upload MusicXML" : undefined}>
                 {compact ? "" : "Upload"}
@@ -72,5 +73,20 @@ describe("TopBar", () => {
     it.each<Layout>(["portrait", "landscape"])("has no More menu in %s (About follows the parts)", (layout) => {
         setUp(layout);
         expect(screen.queryByRole("button", { name: "More" })).toBeNull();
+    });
+
+    it.each<[Layout, string]>([
+        ["portrait", ""],
+        ["landscape", ""],
+        ["desktop", "Help"],
+    ])("offers Help in %s, with or without a score", (layout, text) => {
+        for (const hasScore of [true, false]) {
+            const props = setUp(layout, { hasScore });
+            const help = screen.getByRole("button", { name: "Help" });
+            expect(help).toHaveTextContent(text);
+            fireEvent.click(help);
+            expect(props.onOpenHelp).toHaveBeenCalledTimes(1);
+            cleanup();
+        }
     });
 });

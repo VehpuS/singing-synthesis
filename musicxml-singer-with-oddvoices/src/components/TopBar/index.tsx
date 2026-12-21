@@ -1,5 +1,6 @@
 import React from "react";
 import { Box, Button, IconButton, Menu, MenuItem, Typography } from "@mui/material";
+import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import MusicNoteIcon from "@mui/icons-material/MusicNote";
 
@@ -19,14 +20,16 @@ export interface TopBarProps {
     upload: (compact: boolean) => React.ReactNode;
     /** Desktop only: opens About from the "More" menu (on phones, About is below the part list). */
     onOpenAbout: () => void;
+    /** Opens the Help guide (openspec/changes/user-guide, Decision 1), on every layout. */
+    onOpenHelp: () => void;
 }
 
 /** Bar heights per layout (design Decision 2). */
 const TOP_BAR_HEIGHT: Record<Layout, number> = { portrait: 56, landscape: 48, desktop: 64 };
 
 /**
- * The top bar (design Decision 2): title, status, the Score toggle, Upload and, on desktop, a "More" menu with
- * About. A status error gets a row of its own below. Phone portrait has room for the short title and icon-only
+ * The top bar (design Decision 2): title, status, the Score toggle, Help (user-guide, Decision 1: an icon on phones,
+ * text on desktop), Upload and, on desktop, a "More" menu with About. A status error gets a row of its own below. Phone portrait has room for the short title and icon-only
  * actions once a score is loaded.
  */
 export const TopBar: React.FC<TopBarProps> = ({
@@ -38,6 +41,7 @@ export const TopBar: React.FC<TopBarProps> = ({
     scoreToggleRef,
     upload,
     onOpenAbout,
+    onOpenHelp,
 }) => {
     const narrow = layout === "portrait";
     const [menuAnchor, setMenuAnchor] = React.useState<HTMLElement | null>(null);
@@ -83,6 +87,15 @@ export const TopBar: React.FC<TopBarProps> = ({
                             Score
                         </Button>
                     ))}
+                {layout === "desktop" ? (
+                    <Button variant="text" startIcon={<HelpOutlineIcon />} onClick={onOpenHelp}>
+                        Help
+                    </Button>
+                ) : (
+                    <IconButton aria-label="Help" onClick={onOpenHelp}>
+                        <HelpOutlineIcon />
+                    </IconButton>
+                )}
                 {upload(narrow && hasScore)}
                 {layout === "desktop" && (
                     <>
