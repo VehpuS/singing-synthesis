@@ -17,12 +17,19 @@ test.describe("with JavaScript off", () => {
         await expect(page.getByRole("heading", { level: 1, name: "MusicXML Singer" })).toBeVisible();
         await expect(page.getByRole("heading", { level: 2, name: "Features" })).toBeVisible();
         await expect(page.getByRole("heading", { level: 2, name: "How to use it" })).toBeVisible();
-        await expect(page.getByText("The app needs JavaScript.", { exact: false })).toBeVisible();
-        await expect(page.getByText("The app is loading.")).toBeHidden();
         for (const name of ["About MusicXML Singer", "Using MusicXML Singer", "For agents"]) {
             await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
         }
     });
+});
+
+// Playwright turns scripts off without telling the HTML parser, so <noscript> isn't shown there as it is in a browser
+// with JavaScript off; this checks what the page serves for such a browser instead.
+test("a browser without JavaScript is told the app needs it, in place of the loading line", async ({ request }) => {
+    const html = await (await request.get("./")).text();
+    const served = html.match(/<main class="agent-docs">[\s\S]*?<\/main>/)?.[0] ?? "";
+    expect(served).toMatch(/<noscript><p[^>]*>The app needs JavaScript\./);
+    expect(html).toContain("<noscript><style>#root .agent-docs-loading { display: none; }</style></noscript>");
 });
 
 test("each of the description's links to the site's own files loads", async ({ request }) => {
