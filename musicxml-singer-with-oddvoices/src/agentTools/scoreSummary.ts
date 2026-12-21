@@ -36,9 +36,10 @@ export interface ScoreSummary {
         lyrics_language?: string;
         status: ToolPartStatus;
         error?: string;
-        muted: boolean;
-        solo: boolean;
-        volume: number;
+        /** The mix, only where it differs from the default, to keep the summary short for scores with many parts. */
+        muted?: true;
+        solo?: true;
+        volume?: number;
     }>;
     playback: {
         state: PlaybackState;
@@ -80,9 +81,9 @@ export const scoreSummary = (state: ScoreState): ScoreSummary => {
                 ...(part.lyricsLanguageOverride ? { lyrics_language: part.lyricsLanguageOverride } : {}),
                 status: toolPartStatus(state, i),
                 ...(error ? { error: generationErrorText(error) } : {}),
-                muted: mix.muted,
-                solo: mix.soloed,
-                volume: mix.volume,
+                ...(mix.muted ? { muted: true as const } : {}),
+                ...(mix.soloed ? { solo: true as const } : {}),
+                ...(mix.volume < 1 ? { volume: mix.volume } : {}),
             };
         }),
         playback: {

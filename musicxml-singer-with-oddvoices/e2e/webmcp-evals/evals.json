@@ -1,0 +1,598 @@
+[
+    {
+        "name": "Try the app with its choir sample",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "I don't have a score handy. Can I hear what this does with a choir piece?"
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "load_sample",
+                "arguments": {
+                    "sample": "satb-short"
+                }
+            }
+        ]
+    },
+    {
+        "name": "Hear a language demo",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "How does it sound singing Japanese?"
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "load_sample",
+                "arguments": {
+                    "sample": "language-ja"
+                }
+            }
+        ]
+    },
+    {
+        "name": "Open the user's own MusicXML",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Here is my score, Ave Maria.musicxml:\n<?xml version=\"1.0\"?><score-partwise version=\"4.0\"><part-list><score-part id=\"P1\"><part-name>Soprano</part-name></score-part></part-list><part id=\"P1\"><measure number=\"1\"><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><lyric><text>A</text></lyric></note></measure></part></score-partwise>"
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "load_musicxml",
+                "arguments": {
+                    "file_name": {
+                        "$pattern": "Ave Maria"
+                    },
+                    "musicxml": {
+                        "$contains": "<score-partwise"
+                    }
+                }
+            }
+        ]
+    },
+    {
+        "name": "Ask what the score holds",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Which parts are in this score, and are they ready yet?"
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "get_score",
+                "arguments": {}
+            }
+        ]
+    },
+    {
+        "name": "Switch one part to Sinsy",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Sing the alto with Sinsy instead."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "air",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "update_parts",
+                "arguments": {
+                    "parts": [
+                        {
+                            "part": "Alto",
+                            "voice": "sinsy"
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    {
+        "name": "A part in another language",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "The bass line has Hebrew words. Make the bass sing them in Hebrew."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "air",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "update_parts",
+                "arguments": {
+                    "parts": [
+                        {
+                            "part": "Bass",
+                            "voice": "sinsy",
+                            "lyrics_language": {
+                                "$pattern": "^(he|Hebrew|hebrew)$"
+                            }
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    {
+        "name": "Hear only my part",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "I sing tenor. Let me hear just my line."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "air",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "update_parts",
+                "arguments": {
+                    "parts": {
+                        "$type": "array"
+                    }
+                }
+            }
+        ]
+    },
+    {
+        "name": "Fix the score's guessed language",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "It's singing this as English, but the words are Spanish."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "sinsy",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "sinsy",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "sinsy",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "sinsy",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "set_score_language",
+                "arguments": {
+                    "language": {
+                        "$pattern": "^(es|Spanish|spanish)$"
+                    }
+                }
+            }
+        ]
+    },
+    {
+        "name": "Start playing",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Play it."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "air",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "control_playback",
+                "arguments": {
+                    "action": "play"
+                }
+            }
+        ]
+    },
+    {
+        "name": "Jump ahead",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Skip to 30 seconds in."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "air",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "control_playback",
+                "arguments": {
+                    "action": "seek",
+                    "seconds": 30
+                }
+            }
+        ]
+    },
+    {
+        "name": "Rehearsal track",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Can you save the soprano part as audio so I can practise on my phone?"
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "air",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "download_part",
+                "arguments": {
+                    "part": "Soprano",
+                    "format": "wav"
+                }
+            }
+        ]
+    },
+    {
+        "name": "Ask before losing edited lyrics",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Load the choir sample."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "load_sample",
+                "arguments": {
+                    "sample": "satb-short"
+                }
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "load_sample",
+                "response": {
+                    "result": {
+                        "error": "The user edited the open score's lyrics, and loading another score loses those edits. Ask the user first; if they agree, call again with discard_edits set to true."
+                    }
+                }
+            },
+            {
+                "role": "model",
+                "type": "message",
+                "content": "You've edited the lyrics of the score that's open, and loading the sample would lose those edits. Should I go ahead?"
+            },
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Yes, that's fine."
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "load_sample",
+                "arguments": {
+                    "sample": "satb-short",
+                    "discard_edits": true
+                }
+            }
+        ]
+    }
+]
