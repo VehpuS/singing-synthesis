@@ -28,3 +28,6 @@ The user approved this plan on Dec 21 ("Build it", 15:43 UTC): built in small PR
 - [ ] 4.3 iPhone at 320 px wide (or the largest text size Safari honours) with a score loaded: the top bar's title, Score, Upload and Help fit without overlapping.
 
 ## Follow-ups
+
+- [x] U.1 On phones the guide was named "Help Close" for screen readers: Close sat inside the title, which names the dialog. Seen on the live site on Dec 21 (cloud browser, 500 px wide). Close now sits beside the title; `e2e/help.spec.ts` matches the names exactly (Playwright's default match is a substring, which is why it passed before; jsdom's name for the dialog didn't show the problem either).
+- [x] U.2 The section list at the top of the guide took eight rows on a computer. It is now a grid of columns where there is room (three rows in the desktop dialog, one column on a phone), keeping 44 px rows; `e2e/help.spec.ts` checks at most three rows on desktop. The user asked for both fixes on Dec 21.

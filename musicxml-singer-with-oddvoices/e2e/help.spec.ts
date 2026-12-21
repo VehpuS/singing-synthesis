@@ -25,10 +25,19 @@ test("Help in the top bar opens the guide, and Close gives focus back", async ({
     await app.open();
     const button = page.getByRole("button", { name: "Help", exact: true });
     await button.click();
-    const dialog = page.getByRole("dialog", { name: "Help" });
+    // Named exactly "Help": on phones Close once sat inside the title, and the dialog was named "Help Close".
+    const dialog = page.getByRole("dialog", { name: "Help", exact: true });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("heading", { level: 2, name: "Help" })).toBeFocused();
+    await expect(dialog.getByRole("heading", { level: 2, name: "Help", exact: true })).toBeFocused();
     await expect(dialog.getByRole("navigation", { name: "Help sections" }).getByRole("link")).toHaveCount(8);
+    // The section list sits in columns where there is room: on desktop its eight links take at most three rows.
+    const links = dialog.getByRole("navigation", { name: "Help sections" }).getByRole("link");
+    const tops = new Set(
+        await links.evaluateAll((elements) =>
+            elements.map((element) => Math.round(element.getBoundingClientRect().top))
+        )
+    );
+    if (!isPhone(page)) expect(tops.size).toBeLessThanOrEqual(3);
     if (isPhone(page)) {
         const box = await dialog.boundingBox();
         expect(box?.width).toBe(page.viewportSize()?.width);
@@ -44,7 +53,7 @@ test("a section link moves focus to its heading", async ({ page }) => {
     const app = new AppPage(page);
     await app.open();
     await page.getByRole("button", { name: "Help", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Help" });
+    const dialog = page.getByRole("dialog", { name: "Help", exact: true });
     await dialog
         .getByRole("navigation", { name: "Help sections" })
         .getByRole("link", { name: "Save your parts" })
@@ -58,15 +67,15 @@ test("How it works in the empty state opens the guide", async ({ page }) => {
     const app = new AppPage(page);
     await app.open();
     await page.getByRole("button", { name: "How it works" }).click();
-    await expect(page.getByRole("dialog", { name: "Help" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Help", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog", { name: "Help" })).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Help", exact: true })).toBeHidden();
     await expect(page.getByRole("button", { name: "How it works" })).toBeFocused();
 });
 
 test("#help-languages opens the guide at that section, and closing takes the hash off", async ({ page }) => {
     await page.goto("./#help-languages");
-    const dialog = page.getByRole("dialog", { name: "Help" });
+    const dialog = page.getByRole("dialog", { name: "Help", exact: true });
     await expect(dialog.getByRole("heading", { name: "Lyrics and languages" })).toBeFocused({ timeout: 20_000 });
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
@@ -76,7 +85,7 @@ test("#help-languages opens the guide at that section, and closing takes the has
 test("?sample= and #help work together", async ({ page }) => {
     const app = new AppPage(page);
     await page.goto("./?sample=satb-short#help");
-    await expect(page.getByRole("dialog", { name: "Help" })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("dialog", { name: "Help", exact: true })).toBeVisible({ timeout: 20_000 });
     await page.keyboard.press("Escape");
     await app.expectPartNames(["Soprano", "Alto", "Tenor", "Bass"]);
     expect(new URL(page.url()).search).toBe("?sample=satb-short");
@@ -89,8 +98,8 @@ for (const scheme of ["light", "dark"] as const) {
         const app = new AppPage(page);
         await app.open();
         await page.getByRole("button", { name: "Help", exact: true }).click();
-        const dialog = page.getByRole("dialog", { name: "Help" });
-        await expect(dialog.getByRole("heading", { level: 2, name: "Help" })).toBeFocused();
+        const dialog = page.getByRole("dialog", { name: "Help", exact: true });
+        await expect(dialog.getByRole("heading", { level: 2, name: "Help", exact: true })).toBeFocused();
         // Mid-fade text is partly transparent, and axe would report its contrast.
         await page.waitForFunction(() =>
             document.getAnimations().every((animation) => {
