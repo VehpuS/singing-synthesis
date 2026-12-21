@@ -3,6 +3,8 @@ import { defineConfig, loadEnv, type Plugin } from "vite";
 import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 
+import { transformIndexHtml } from "./src/agentDocs/indexHtml";
+
 /** The real synthesis clients and the fakes `vite --mode e2e` swaps in for them. */
 const FAKE_SYNTHESIS_CLIENTS: Array<[real: string, fake: string]> = [
     ["/src/oddvoices/oddvoicesClient.ts", "/src/oddvoices/fakeOddvoicesClient.ts"],
@@ -28,6 +30,16 @@ const fakeSynthesisInE2eMode = (): Plugin => ({
     },
 });
 
+/**
+ * Adds what readers that don't run the app need to index.html: a plain-HTML description in #root (React replaces
+ * it), JSON-LD and links to the agent docs (openspec/changes/agent-access, task 2.1). "post", so Vite leaves the
+ * relative links alone: they point into public/ and resolve against the page in any base path.
+ */
+const agentDocsHtml = (): Plugin => ({
+    name: "agent-docs-html",
+    transformIndexHtml: { order: "post", handler: (html) => transformIndexHtml(html) },
+});
+
 /** Used when a mode has no .env file setting VITE_APP_TITLE, so the page never shows the raw placeholder. */
 const DEFAULT_APP_TITLE = "MusicXML Singer";
 
@@ -38,7 +50,7 @@ export default defineConfig(({ mode }) => {
         process.env.VITE_APP_TITLE = DEFAULT_APP_TITLE;
     }
     return {
-        plugins: [react(), ...(mode === "e2e" ? [fakeSynthesisInE2eMode()] : [])],
+        plugins: [react(), agentDocsHtml(), ...(mode === "e2e" ? [fakeSynthesisInE2eMode()] : [])],
         test: {
             environment: "jsdom",
             globals: true,

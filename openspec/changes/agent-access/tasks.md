@@ -11,9 +11,12 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 
 ## 2. The page without JavaScript
 
-- [ ] 2.1 Vite plugin (`transformIndexHtml`) that puts the generated description inside `#root` and the `WebApplication` JSON-LD, `<link rel="sitemap">` and `robots` meta tag in `<head>`, in dev and build. Unit test on the transformed HTML (one `h1`, the links, JSON-LD parses and its name and description equal the title and meta description).
-- [ ] 2.2 Style the description as a loading page in the existing inline `<style>` (token colours in both schemes, system font, 40 rem column, safe-area padding, 44 px link targets); extend `src/theme/indexHtml.test.ts` so its colours stay in step with the tokens.
-- [ ] 2.3 Fast-lane scenarios with JavaScript disabled (Chromium and WebKit, three viewports): the description shows; axe in both schemes finds nothing; no sideways scroll. With JavaScript on: the description is gone once the empty state shows. Write the JavaScript-off scenario first and see it fail on today's page.
+- [x] 2.1 Vite plugin (`transformIndexHtml`) that puts the generated description inside `#root` and the `WebApplication` JSON-LD, `<link rel="sitemap">` and `robots` meta tag in `<head>`, in dev and build. Unit test on the transformed HTML (one `h1`, the links, JSON-LD parses and its name and description equal the title and meta description).
+  - `src/agentDocs/indexHtml.ts`, inserted by the `agent-docs-html` plugin (order "post", so Vite leaves the relative links alone). Also `<link rel="describedby">` to llms.txt and `rel="alternate" type="text/markdown"` to each page, which llms.txt v2.1 names for discovery. `content.ts` now imports nothing from the app but `languages.json` (the config loads it in Node, where lodash's named imports fail); the samples moved to `src/agentDocs/samples.ts`. JSON-LD: the source code is `isBasedOn` a `SoftwareSourceCode`.
+- [x] 2.2 Style the description as a loading page in the existing inline `<style>` (token colours in both schemes, system font, 40 rem column, safe-area padding, 44 px link targets); extend `src/theme/indexHtml.test.ts` so its colours stay in step with the tokens.
+  - The CSS is generated from the tokens in the same plugin (no colour literals to keep in step), so `src/theme/indexHtml.test.ts` needed no change; `src/agentDocs/indexHtml.test.ts` checks the colours and AA contrast. "The app is loading." shows while the module loads; a `<noscript>` style swaps it for "The app needs JavaScript."
+- [x] 2.3 Fast-lane scenarios with JavaScript disabled (Chromium and WebKit, three viewports): the description shows; axe in both schemes finds nothing; no sideways scroll. With JavaScript on: the description is gone once the empty state shows. Write the JavaScript-off scenario first and see it fail on today's page.
+  - `e2e/page-without-javascript.spec.ts`. The axe and sideways-scroll checks run with the app's module blocked (the description stays, as on a slow load), since axe needs scripts. Couldn't run it here first (no Playwright browsers in this environment); CI's fast lane runs it.
 
 ## 3. Tools in the page (WebMCP)
 
