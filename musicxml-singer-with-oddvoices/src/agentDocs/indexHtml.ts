@@ -93,6 +93,7 @@ export const renderHeadHtml = () =>
         `<meta name="robots" content="index, follow" />`,
         `<link rel="sitemap" type="application/xml" href="sitemap.xml" />`,
         `<link rel="describedby" type="text/plain" href="llms.txt" />`,
+        `<link rel="ai-catalog" type="application/json" href="ai-catalog.json" />`,
         ...PAGES.map((page) => `<link rel="alternate" type="text/markdown" href="${page.file}" title="${escapeHtml(page.title)}" />`),
         // "<" is escaped so no text in the data can close the script element.
         `<script type="application/ld+json">${JSON.stringify(structuredData()).replace(/</g, "\\u003c")}</script>`,

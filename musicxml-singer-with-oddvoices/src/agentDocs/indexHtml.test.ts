@@ -48,6 +48,7 @@ describe("index.html for readers that don't run the app", () => {
         const link = (rel: string) => [...doc.head.querySelectorAll(`link[rel="${rel}"]`)].map((l) => l.getAttribute("href"));
         expect(link("sitemap")).toEqual(["sitemap.xml"]);
         expect(link("describedby")).toEqual(["llms.txt"]);
+        expect(link("ai-catalog")).toEqual(["ai-catalog.json"]);
         expect(link("alternate")).toEqual(PAGES.map((p) => p.file));
         expect(doc.head.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("index, follow");
     });
