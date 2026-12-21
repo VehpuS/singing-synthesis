@@ -1,14 +1,87 @@
 # Using MusicXML Singer
 
-## Steps
+This is the guide people read in the app (Help in the top bar, or https://vehpus.github.io/singing-synthesis/#help), in markdown.
 
-1. Open https://vehpus.github.io/singing-synthesis/.
-2. Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".
-3. Wait while each part is sung; each part's card shows its progress.
-4. Pick a part's voice with its Voice control. Choose Sinsy for lyrics that aren't English.
-5. For Sinsy parts, use "Change lyrics language" for the whole score, or "Lyrics language" in a part's menu.
-6. Press Play to hear the parts together; mute, solo or turn down a part with its controls.
-7. Save a part with "Download audio (.wav)" in its menu.
+## Get started
+
+MusicXML Singer sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded.
+
+1. Choose **Upload MusicXML** and pick a score, or, on a computer, drop the file anywhere on the window.
+2. No score at hand? Choose **Try a sample score** for a short four-part choir piece, or **Try a language demo** for a melody in another language.
+3. Wait while each part is sung. Every part gets a card that shows how far along it is.
+4. Press **Play** to hear all the parts together.
+
+MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files. It can't read compressed .mxl files, PDFs or pictures of sheet music.
+
+Each sample has a link that opens the app with it already loaded, for example [the choir sample](./?sample=satb-short), which is handy to send to someone.
+
+## Parts and voices
+
+Each part in the score gets a card with its name, what it's doing, and its controls. The part's **Voice** picks who sings it:
+
+- OddVoices has three voices, air, cicada and quake. They sound the most natural, and sing American English only.
+- Sinsy (the **sinsy** voice) sings in 119 languages and sounds more robotic. It downloads a little extra the first time a part uses it.
+
+You can mix them: one part on Sinsy and the rest on OddVoices still stay in time. When you change a voice, the part is sung again and rejoins playback once it's ready.
+
+If a part fails, its card says why, and **Retry** sings that part again.
+
+## Lyrics and languages
+
+For lyrics that aren't in English, set the part's **Voice** to **sinsy**. Then choose the language:
+
+- For the whole score: the line above the parts says which language Sinsy sings in. It is guessed from the lyrics (Hebrew letters give Hebrew, kana gives Japanese, Latin letters give English). Choose **Change lyrics language** to pick another.
+- For one part: open the part's **More actions** menu (⋮) and choose **Lyrics language**.
+- For one word, such as a Spanish line in an English song: open **Edit lyrics** on a Sinsy part, then under **Language of each word**, tap the word and pick its language.
+
+**Edit lyrics** also changes the words: edit the text and choose **Save**, and the part is sung again. **Restore generated lyrics** brings back the lyrics from the score.
+
+## Play and mix
+
+The bar at the bottom plays all the parts together: **Play** and **Pause**, **Stop**, 5 seconds back or forward, and the **Position** slider. With a keyboard, Space plays and pauses, and the Left and Right arrows skip, except while you're typing.
+
+Each part's card has **Mute**, **Solo** and a volume slider. Solo your own part to hear it alone, or mute it to sing along with the others. The card also shows the syllable the part is singing.
+
+The **Score** shows the sheet music: beside the parts on a computer, and on a phone when you choose **Score** in the top bar. **Score appearance** sets its page to **Match theme**, **Light page** or **Dark page**.
+
+## Save your parts
+
+Each part's **More actions** menu (⋮) has:
+
+- **Download audio (.wav)**: the part's audio, named after the part, to practise with anywhere.
+- **Download JSON**: what the singing engine was given, for the curious.
+- **Copy lyrics**: the part's lyrics, as text.
+- **Show conversion details**: what the app sent to the singing engine, with a copy button for each, which helps when reporting a problem.
+
+Nothing is kept after you close the tab: download the parts you want, and keep your edited lyrics with **Copy lyrics**.
+
+## Pronunciation
+
+Sinsy pronounces words by the rules of the language it sings in. OddVoices looks words up in the [CMU Pronouncing Dictionary](http://www.speech.cs.cmu.edu/cgi-bin/cmudict) and guesses words it doesn't know from their letters. It doesn't tell apart words spelled alike, so "lead" and "read" may come out wrong.
+
+To fix a word in an OddVoices part, open **Edit lyrics** and spell it in [X-SAMPA](https://en.wikipedia.org/wiki/X-SAMPA) between forward slashes, like `/hEloU/`, with no punctuation right before or after the slashes. The sounds OddVoices knows:
+
+The app's Help shows a table of these sounds with an example word for each; [X-SAMPA on Wikipedia](https://en.wikipedia.org/wiki/X-SAMPA) lists them all.
+
+A few of them work differently from what you might expect. OddVoices treats the vowels of "cot" and "caught" as one sound (/A/ and /O/ sound the same), except before r: /Or/ as in "horde" and /Ar/ as in "hard" differ. It sings the unstressed "uh" (schwa) like /V/, and has one r-coloured vowel for both "butter" and "bird". Since `/{/` confuses some text editors, `/{}/` and `/&/` mean the same.
+
+## When something goes wrong
+
+- No sound on a phone: browsers start sound only after you press something on the page. If the bar says "Tap play to start audio", press **Play** again, and check the phone's volume.
+- A part failed: choose **Retry** on its card. A language Sinsy hasn't used yet downloads first, so a weak connection can fail it once.
+- The file doesn't open: export it again as uncompressed MusicXML (.musicxml) rather than .mxl.
+- A word sounds wrong: change it in **Edit lyrics**, spell it in X-SAMPA for OddVoices, or give it its own language for Sinsy.
+- Still stuck, or a score that doesn't sing right: [open an issue](https://github.com/VehpuS/singing-synthesis/issues) with the score attached, and add what **Show conversion details** shows.
+
+## Use it with an AI agent
+
+An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you can ask it to "load the Hebrew demo", "sing the alto with Sinsy" or "play from bar 12". There's no server or account: whatever it does, you see on the page.
+
+- In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts, play and download. [For agents](agents.md) lists them.
+- In Claude Code, add the plugin with `/plugin marketplace add VehpuS/singing-synthesis`, then `/plugin install musicxml-singer@vehpus`.
+- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.5.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
+
+For agents: [agents.md](agents.md) explains how to use the app and its tools, and [llms.txt](llms.txt) sums up the site with links to the rest.
 
 ## Samples
 
@@ -21,12 +94,3 @@ The empty state offers these scores. Each is a MusicXML file that can also be do
 - [Mandarin Chinese ("大家一起唱歌")](https://vehpus.github.io/singing-synthesis/samples/language-cmn.musicxml), sung by Sinsy in Mandarin Chinese. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=language-cmn
 - [Russian ("Ветер поёт")](https://vehpus.github.io/singing-synthesis/samples/language-ru.musicxml), sung by Sinsy in Russian. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=language-ru
 - [Spanish ("Cantamos juntos")](https://vehpus.github.io/singing-synthesis/samples/language-es.musicxml), sung by Sinsy in Spanish. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=language-es
-
-## Voices and languages
-
-- OddVoices (air, cicada, quake): American English.
-- Sinsy (sinsy): 119 languages, chosen for the whole score, a part or a single word.
-
-## What it reads
-
-It reads uncompressed MusicXML only; compressed .mxl files and PDFs or images of sheet music aren't read.

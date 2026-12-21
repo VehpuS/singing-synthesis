@@ -2,6 +2,8 @@
 
 MusicXML Singer has no server, account or API. An agent uses it the way a person does: in a browser tab at https://vehpus.github.io/singing-synthesis/.
 
+The person you're helping can read how to use it in the app's Help (the Help button in the top bar, or https://vehpus.github.io/singing-synthesis/#help); [use.md](use.md) is the same guide in markdown.
+
 ## In a browser
 
 1. Open https://vehpus.github.io/singing-synthesis/.

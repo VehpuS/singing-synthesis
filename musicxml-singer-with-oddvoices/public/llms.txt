@@ -9,11 +9,12 @@ MusicXML Singer sings every part of a MusicXML choir score with its own syntheti
 ## Docs
 
 - [About MusicXML Singer](about.md): What the app does, its engines and its limits.
-- [Using MusicXML Singer](use.md): Step by step, the formats it reads, the voices and languages.
+- [Using MusicXML Singer](use.md): The app's Help guide for people: getting started, voices and languages, playing, saving, troubleshooting and agents.
 - [For agents](agents.md): How an AI agent can use the app, and the tools the page offers.
 - [Privacy](privacy.md): What the app collects (nothing) and what stays in the browser.
 
 ## App
 
 - [MusicXML Singer](https://vehpus.github.io/singing-synthesis/): the app itself. It needs JavaScript; the pages above describe it in plain text.
+- [Help](https://vehpus.github.io/singing-synthesis/#help): the guide for people, in the app; use.md has the same text.
 - [Source code](https://github.com/VehpuS/singing-synthesis): GNU GPL v3.0
