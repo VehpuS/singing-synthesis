@@ -9,6 +9,7 @@ import {
     LICENSE,
     LIMITS,
     LONG_DESCRIPTION,
+    MARKETPLACE,
     PAGES,
     PLUGIN,
     PRIVACY,
@@ -20,6 +21,9 @@ import {
     STEPS,
 } from "./content";
 import { SAMPLES } from "./samples";
+
+// Kept in content.ts so the Help guide can name it without loading this file; exported here for the tests.
+export { MARKETPLACE };
 import { TOOLS } from "../agentTools/definitions";
 
 /** A tool the page offers through WebMCP, as `agents.md` and the skill list it (task 3.6). */
@@ -378,9 +382,6 @@ export const renderPublicFiles = (tools: readonly ToolDoc[] = TOOL_DOCS): Record
     "privacy.md": renderPrivacyMd(),
     "sitemap.xml": renderSitemapXml(),
 });
-
-/** The marketplace that lists the plugin (`.claude-plugin/marketplace.json` at the repository root, follow-up A.9). */
-export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.json" } as const;
 
 /**
  * `.claude-plugin/marketplace.json` at the repository root: a Claude Code marketplace with the one plugin in

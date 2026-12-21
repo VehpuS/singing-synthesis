@@ -1,0 +1,189 @@
+// The Help guide for people (openspec/changes/user-guide, design Decisions 2, 3 and 6). One source: the app renders
+// it in the Help dialog (HelpContent), and `npm run agent-docs` writes it as use.md, so agents read what people read.
+// Text uses the inline markup in markup.ts. A control's name is bold and spelled as the app labels it;
+// `guide.test.ts` checks every bold name against the components' source, so a renamed control fails a test.
+// Numbers come from where the app keeps them.
+
+import { MARKETPLACE, PLUGIN, SINSY_LANGUAGE_COUNT, SKILL, SOURCE_URL } from "../agentDocs/content";
+import { SKIP_SECONDS } from "../components/TransportBar";
+
+export type GuideBlock =
+    | { kind: "paragraph"; text: string }
+    | { kind: "steps"; items: readonly string[] }
+    | { kind: "list"; items: readonly string[] }
+    /** OddVoices' phoneme table (the PhonemeGuide component): drawn in the app, named with a link in use.md. */
+    | { kind: "phonemeTable" };
+
+export interface GuideSection {
+    /** The section's id: `#help-<id>` opens the guide there (Decision 5). */
+    id: string;
+    title: string;
+    blocks: readonly GuideBlock[];
+}
+
+/** The id of a section's heading, which `#help-<id>` links to (openspec/changes/user-guide, Decision 5). */
+export const helpSectionId = (id: string) => `help-${id}`;
+
+/** The Agent Skill's file on the site, at its current version (released versions stay served unchanged). */
+export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;
+
+const p = (text: string): GuideBlock => ({ kind: "paragraph", text });
+
+export const GUIDE: readonly GuideSection[] = [
+    {
+        id: "start",
+        title: "Get started",
+        blocks: [
+            p(
+                "MusicXML Singer sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded."
+            ),
+            {
+                kind: "steps",
+                items: [
+                    "Choose **Upload MusicXML** and pick a score, or, on a computer, drop the file anywhere on the window.",
+                    "No score at hand? Choose **Try a sample score** for a short four-part choir piece, or **Try a language demo** for a melody in another language.",
+                    "Wait while each part is sung. Every part gets a card that shows how far along it is.",
+                    "Press **Play** to hear all the parts together.",
+                ],
+            },
+            p(
+                "MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files. It can't read compressed .mxl files, PDFs or pictures of sheet music."
+            ),
+            p(
+                "Each sample has a link that opens the app with it already loaded, for example [the choir sample](./?sample=satb-short), which is handy to send to someone."
+            ),
+        ],
+    },
+    {
+        id: "voices",
+        title: "Parts and voices",
+        blocks: [
+            p(
+                "Each part in the score gets a card with its name, what it's doing, and its controls. The part's **Voice** picks who sings it:"
+            ),
+            {
+                kind: "list",
+                items: [
+                    "OddVoices has three voices, air, cicada and quake. They sound the most natural, and sing American English only.",
+                    `Sinsy (the **sinsy** voice) sings in ${SINSY_LANGUAGE_COUNT} languages and sounds more robotic. It downloads a little extra the first time a part uses it.`,
+                ],
+            },
+            p(
+                "You can mix them: one part on Sinsy and the rest on OddVoices still stay in time. When you change a voice, the part is sung again and rejoins playback once it's ready."
+            ),
+            p("If a part fails, its card says why, and **Retry** sings that part again."),
+        ],
+    },
+    {
+        id: "languages",
+        title: "Lyrics and languages",
+        blocks: [
+            p("For lyrics that aren't in English, set the part's **Voice** to **sinsy**. Then choose the language:"),
+            {
+                kind: "list",
+                items: [
+                    "For the whole score: the line above the parts says which language Sinsy sings in. It is guessed from the lyrics (Hebrew letters give Hebrew, kana gives Japanese, Latin letters give English). Choose **Change lyrics language** to pick another.",
+                    "For one part: open the part's **More actions** menu (⋮) and choose **Lyrics language**.",
+                    "For one word, such as a Spanish line in an English song: open **Edit lyrics** on a Sinsy part, then under **Language of each word**, tap the word and pick its language.",
+                ],
+            },
+            p(
+                "**Edit lyrics** also changes the words: edit the text and choose **Save**, and the part is sung again. **Restore generated lyrics** brings back the lyrics from the score."
+            ),
+        ],
+    },
+    {
+        id: "play",
+        title: "Play and mix",
+        blocks: [
+            p(
+                `The bar at the bottom plays all the parts together: **Play** and **Pause**, **Stop**, ${SKIP_SECONDS} seconds back or forward, and the **Position** slider. With a keyboard, Space plays and pauses, and the Left and Right arrows skip, except while you're typing.`
+            ),
+            p(
+                "Each part's card has **Mute**, **Solo** and a volume slider. Solo your own part to hear it alone, or mute it to sing along with the others. The card also shows the syllable the part is singing."
+            ),
+            p(
+                "The **Score** shows the sheet music: beside the parts on a computer, and on a phone when you choose **Score** in the top bar. **Score appearance** sets its page to **Match theme**, **Light page** or **Dark page**."
+            ),
+        ],
+    },
+    {
+        id: "save",
+        title: "Save your parts",
+        blocks: [
+            p("Each part's **More actions** menu (⋮) has:"),
+            {
+                kind: "list",
+                items: [
+                    "**Download audio (.wav)**: the part's audio, named after the part, to practise with anywhere.",
+                    "**Download JSON**: what the singing engine was given, for the curious.",
+                    "**Copy lyrics**: the part's lyrics, as text.",
+                    "**Show conversion details**: what the app sent to the singing engine, with a copy button for each, which helps when reporting a problem.",
+                ],
+            },
+            p(
+                "Nothing is kept after you close the tab: download the parts you want, and keep your edited lyrics with **Copy lyrics**."
+            ),
+        ],
+    },
+    {
+        id: "pronunciation",
+        title: "Pronunciation",
+        blocks: [
+            p(
+                'Sinsy pronounces words by the rules of the language it sings in. OddVoices looks words up in the [CMU Pronouncing Dictionary](http://www.speech.cs.cmu.edu/cgi-bin/cmudict) and guesses words it doesn\'t know from their letters. It doesn\'t tell apart words spelled alike, so "lead" and "read" may come out wrong.'
+            ),
+            p(
+                "To fix a word in an OddVoices part, open **Edit lyrics** and spell it in [X-SAMPA](https://en.wikipedia.org/wiki/X-SAMPA) between forward slashes, like `/hEloU/`, with no punctuation right before or after the slashes. The sounds OddVoices knows:"
+            ),
+            { kind: "phonemeTable" },
+            p(
+                'A few of them work differently from what you might expect. OddVoices treats the vowels of "cot" and "caught" as one sound (/A/ and /O/ sound the same), except before r: /Or/ as in "horde" and /Ar/ as in "hard" differ. It sings the unstressed "uh" (schwa) like /V/, and has one r-coloured vowel for both "butter" and "bird". Since `/{/` confuses some text editors, `/{}/` and `/&/` mean the same.'
+            ),
+        ],
+    },
+    {
+        id: "trouble",
+        title: "When something goes wrong",
+        blocks: [
+            {
+                kind: "list",
+                items: [
+                    'No sound on a phone: browsers start sound only after you press something on the page. If the bar says "Tap play to start audio", press **Play** again, and check the phone\'s volume.',
+                    "A part failed: choose **Retry** on its card. A language Sinsy hasn't used yet downloads first, so a weak connection can fail it once.",
+                    "The file doesn't open: export it again as uncompressed MusicXML (.musicxml) rather than .mxl.",
+                    "A word sounds wrong: change it in **Edit lyrics**, spell it in X-SAMPA for OddVoices, or give it its own language for Sinsy.",
+                    `Still stuck, or a score that doesn't sing right: [open an issue](${SOURCE_URL}/issues) with the score attached, and add what **Show conversion details** shows.`,
+                ],
+            },
+        ],
+    },
+    {
+        id: "agents",
+        title: "Use it with an AI agent",
+        blocks: [
+            p(
+                'An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you can ask it to "load the Hebrew demo", "sing the alto with Sinsy" or "play from bar 12". There\'s no server or account: whatever it does, you see on the page.'
+            ),
+            {
+                kind: "list",
+                items: [
+                    "In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts, play and download. [For agents](agents.md) lists them.",
+                    `In Claude Code, add the plugin with \`/plugin marketplace add VehpuS/singing-synthesis\`, then \`/plugin install ${PLUGIN.name}@${MARKETPLACE.name}\`.`,
+                    `Other assistants that read Agent Skills can install the [${SKILL.name} skill](${SKILL_FILE}) with \`npx skills add VehpuS/singing-synthesis\`.`,
+                ],
+            },
+            p(
+                "For agents: [agents.md](agents.md) explains how to use the app and its tools, and [llms.txt](llms.txt) sums up the site with links to the rest."
+            ),
+        ],
+    },
+];
+
+/** Every line of text in the guide, for the tests. */
+export const guideTexts = (sections: readonly GuideSection[] = GUIDE): string[] =>
+    sections.flatMap((section) =>
+        section.blocks.flatMap((block) =>
+            block.kind === "paragraph" ? [block.text] : block.kind === "phonemeTable" ? [] : [...block.items]
+        )
+    );
