@@ -56,7 +56,7 @@ jobs:
                   npx -y ax@0.21.0 audit https://vehpus.github.io/singing-synthesis/ --json $FORCE > ora-audit.json \
                     || npx -y ax@0.21.0 audit https://vehpus.github.io/singing-synthesis/ --json > ora-audit.json \
                     || true
-                  node scripts/agent-docs/audit-summary.mjs "ora score for the live site" ora-audit.json >> "$GITHUB_STEP_SUMMARY"
+                  node scripts/agent-docs/audit-summary.mjs "ora score for the live site" ora-audit.json | tee -a "$GITHUB_STEP_SUMMARY"
             - uses: actions/upload-artifact@v4
               if: always()
               with:

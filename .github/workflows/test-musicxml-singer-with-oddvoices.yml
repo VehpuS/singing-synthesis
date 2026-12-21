@@ -213,7 +213,7 @@ jobs:
             - name: Audit the page's WebMCP tools
               run: |
                   npx -y ax@0.21.0 webmcp-audit http://localhost:4180/ --json > webmcp-audit.json || true
-                  node scripts/agent-docs/audit-summary.mjs "ora WebMCP audit of this pull request" webmcp-audit.json >> "$GITHUB_STEP_SUMMARY"
+                  node scripts/agent-docs/audit-summary.mjs "ora WebMCP audit of this pull request" webmcp-audit.json | tee -a "$GITHUB_STEP_SUMMARY"
             - name: Upload the audit
               if: always()
               uses: actions/upload-artifact@v4
