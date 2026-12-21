@@ -387,6 +387,48 @@ export class AppPage {
         });
     }
 
+    /** Press "Try a sample score" in the empty state. */
+    async trySample() {
+        await this.page.getByRole("button", { name: "Try a sample score" }).click();
+    }
+
+    /** Press the app's title: the user's first press, after which browsers let a page start sound. */
+    async pressTitle() {
+        await this.page.getByRole("heading", { level: 1 }).click();
+    }
+
+    // --- Tools for agents (WebMCP) --------------------------------------------------------------
+
+    /** The tools the page has registered with the stub `document.modelContext` (helpers/model-context.ts). */
+    async agentToolNames(): Promise<string[]> {
+        return this.page.evaluate(
+            () => (window as unknown as { __agentTools?: { names(): string[] } }).__agentTools?.names() ?? []
+        );
+    }
+
+    /**
+     * Call a tool as an agent would, through the stub `document.modelContext`. Returns what the agent reads: the
+     * parsed JSON of the text result (or the raw value of a tool with an output schema), and whether it is an error.
+     */
+    async callAgentTool(name: string, args: object = {}): Promise<{ isError: boolean; value: unknown; text?: string }> {
+        const result = await this.page.evaluate(
+            ([tool, input]) =>
+                (window as unknown as { __agentTools: { call(name: string, args: unknown): Promise<unknown> } })
+                    .__agentTools.call(tool, input),
+            [name, args] as const
+        );
+        const response = result as { content?: Array<{ text?: string }>; isError?: boolean };
+        if (!Array.isArray(response?.content)) return { isError: false, value: result };
+        const text = response.content[0]?.text;
+        let value: unknown = text;
+        try {
+            value = text === undefined ? undefined : JSON.parse(text);
+        } catch {
+            // Plain text.
+        }
+        return { isError: !!response.isError, value, text };
+    }
+
     // --- Score --------------------------------------------------------------------------------
 
     /** Show the score (the top bar's "Score" toggle) and wait until OSMD has drawn it. */
