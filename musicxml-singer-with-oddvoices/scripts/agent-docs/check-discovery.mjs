@@ -40,6 +40,13 @@ const typeFor = (url) => {
     return TYPES[path.split(".").pop()];
 };
 
+/** A link as a fetch requests it: resolved, without its `#fragment`, which never reaches the server (`./#help`). */
+const withoutFragment = (href, base) => {
+    const url = new URL(href, base);
+    url.hash = "";
+    return url.toString();
+};
+
 /**
  * Runs every step and returns the failures (empty when the trail is whole). `fetchImpl` is the fetch to use; tests
  * pass one that serves fixtures.
@@ -165,7 +172,7 @@ export async function checkDiscovery({ site, origin, fetchImpl = fetch }) {
         if (!/^# \S/.test(llmsText)) fail(llms, "llms.txt", 'should start with a "# " heading');
         if (!/^> \S/m.test(llmsText)) fail(llms, "llms.txt", 'has no "> " summary line');
         for (const [, href] of llmsText.matchAll(/\]\(([^)\s]+)\)/g)) {
-            const url = new URL(href, llms).toString();
+            const url = withoutFragment(href, llms);
             if (new URL(url).origin === canonicalOrigin) await load(url, "a page llms.txt links");
         }
     }
@@ -211,7 +218,7 @@ export async function checkDiscovery({ site, origin, fetchImpl = fetch }) {
         const description = html.match(/<main class="agent-docs">[\s\S]*?<\/main>/)?.[0];
         if (!description) fail(page, "the page", 'has no <main class="agent-docs"> description');
         for (const [, href] of (description ?? "").matchAll(/href="([^"]+)"/g)) {
-            const url = new URL(href, page).toString();
+            const url = withoutFragment(href, page);
             if (new URL(url).origin === canonicalOrigin) await load(url, "a link in the page's description");
         }
     }

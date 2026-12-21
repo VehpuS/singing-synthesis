@@ -5,6 +5,7 @@
 
 import { colors, fontFamily, minTarget, spacingUnit } from "../theme/tokens";
 import {
+    AGENT_POINTERS,
     APP_NAME,
     BROWSER_REQUIREMENTS,
     FEATURES,
@@ -15,6 +16,8 @@ import {
     SHORT_DESCRIPTION,
     SITE_URL,
     SOURCE_URL,
+    MARKETPLACE,
+    PLUGIN,
     STEPS,
 } from "./content";
 
@@ -34,7 +37,19 @@ export const renderDescriptionHtml = () =>
         ...LONG_DESCRIPTION.map((paragraph) => `<p>${escapeHtml(paragraph)}</p>`),
         `<h2>Features</h2><ul>${items(FEATURES)}</ul>`,
         `<h2>How to use it</h2><ol>${items(STEPS)}</ol>`,
+        `<p><a href="./#help">Help</a> in the app explains each step; <a href="use.md">use.md</a> is the same guide in plain text.</p>`,
         `<h2>Privacy</h2><p>${escapeHtml(PRIVACY)}</p>`,
+        // For agents that read this without running the app (openspec/changes/user-guide, Decision 6).
+        `<h2>Using it with an AI agent</h2>`,
+        `<p>An AI assistant can use the app in a browser tab, as a person does. In Claude Code, add the plugin with ` +
+            `<code>/plugin marketplace add VehpuS/singing-synthesis</code> and ` +
+            `<code>/plugin install ${escapeHtml(PLUGIN.name)}@${escapeHtml(MARKETPLACE.name)}</code>.</p>`,
+        `<ul>`,
+        ...AGENT_POINTERS.map(
+            (pointer) =>
+                `<li><a href="${pointer.href}">${escapeHtml(pointer.text)}</a>: ${escapeHtml(pointer.summary)}</li>`
+        ),
+        `</ul>`,
         `<h2>Requirements</h2><p>${escapeHtml(BROWSER_REQUIREMENTS)}</p>`,
         `<h2>More</h2><ul>`,
         ...PAGES.map((page) => `<li><a href="${page.file}">${escapeHtml(page.title)}</a></li>`),
@@ -93,8 +108,12 @@ export const renderHeadHtml = () =>
         `<meta name="robots" content="index, follow" />`,
         `<link rel="sitemap" type="application/xml" href="sitemap.xml" />`,
         `<link rel="describedby" type="text/plain" href="llms.txt" />`,
+        `<link rel="help" type="text/markdown" href="use.md" />`,
         `<link rel="ai-catalog" type="application/json" href="ai-catalog.json" />`,
-        ...PAGES.map((page) => `<link rel="alternate" type="text/markdown" href="${page.file}" title="${escapeHtml(page.title)}" />`),
+        ...PAGES.map(
+            (page) =>
+                `<link rel="alternate" type="text/markdown" href="${page.file}" title="${escapeHtml(page.title)}" />`
+        ),
         // "<" is escaped so no text in the data can close the script element.
         `<script type="application/ld+json">${JSON.stringify(structuredData()).replace(/</g, "\\u003c")}</script>`,
         `<style>\n${descriptionCss()}\n</style>`,
@@ -108,5 +127,7 @@ export const transformIndexHtml = (html: string) => {
     if (!html.includes(root) || !html.includes("</head>")) {
         throw new Error("index.html no longer has an empty #root and a </head>; update src/agentDocs/indexHtml.ts");
     }
-    return html.replace("</head>", `  ${renderHeadHtml()}\n  </head>`).replace(root, `<div id="root">${renderDescriptionHtml()}</div>`);
+    return html
+        .replace("</head>", `  ${renderHeadHtml()}\n  </head>`)
+        .replace(root, `<div id="root">${renderDescriptionHtml()}</div>`);
 };

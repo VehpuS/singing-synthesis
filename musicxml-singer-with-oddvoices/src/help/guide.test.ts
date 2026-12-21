@@ -3,8 +3,8 @@ import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 
 import { SAMPLES } from "../agentDocs/samples";
-import { SINSY_LANGUAGE_COUNT } from "../agentDocs/content";
-import { GUIDE, guideTexts, SKILL_FILE } from "./guide";
+import { SINSY_LANGUAGE_COUNT, SKILL_FILE } from "../agentDocs/content";
+import { GUIDE, guideTexts } from "./guide";
 import { boldNames, isExternal, links } from "./markup";
 
 const SRC = resolve(__dirname, "..");

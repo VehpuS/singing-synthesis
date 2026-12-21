@@ -4,7 +4,7 @@
 // `guide.test.ts` checks every bold name against the components' source, so a renamed control fails a test.
 // Numbers come from where the app keeps them.
 
-import { MARKETPLACE, PLUGIN, SINSY_LANGUAGE_COUNT, SKILL, SOURCE_URL } from "../agentDocs/content";
+import { MARKETPLACE, PLUGIN, SINSY_LANGUAGE_COUNT, SKILL, SKILL_FILE, SOURCE_URL } from "../agentDocs/content";
 import { SKIP_SECONDS } from "../components/TransportBar";
 
 export type GuideBlock =
@@ -23,9 +23,6 @@ export interface GuideSection {
 
 /** The id of a section's heading, which `#help-<id>` links to (openspec/changes/user-guide, Decision 5). */
 export const helpSectionId = (id: string) => `help-${id}`;
-
-/** The Agent Skill's file on the site, at its current version (released versions stay served unchanged). */
-export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;
 
 const p = (text: string): GuideBlock => ({ kind: "paragraph", text });
 

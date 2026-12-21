@@ -6,6 +6,7 @@ import {
     BROWSER_REQUIREMENTS,
     ENGINES,
     FEATURES,
+    HELP_URL,
     LICENSE,
     LIMITS,
     LONG_DESCRIPTION,
@@ -21,6 +22,7 @@ import {
     STEPS,
 } from "./content";
 import { SAMPLES } from "./samples";
+import { GUIDE, type GuideBlock } from "../help/guide";
 
 // Kept in content.ts so the Help guide can name it without loading this file; exported here for the tests.
 export { MARKETPLACE };
@@ -92,6 +94,7 @@ ${PAGES.map((p) => `- [${p.title}](${p.file}): ${p.summary}`).join("\n")}
 ## App
 
 - [${APP_NAME}](${SITE_URL}): the app itself. It needs JavaScript; the pages above describe it in plain text.
+- [Help](${HELP_URL}): the guide for people, in the app; use.md has the same text.
 - [Source code](${SOURCE_URL}): ${LICENSE.name}
 `;
 
@@ -128,27 +131,36 @@ ${BROWSER_REQUIREMENTS}
 [${SOURCE_URL.replace("https://github.com/", "")}](${SOURCE_URL}) on GitHub, under the [${LICENSE.name}](${LICENSE.url}).
 `;
 
-/** `use.md`: how to use the app, step by step, and the samples it offers. */
+/** A block of the Help guide in markdown (its inline markup already is markdown). */
+const guideBlockMd = (block: GuideBlock) => {
+    switch (block.kind) {
+        case "paragraph":
+            return block.text;
+        case "steps":
+            return numbered(block.items);
+        case "list":
+            return list(block.items);
+        case "phonemeTable":
+            return "The app's Help shows a table of these sounds with an example word for each; [X-SAMPA on Wikipedia](https://en.wikipedia.org/wiki/X-SAMPA) lists them all.";
+    }
+};
+
+/**
+ * `use.md`: the app's Help guide in markdown (openspec/changes/user-guide, Decision 3), from the same source the app
+ * renders, then the samples with their links.
+ */
 export const renderUseMd = () =>
     `# ${page("use.md").title}
 
-## Steps
+This is the guide people read in the app (Help in the top bar, or ${HELP_URL}), in markdown.
 
-${numbered(STEPS)}
+${GUIDE.map((section) => `## ${section.title}\n\n${section.blocks.map(guideBlockMd).join("\n\n")}`).join("\n\n")}
 
 ## Samples
 
 The empty state offers these scores. Each is a MusicXML file that can also be downloaded directly, and each has a link that opens the app with it already loaded.
 
 ${list(SAMPLES.map(sampleLine))}
-
-## Voices and languages
-
-${list(ENGINES.map((e) => `${e.name} (${e.voices.join(", ")}): ${e.languages}.`))}
-
-## What it reads
-
-${LIMITS[1]}
 `;
 
 /** `agents.md`: how an AI agent can use the app, and the tools the page offers. */
@@ -156,6 +168,8 @@ export const renderAgentsMd = (tools: readonly ToolDoc[] = TOOL_DOCS) =>
     `# ${page("agents.md").title}
 
 ${APP_NAME} has no server, account or API. An agent uses it the way a person does: in a browser tab at ${SITE_URL}.
+
+The person you're helping can read how to use it in the app's Help (the Help button in the top bar, or ${HELP_URL}); [use.md](use.md) is the same guide in markdown.
 
 ## In a browser
 

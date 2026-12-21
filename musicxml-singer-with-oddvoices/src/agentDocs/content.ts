@@ -106,7 +106,11 @@ export const BROWSER_REQUIREMENTS = "A recent browser with JavaScript, WebAssemb
 /** The markdown pages and what each holds; llms.txt and the sitemap list them (task 1.2). */
 export const PAGES = [
     { file: "about.md", title: `About ${APP_NAME}`, summary: "What the app does, its engines and its limits." },
-    { file: "use.md", title: `Using ${APP_NAME}`, summary: "Step by step, the formats it reads, the voices and languages." },
+    {
+        file: "use.md",
+        title: `Using ${APP_NAME}`,
+        summary: "The app's Help guide for people: getting started, voices and languages, playing, saving, troubleshooting and agents.",
+    },
     { file: "agents.md", title: "For agents", summary: "How an AI agent can use the app, and the tools the page offers." },
     { file: "privacy.md", title: "Privacy", summary: "What the app collects (nothing) and what stays in the browser." },
 ] as const;
@@ -126,3 +130,16 @@ export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.j
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
  */
 export const SKILL = { name: "singing-synthesis", version: "1.5.0" } as const;
+
+/** The skill's file on the site, at its current version (released versions stay served unchanged). */
+export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;
+
+/** Where people read how to use the app: the Help guide, which `#help` opens (openspec/changes/user-guide). */
+export const HELP_URL = `${SITE_URL}#help`;
+
+/** What the no-JavaScript description and the guide tell agents (user-guide, Decision 6). */
+export const AGENT_POINTERS: readonly { href: string; text: string; summary: string }[] = [
+    { href: "agents.md", text: "agents.md", summary: "how an AI agent can use the app, and the tools the page offers" },
+    { href: "llms.txt", text: "llms.txt", summary: "a summary of the site for AI agents, with links to the rest" },
+    { href: SKILL_FILE, text: "SKILL.md", summary: `the ${SKILL.name} Agent Skill, instructions an assistant can install` },
+];
