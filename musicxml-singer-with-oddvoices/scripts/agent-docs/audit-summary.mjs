@@ -48,6 +48,20 @@ export function auditSummary(title, result) {
             lines.push("", "</details>", "");
         }
     }
+    if (!layers.length) {
+        // Not the domain audit's shape (the WebMCP audit's, for one): show what ora sent, so nothing is hidden.
+        const shown = JSON.stringify(result, null, 2);
+        lines.push(
+            "<details><summary>ora's result</summary>",
+            "",
+            "```json",
+            shown.length > 6000 ? `${shown.slice(0, 6000)}\n…` : shown,
+            "```",
+            "",
+            "</details>",
+            ""
+        );
+    }
     const fixes = Array.isArray(result.topFixes) ? result.topFixes.slice(0, 5) : [];
     if (fixes.length) {
         lines.push("Top fixes, as ora ranks them:", "");

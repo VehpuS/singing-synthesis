@@ -39,6 +39,12 @@ describe("auditSummary", () => {
         expect(text).toContain("https://ora.ai/vehpus.github.io");
     });
 
+    it("shows the whole result when it isn't the domain audit's shape", () => {
+        const text = auditSummary("WebMCP", { score: 100, grade: "A+", tools: [{ name: "load_sample" }] });
+        expect(text).toContain("## WebMCP: 100/100 (A+)");
+        expect(text).toContain('"name": "load_sample"');
+    });
+
     it("reports an error payload, or a file that isn't JSON, without failing", () => {
         expect(auditSummary("Live site", { error: { code: "API_ERROR", message: "fetch failed" } })).toContain(
             "ora could not score it: API_ERROR: fetch failed"
