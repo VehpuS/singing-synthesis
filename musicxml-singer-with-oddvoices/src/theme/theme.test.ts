@@ -53,6 +53,7 @@ describe("createAppTheme with reduced motion", () => {
         expect(theme.transitions.create("opacity")).toContain("opacity");
         expect(theme.transitions.duration.enteringScreen).toBeGreaterThan(0);
         expect(theme.components?.MuiButtonBase?.defaultProps?.disableRipple).toBe(false);
+        expect(theme.components?.MuiSkeleton?.defaultProps?.animation).toBe("pulse");
     });
 
     it("replaces every transition with an instant change", () => {
@@ -63,5 +64,6 @@ describe("createAppTheme with reduced motion", () => {
         expect(theme.transitions.getAutoHeightDuration(500)).toBe(0);
         expect(theme.components?.MuiButtonBase?.defaultProps?.disableRipple).toBe(true);
         expect(theme.components?.MuiButtonBase?.styleOverrides?.root).toBeDefined();
+        expect(theme.components?.MuiSkeleton?.defaultProps?.animation).toBe(false);
     });
 });

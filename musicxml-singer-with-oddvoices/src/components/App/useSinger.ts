@@ -10,158 +10,233 @@ import { readScore, withLyricsLanguage, type ScoreParts } from "./readScore";
 export type LoadOutcome = { loaded: true } | { loaded: false; error: string };
 
 /**
+ * Resolves after the browser has painted the next frame, so a state set just before shows before work that blocks the
+ * page. A hidden tab may never paint, so it also resolves after 100 ms.
+ */
+const nextPaint = () =>
+  new Promise<void>((resolve) => {
+    const fallback = setTimeout(resolve, 100);
+    if (typeof requestAnimationFrame !== "function") return;
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        clearTimeout(fallback);
+        resolve();
+      }, 0),
+    );
+  });
+
+/**
  * The app's state: the uploaded score, its parts and their voices, generation (in a web worker) and the one status
  * the app shows. `App` only arranges what this returns.
  */
 export const useSinger = () => {
-    const [rawFile, setRawFile] = React.useState<string>("");
-    const [oddVoiceOutputs, setOddVoiceOutputs] = React.useState<ScoreParts>([]);
-    const [, startTransition] = React.useTransition();
+  const [rawFile, setRawFile] = React.useState<string>("");
+  const [oddVoiceOutputs, setOddVoiceOutputs] = React.useState<ScoreParts>([]);
+  const [, startTransition] = React.useTransition();
 
-    const {
-        audioOutputs,
-        regeneratingParts,
-        partErrors,
-        isLoadingApp,
-        appLoadFailed,
-        retryApp,
-        isLoadingVoice,
-        failedVoices,
-        retryFailedVoices,
-        resetAudioOutputs,
-        generateAudioForPart,
-        retryPart,
-    } = useGenerateAudio();
+  const {
+    audioOutputs,
+    regeneratingParts,
+    partErrors,
+    isLoadingApp,
+    appLoadFailed,
+    retryApp,
+    isLoadingVoice,
+    failedVoices,
+    retryFailedVoices,
+    resetAudioOutputs,
+    generateAudioForPart,
+    retryPart,
+  } = useGenerateAudio();
 
-    const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const [uploadError, setUploadError] = React.useState<string | null>(null);
 
-    const [customVoicePerPart, setCustomVoicePerPart] = React.useState<Array<Voice | undefined>>([]);
+  const [customVoicePerPart, setCustomVoicePerPart] = React.useState<
+    Array<Voice | undefined>
+  >([]);
 
-    // The language Sinsy sings the score's lyrics in (sinsy-languages 5.2): guessed when the score is read, until chosen.
-    const [scoreLanguage, setScoreLanguageState] = React.useState<{ language: string; guessed: boolean }>();
+  // The language Sinsy sings the score's lyrics in (sinsy-languages 5.2): guessed when the score is read, until chosen.
+  const [scoreLanguage, setScoreLanguageState] = React.useState<{
+    language: string;
+    guessed: boolean;
+  }>();
 
-    // Goes up with each new score, so playback stops and releases the previous score's parts.
-    const [scoreVersion, setScoreVersion] = React.useState(0);
-    const resetForNewScore = React.useCallback(() => {
-        resetAudioOutputs();
-        setScoreVersion((version) => version + 1);
-    }, [resetAudioOutputs]);
+  // Goes up with each new score, so playback stops and releases the previous score's parts.
+  const [scoreVersion, setScoreVersion] = React.useState(0);
+  const resetForNewScore = React.useCallback(() => {
+    resetAudioOutputs();
+    setScoreVersion((version) => version + 1);
+  }, [resetAudioOutputs]);
 
-    /**
-     * Load a score from its text: the upload button, a dropped file and the samples all come here. A file that can't
-     * be used keeps the current score and sets `uploadError`. Returns whether the score was loaded, and the error if not.
-     * With `voice`, every part starts on that voice (a language demo starts on Sinsy); otherwise each part keeps the voice it had.
-     */
-    const loadScore = React.useCallback(
-        (fileName: string, text: string, { voice }: { voice?: Voice } = {}): LoadOutcome => {
-            const result = readScore(fileName, text);
-            if ("error" in result) {
-                setUploadError(result.error);
-                return { loaded: false, error: result.error };
-            }
-            setUploadError(null);
-            // Clear first so the previous score's parts unmount, then show the new score.
-            resetForNewScore();
-            setOddVoiceOutputs([]);
-            setRawFile("");
-            if (voice) setCustomVoicePerPart(result.parts.map(() => voice));
-            startTransition(() => {
-                setOddVoiceOutputs(result.parts);
-                setRawFile(text);
-                setScoreLanguageState({ language: result.lyricsLanguage, guessed: true });
-            });
-            return { loaded: true };
-        },
-        [resetForNewScore]
-    );
-    const loadFile = React.useCallback(async (file: File) => loadScore(file.name, await file.text()), [loadScore]);
+  // The file name of the score being read, from the moment it is chosen until its parts are listed
+  // (openspec/changes/score-loading-skeleton): the page shows skeletons meanwhile.
+  const [readingScore, setReadingScore] = React.useState<string | null>(null);
+  // Goes up with each load, so an older load that finishes late doesn't replace a newer one.
+  const latestLoad = React.useRef(0);
 
-    // Goes up with each Retry, so the generation effect asks again for parts whose voice failed.
-    const [retryCount, setRetryCount] = React.useState(0);
-    const retry = React.useCallback(() => {
-        if (appLoadFailed) {
-            retryApp();
-            return;
-        }
-        retryFailedVoices();
-        setRetryCount((count) => count + 1);
-    }, [appLoadFailed, retryApp, retryFailedVoices]);
-
-    /** Sings the score in another language: every part without a language of its own is sung again by Sinsy. */
-    const setScoreLanguage = React.useCallback((language: string) => {
-        setScoreLanguageState({ language, guessed: false });
-        setOddVoiceOutputs((parts) =>
-            parts.map((part) => (part.lyricsLanguageOverride ? part : withLyricsLanguage(part, language)))
-        );
-    }, []);
-
-    /** Gives a part a language of its own, or with `undefined` the score's language again. */
-    const setPartLanguage = React.useCallback(
-        (splitIndex: number, language: string | undefined) => {
-            if (!scoreLanguage) return;
-            setOddVoiceOutputs((parts) =>
-                parts.map((part, i) =>
-                    i === splitIndex ? withLyricsLanguage(part, language ?? scoreLanguage.language, language) : part
-                )
-            );
-        },
-        [scoreLanguage]
-    );
-
-    // Synthesis runs in a web worker; generateAudioForPart skips parts whose input hasn't changed.
-    React.useEffect(() => {
-        forEach(oddVoiceOutputs, (oddVoiceOutput, i) => {
-            const oddVoiceJson = oddVoiceOutput?.output;
-            if (oddVoiceJson) {
-                const voice = customVoicePerPart?.[i] ?? Voice.air;
-                void generateAudioForPart({ oddVoiceJson, uscore: oddVoiceOutput.uscore }, i, voice).then((result) => {
-                    // The voice failed: show the voice the part's audio still uses, not the one that failed.
-                    const voiceInUse = result.ok === false ? result.error.voiceInUse : undefined;
-                    if (voiceInUse && voiceInUse !== voice) {
-                        setCustomVoicePerPart((prev) => {
-                            if ((prev[i] ?? Voice.air) !== voice) return prev;
-                            const next = [...prev];
-                            next[i] = voiceInUse;
-                            return next;
-                        });
-                    }
-                });
-            }
+  /**
+   * Load a score from its text, or a promise of it (a file being read, a sample being fetched): the upload button, a
+   * dropped file, the samples and the agent tools all come here. The page shows the loading state at once and is
+   * painted before the score is read, since reading blocks the page. A file that can't be used keeps the current
+   * score and sets `uploadError`. Resolves to whether the score was loaded, and the error if not; a failed `text`
+   * promise ends the loading state and rejects. With `voice`, every part starts on that voice (a language demo starts
+   * on Sinsy); otherwise each part keeps the voice it had.
+   */
+  const loadScore = React.useCallback(
+    async (
+      fileName: string,
+      text: string | Promise<string>,
+      { voice }: { voice?: Voice } = {},
+    ): Promise<LoadOutcome> => {
+      const load = ++latestLoad.current;
+      const stale = () => load !== latestLoad.current;
+      setReadingScore(fileName);
+      let scoreText: string;
+      try {
+        scoreText = await text;
+        await nextPaint();
+      } catch (error) {
+        if (!stale()) setReadingScore(null);
+        throw error;
+      }
+      if (stale())
+        return {
+          loaded: false,
+          error: "Another score was chosen while this one loaded.",
+        };
+      const result = readScore(fileName, scoreText);
+      if ("error" in result) {
+        setReadingScore(null);
+        setUploadError(result.error);
+        return { loaded: false, error: result.error };
+      }
+      setUploadError(null);
+      // Clear first so the previous score's parts unmount, then show the new score.
+      resetForNewScore();
+      setOddVoiceOutputs([]);
+      setRawFile("");
+      if (voice) setCustomVoicePerPart(result.parts.map(() => voice));
+      startTransition(() => {
+        setOddVoiceOutputs(result.parts);
+        setRawFile(scoreText);
+        setScoreLanguageState({
+          language: result.lyricsLanguage,
+          guessed: true,
         });
-    }, [generateAudioForPart, customVoicePerPart, oddVoiceOutputs, retryCount]);
+        // In the same commit as the parts, so the skeletons are replaced by them.
+        setReadingScore(null);
+      });
+      return { loaded: true };
+    },
+    [resetForNewScore],
+  );
+  const loadFile = React.useCallback(
+    (file: File) => loadScore(file.name, file.text()),
+    [loadScore],
+  );
 
-    const status = appStatus({
-        isLoadingApp,
-        appLoadFailed,
-        isLoadingVoice,
-        failedVoices,
-        partsTotal: oddVoiceOutputs.length,
-        partsReady: filter(oddVoiceOutputs, (_, i) => !!audioOutputs[i]).length,
+  // Goes up with each Retry, so the generation effect asks again for parts whose voice failed.
+  const [retryCount, setRetryCount] = React.useState(0);
+  const retry = React.useCallback(() => {
+    if (appLoadFailed) {
+      retryApp();
+      return;
+    }
+    retryFailedVoices();
+    setRetryCount((count) => count + 1);
+  }, [appLoadFailed, retryApp, retryFailedVoices]);
+
+  /** Sings the score in another language: every part without a language of its own is sung again by Sinsy. */
+  const setScoreLanguage = React.useCallback((language: string) => {
+    setScoreLanguageState({ language, guessed: false });
+    setOddVoiceOutputs((parts) =>
+      parts.map((part) =>
+        part.lyricsLanguageOverride ? part : withLyricsLanguage(part, language),
+      ),
+    );
+  }, []);
+
+  /** Gives a part a language of its own, or with `undefined` the score's language again. */
+  const setPartLanguage = React.useCallback(
+    (splitIndex: number, language: string | undefined) => {
+      if (!scoreLanguage) return;
+      setOddVoiceOutputs((parts) =>
+        parts.map((part, i) =>
+          i === splitIndex
+            ? withLyricsLanguage(
+                part,
+                language ?? scoreLanguage.language,
+                language,
+              )
+            : part,
+        ),
+      );
+    },
+    [scoreLanguage],
+  );
+
+  // Synthesis runs in a web worker; generateAudioForPart skips parts whose input hasn't changed.
+  React.useEffect(() => {
+    forEach(oddVoiceOutputs, (oddVoiceOutput, i) => {
+      const oddVoiceJson = oddVoiceOutput?.output;
+      if (oddVoiceJson) {
+        const voice = customVoicePerPart?.[i] ?? Voice.air;
+        void generateAudioForPart(
+          { oddVoiceJson, uscore: oddVoiceOutput.uscore },
+          i,
+          voice,
+        ).then((result) => {
+          // The voice failed: show the voice the part's audio still uses, not the one that failed.
+          const voiceInUse =
+            result.ok === false ? result.error.voiceInUse : undefined;
+          if (voiceInUse && voiceInUse !== voice) {
+            setCustomVoicePerPart((prev) => {
+              if ((prev[i] ?? Voice.air) !== voice) return prev;
+              const next = [...prev];
+              next[i] = voiceInUse;
+              return next;
+            });
+          }
+        });
+      }
     });
+  }, [generateAudioForPart, customVoicePerPart, oddVoiceOutputs, retryCount]);
 
-    return {
-        rawFile,
-        loadScore,
-        loadFile,
-        oddVoiceOutputs,
-        setOddVoiceOutputs,
-        audioOutputs,
-        regeneratingParts,
-        partErrors,
-        isLoadingApp,
-        uploadError,
-        setUploadError,
-        scoreVersion,
-        resetForNewScore,
-        retry,
-        /** A failed part's Retry: requests its audio again. */
-        retryPart,
-        customVoicePerPart,
-        setCustomVoicePerPart,
-        /** The score's lyrics language for Sinsy, and whether it is the app's guess. */
-        scoreLanguage,
-        setScoreLanguage,
-        setPartLanguage,
-        status,
-    };
+  const status = appStatus({
+    isLoadingApp,
+    appLoadFailed,
+    isLoadingVoice,
+    failedVoices,
+    readingScore,
+    partsTotal: oddVoiceOutputs.length,
+    partsReady: filter(oddVoiceOutputs, (_, i) => !!audioOutputs[i]).length,
+  });
+
+  return {
+    rawFile,
+    loadScore,
+    loadFile,
+    oddVoiceOutputs,
+    setOddVoiceOutputs,
+    audioOutputs,
+    regeneratingParts,
+    partErrors,
+    isLoadingApp,
+    uploadError,
+    setUploadError,
+    /** The file name of the score being read, until its parts are listed; null otherwise. */
+    readingScore,
+    scoreVersion,
+    resetForNewScore,
+    retry,
+    /** A failed part's Retry: requests its audio again. */
+    retryPart,
+    customVoicePerPart,
+    setCustomVoicePerPart,
+    /** The score's lyrics language for Sinsy, and whether it is the app's guess. */
+    scoreLanguage,
+    setScoreLanguage,
+    setPartLanguage,
+    status,
+  };
 };

@@ -10,49 +10,147 @@ import { useSinger } from "./useSinger";
 // Synthesis is replaced: these tests check which voice each part asks for.
 const generateAudioForPart = vi.fn(async () => ({ ok: true }) as const);
 vi.mock("./useGenerateAudio", () => ({
-    useGenerateAudio: () => ({
-        audioOutputs: [],
-        regeneratingParts: [],
-        partErrors: [],
-        isLoadingApp: false,
-        appLoadFailed: false,
-        retryApp: vi.fn(),
-        isLoadingVoice: false,
-        voiceLoadingFailed: false,
-        failedVoices: [],
-        retryFailedVoices: vi.fn(),
-        resetAudioOutputs: vi.fn(),
-        generateAudioForPart,
-        retryPart: vi.fn(),
-    }),
+  useGenerateAudio: () => ({
+    audioOutputs: [],
+    regeneratingParts: [],
+    partErrors: [],
+    isLoadingApp: false,
+    appLoadFailed: false,
+    retryApp: vi.fn(),
+    isLoadingVoice: false,
+    voiceLoadingFailed: false,
+    failedVoices: [],
+    retryFailedVoices: vi.fn(),
+    resetAudioOutputs: vi.fn(),
+    generateAudioForPart,
+    retryPart: vi.fn(),
+  }),
 }));
 
-const sample = (file: string) => fs.readFileSync(resolve(__dirname, "../../../public/samples", file), "utf8");
-const voicesAskedFor = () => generateAudioForPart.mock.calls.map((call) => (call as unknown[])[2]);
+const sample = (file: string) =>
+  fs.readFileSync(resolve(__dirname, "../../../public/samples", file), "utf8");
+const voicesAskedFor = () =>
+  generateAudioForPart.mock.calls.map((call) => (call as unknown[])[2]);
 
 describe("useSinger loadScore", () => {
-    it("starts every part of a language demo on Sinsy, in the score's language", async () => {
-        generateAudioForPart.mockClear();
-        const { result } = renderHook(() => useSinger());
-        act(() => {
-            result.current.loadScore("language-he.musicxml", sample("language-he.musicxml"), { voice: Voice.sinsy });
-        });
-        await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(1));
-        expect(result.current.customVoicePerPart).toEqual([Voice.sinsy]);
-        expect(result.current.scoreLanguage?.language).toBe("he");
-        await waitFor(() => expect(generateAudioForPart).toHaveBeenCalled());
-        // Never sung by oddvoices first: Sinsy is the first and only voice asked for.
-        expect(voicesAskedFor()).toEqual([Voice.sinsy]);
+  it("starts every part of a language demo on Sinsy, in the score's language", async () => {
+    generateAudioForPart.mockClear();
+    const { result } = renderHook(() => useSinger());
+    act(() => {
+      result.current.loadScore(
+        "language-he.musicxml",
+        sample("language-he.musicxml"),
+        { voice: Voice.sinsy },
+      );
     });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(1));
+    expect(result.current.customVoicePerPart).toEqual([Voice.sinsy]);
+    expect(result.current.scoreLanguage?.language).toBe("he");
+    await waitFor(() => expect(generateAudioForPart).toHaveBeenCalled());
+    // Never sung by oddvoices first: Sinsy is the first and only voice asked for.
+    expect(voicesAskedFor()).toEqual([Voice.sinsy]);
+  });
 
-    it("keeps the default voice for a score loaded without one", async () => {
-        generateAudioForPart.mockClear();
-        const { result } = renderHook(() => useSinger());
-        act(() => {
-            result.current.loadScore("satb-short.musicxml", sample("satb-short.musicxml"));
-        });
-        await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
-        await waitFor(() => expect(generateAudioForPart).toHaveBeenCalledTimes(4));
-        expect(voicesAskedFor()).toEqual([Voice.air, Voice.air, Voice.air, Voice.air]);
+  it("keeps the default voice for a score loaded without one", async () => {
+    generateAudioForPart.mockClear();
+    const { result } = renderHook(() => useSinger());
+    act(() => {
+      result.current.loadScore(
+        "satb-short.musicxml",
+        sample("satb-short.musicxml"),
+      );
     });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
+    await waitFor(() => expect(generateAudioForPart).toHaveBeenCalledTimes(4));
+    expect(voicesAskedFor()).toEqual([
+      Voice.air,
+      Voice.air,
+      Voice.air,
+      Voice.air,
+    ]);
+  });
+});
+
+describe("useSinger loading state (score-loading-skeleton)", () => {
+  it("names the score being read from the moment it is chosen until its parts are listed", async () => {
+    const { result } = renderHook(() => useSinger());
+    let resolveText: (text: string) => void = () => undefined;
+    const text = new Promise<string>((resolve) => (resolveText = resolve));
+    let outcome: Promise<unknown> | undefined;
+    act(() => {
+      outcome = result.current.loadScore("satb-short.musicxml", text);
+    });
+    // Still fetching: the loading state shows already.
+    expect(result.current.readingScore).toBe("satb-short.musicxml");
+    expect(result.current.status.message).toBe(
+      "Reading “satb-short.musicxml”…",
+    );
+    await act(async () => {
+      resolveText(sample("satb-short.musicxml"));
+      await expect(outcome).resolves.toEqual({ loaded: true });
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
+    expect(result.current.readingScore).toBeNull();
+  });
+
+  it("ends the loading state and keeps the current score when the file can't be read", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadScore(
+        "satb-short.musicxml",
+        sample("satb-short.musicxml"),
+      );
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
+    await act(async () => {
+      await expect(
+        result.current.loadScore("notes.txt", "not a score"),
+      ).resolves.toMatchObject({
+        loaded: false,
+      });
+    });
+    expect(result.current.readingScore).toBeNull();
+    expect(result.current.uploadError).toBe(
+      "“notes.txt” is not a MusicXML score this app can read.",
+    );
+    expect(result.current.oddVoiceOutputs).toHaveLength(4);
+  });
+
+  it("ends the loading state when the file never arrives", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await expect(
+        result.current.loadScore(
+          "satb-short.musicxml",
+          Promise.reject(new Error("offline")),
+        ),
+      ).rejects.toThrow("offline");
+    });
+    expect(result.current.readingScore).toBeNull();
+  });
+
+  it("keeps only the newest of two overlapping loads", async () => {
+    const { result } = renderHook(() => useSinger());
+    let resolveFirst: (text: string) => void = () => undefined;
+    let first: Promise<unknown> | undefined;
+    act(() => {
+      first = result.current.loadScore(
+        "satb-short.musicxml",
+        new Promise<string>((resolve) => (resolveFirst = resolve)),
+      );
+    });
+    await act(async () => {
+      await result.current.loadScore(
+        "language-he.musicxml",
+        sample("language-he.musicxml"),
+        { voice: Voice.sinsy },
+      );
+    });
+    await act(async () => {
+      resolveFirst(sample("satb-short.musicxml"));
+      await expect(first).resolves.toMatchObject({ loaded: false });
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(1));
+    expect(result.current.readingScore).toBeNull();
+  });
 });

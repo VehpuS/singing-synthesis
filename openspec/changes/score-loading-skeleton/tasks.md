@@ -1,0 +1,21 @@
+# Tasks: A loading state while a score is read
+
+## 1. Loading state
+
+- [x] 1.1 `useSinger`: `readingScore`; async `loadScore` taking text or a promise of it, yielding a paint before `readScore`; stale loads dropped; `loadFile` and the samples go through it; unit tests
+- [x] 1.2 `appStatus`: "Reading “file”…" while reading; unit test
+- [x] 1.3 Theme: `MuiSkeleton` doesn't animate under reduced motion; unit test
+- [x] 1.4 `ScoreSkeleton` (parts, desktop score column, transport) in `App`; upload and drop disabled while reading; component test
+- [x] 1.5 Browser scenarios: upload shows the skeleton before the parts; a slow `?sample=` link shows the status, the skeleton and passes axe; page object and e2e README
+
+## 2. Docs
+
+- [x] 2.1 README: the loading state in "How the layout and theme work"
+
+## 3. Manual checks (the user)
+
+- [ ] 3.1 Upload a large score on an iPhone and an Android phone: the skeleton shows at once and the parts replace it
+
+## Follow-ups
+
+- [ ] F.1 Read the score in a web worker, so a very large score doesn't block the page while it is read.

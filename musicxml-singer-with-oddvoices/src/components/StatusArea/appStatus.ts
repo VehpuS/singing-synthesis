@@ -6,6 +6,8 @@ export interface AppStatusInput {
     appLoadFailed?: boolean;
     isLoadingVoice: boolean;
     failedVoices: Voice[];
+    /** The file name of the score being read, until its parts are listed. */
+    readingScore?: string | null;
     /** Parts in the loaded score (0 before a score is loaded). */
     partsTotal: number;
     /** Parts whose audio is ready. */
@@ -34,6 +36,7 @@ export const appStatus = ({
     appLoadFailed,
     isLoadingVoice,
     failedVoices,
+    readingScore,
     partsTotal,
     partsReady,
 }: AppStatusInput): AppStatus => {
@@ -47,6 +50,8 @@ export const appStatus = ({
     const error = failedVoices.length
         ? `Couldn't load the ${listVoices(failedVoices)} ${failedVoices.length > 1 ? "voices" : "voice"}.`
         : undefined;
+    // A score can be read while the singer still loads (a ?sample= link), and its parts are what comes next.
+    if (readingScore) return { message: `Reading “${readingScore}”…`, busy: true, error };
     if (isLoadingApp) return { message: "Loading the singer…", busy: true, error };
     if (partsTotal > 0 && partsReady < partsTotal) {
         return { message: `Generating audio · ${partsReady} of ${parts(partsTotal)} ready`, busy: true, error };

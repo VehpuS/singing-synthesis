@@ -31,7 +31,7 @@ type SingerState = Omit<ScoreState, "playback"> & {
 
 export interface AgentToolsProps {
     singer: SingerState & {
-        loadScore: (fileName: string, text: string) => LoadOutcome;
+        loadScore: (fileName: string, text: string) => Promise<LoadOutcome>;
         setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
         setScoreLanguage: (language: string) => void;
         setPartLanguage: (splitIndex: number, language: string | undefined) => void;
