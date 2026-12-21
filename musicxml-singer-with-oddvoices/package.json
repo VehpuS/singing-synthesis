@@ -10,6 +10,7 @@
     "dev": "npm run build-oddvoices && npm run build-sinsy && vite",
     "dev:skip-oddvoices": "vite",
     "test": "vitest",
+    "agent-docs": "UPDATE_AGENT_DOCS=1 vitest run src/agentDocs",
     "build": "tsc && npm run build-oddvoices && npm run build-sinsy && vite build",
     "build-github-pages": "tsc && npm run build-oddvoices && npm run build-sinsy && vite build --base /singing-synthesis/",
     "check:no-fake-client": "node scripts/check-no-fake-client.mjs dist",

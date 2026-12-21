@@ -1,0 +1,18 @@
+# MusicXML Singer
+
+> Turn a MusicXML choir score into one synthesized voice per part, right in your browser. Everything runs in the browser: the singing engines are compiled to WebAssembly and run in web workers, and the score is never sent to a server.
+
+Base URL: https://vehpus.github.io/singing-synthesis/
+
+MusicXML Singer sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal. The voices are meant for learning notes and words, not for a finished recording.
+
+## Docs
+
+- [About MusicXML Singer](about.md): What the app does, its engines and its limits.
+- [Using MusicXML Singer](use.md): Step by step, the formats it reads, the voices and languages.
+- [For agents](agents.md): How an AI agent can use the app, and the tools the page offers.
+
+## App
+
+- [MusicXML Singer](https://vehpus.github.io/singing-synthesis/): the app itself. It needs JavaScript; the pages above describe it in plain text.
+- [Source code](https://github.com/VehpuS/singing-synthesis): GNU GPL v3.0
