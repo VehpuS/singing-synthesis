@@ -1,0 +1,119 @@
+// What every agent-facing file says about the app, kept in one place (openspec/changes/agent-access, design
+// Decision 3). The HTML description, JSON-LD, llms.txt, the markdown pages, the sitemap, the catalog files and the
+// Agent Skill are generated from these facts, so they can't drift apart. `content.test.ts` checks the facts that
+// come from elsewhere (the title, the description, the language count, the samples) against their sources.
+
+import { CHOIR_SAMPLE, LANGUAGE_DEMOS, type SampleScore } from "../samples";
+import { SINSY_LANGUAGE_COUNT, Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
+
+/** The deployed site, ending in a slash. The one place the address is written (Decision 3). */
+export const SITE_URL = "https://vehpus.github.io/singing-synthesis/";
+/** The path the site is served under, as in `vite build --base` (`build-github-pages`). */
+export const BASE_PATH = new URL(SITE_URL).pathname;
+export const SOURCE_URL = "https://github.com/VehpuS/singing-synthesis";
+export const LICENSE = { name: "GNU GPL v3.0", url: `${SOURCE_URL}/blob/main/LICENSE` };
+
+/** The app's name: the page title (`VITE_APP_TITLE` in `.env.production`). */
+export const APP_NAME = "MusicXML Singer";
+/** One line, as the page's meta description. */
+export const SHORT_DESCRIPTION =
+    "Turn a MusicXML choir score into one synthesized voice per part, right in your browser.";
+
+/** What the app does and who it is for, in a few short paragraphs. */
+export const LONG_DESCRIPTION: readonly string[] = [
+    `${APP_NAME} sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal.`,
+    "Everything runs in the browser: the singing engines are compiled to WebAssembly and run in web workers, and the score is never sent to a server.",
+    "The voices are meant for learning notes and words, not for a finished recording.",
+];
+
+export interface Engine {
+    name: string;
+    /** The values of the part's Voice control that use this engine. */
+    voices: readonly Voice[];
+    languages: string;
+    sound: string;
+    url: string;
+}
+
+const voicesOf = (engine: "oddvoices" | "sinsy") =>
+    (Object.values(Voice) as Voice[]).filter((voice) => voiceEngine(voice) === engine);
+
+export const ENGINES: readonly Engine[] = [
+    {
+        name: "OddVoices",
+        voices: voicesOf("oddvoices"),
+        languages: "American English",
+        sound: "three sampled voices",
+        url: "https://oddvoices.org/",
+    },
+    {
+        name: "Sinsy",
+        voices: voicesOf("sinsy"),
+        languages: `${SINSY_LANGUAGE_COUNT} languages, chosen for the whole score, a part or a single word`,
+        sound: "more robotic, and a small download fetched only when a part uses it",
+        url: "https://github.com/740291272/Sinsy-NG",
+    },
+];
+
+export const FEATURES: readonly string[] = [
+    "Reads a MusicXML score (uncompressed .musicxml or .xml) chosen from the device or dropped on the page.",
+    "Sings each part with its own voice: OddVoices (air, cicada or quake, American English) or Sinsy.",
+    `Sinsy sings lyrics in ${SINSY_LANGUAGE_COUNT} languages, guessed from the score and changeable for the score, a part or a word.`,
+    "Plays all parts together in sync with the score, with mute, solo and volume for each part.",
+    "Downloads each part's audio as a WAV file, and its synthesis input as JSON.",
+    "Works on phones, tablets and computers, in portrait and landscape, with a keyboard and a screen reader.",
+];
+
+/** How a person uses the app, in order. The quoted words are the controls' own labels. */
+export const STEPS: readonly string[] = [
+    `Open ${SITE_URL}.`,
+    'Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".',
+    "Wait while each part is sung; each part's card shows its progress.",
+    "Pick a part's voice with its Voice control. Choose Sinsy for lyrics that aren't English.",
+    'For Sinsy parts, use "Change lyrics language" for the whole score, or "Lyrics language" in a part\'s menu.',
+    "Press Play to hear the parts together; mute, solo or turn down a part with its controls.",
+    'Save a part with "Download audio (.wav)" in its menu.',
+];
+
+/** What the app can't do, so an agent doesn't promise it. */
+export const LIMITS: readonly string[] = [
+    "There is no server, account or API: everything happens in the browser tab.",
+    "It reads uncompressed MusicXML only; compressed .mxl files and PDFs or images of sheet music aren't read.",
+    "The voices are synthetic and sound robotic; they are for learning, not for a recording.",
+    "OddVoices sings American English only; other languages need the Sinsy voice.",
+];
+
+export const PRIVACY =
+    "Scores, audio and settings stay in the browser and are never uploaded. The site is static and served by GitHub Pages, which keeps its own server logs.";
+
+export const BROWSER_REQUIREMENTS = "A recent browser with JavaScript, WebAssembly, Web Workers and Web Audio.";
+
+export interface Sample {
+    /** Stable id: the file name without its extension. */
+    id: string;
+    label: string;
+    /** The Sinsy language its lyrics are sung in, if not English. */
+    language?: string;
+    title?: string;
+    voice: Voice;
+    url: string;
+}
+
+const toSample = (sample: SampleScore): Sample => ({
+    id: sample.file.replace(/\.[^.]+$/, ""),
+    label: sample.label,
+    ...(sample.language ? { language: sample.language } : {}),
+    ...(sample.title ? { title: sample.title } : {}),
+    voice: sample.voice,
+    url: `${SITE_URL}samples/${sample.file}`,
+});
+
+/** The scores the empty state offers, in its order: the choir sample, then the language demos. */
+export const SAMPLES: readonly Sample[] = [CHOIR_SAMPLE, ...LANGUAGE_DEMOS].map(toSample);
+
+/** The markdown pages and what each holds; llms.txt and the sitemap list them (task 1.2). */
+export const PAGES = [
+    { file: "about.md", title: `About ${APP_NAME}`, summary: "What the app does, its engines and its limits." },
+    { file: "use.md", title: `Using ${APP_NAME}`, summary: "Step by step, the formats it reads, the voices and languages." },
+    { file: "agents.md", title: "For agents", summary: "How an AI agent can use the app, and the tools the page offers." },
+] as const;
