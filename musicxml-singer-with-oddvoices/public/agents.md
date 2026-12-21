@@ -14,7 +14,17 @@ MusicXML Singer has no server, account or API. An agent uses it the way a person
 
 ## Tools in the page (WebMCP)
 
-The page doesn't offer WebMCP tools yet.
+In a browser that offers WebMCP (`document.modelContext`, in Chrome behind a flag or an origin trial, or added by an extension), the page registers these tools. Each acts through the same controls a person uses and answers once the page shows the result, so the user sees what the agent did. Parts are named as `get_score` names them; languages are accepted by code or name. A failed call says why and what to pass instead.
+
+- `load_sample`: Loads one of the app's own scores, replacing any open score: a four-part choir piece in English, or a short melody that shows Sinsy singing another language. Use when the user wants to try the app without a score of their own, or to hear a language demo. Inputs: `sample`: satb-short, language-de, language-he, language-ja, language-cmn, language-ru, language-es.
+- `load_musicxml`: Opens a MusicXML score the user gave you, replacing any open score, and starts singing every part. Use when the user shares an uncompressed MusicXML file or its text. Inputs: `file_name`; `musicxml`.
+- `get_score`: Reports the open score's parts with their voices, languages, readiness and mixer settings, and where playback is. Use before changing or downloading parts, or to check whether parts have finished singing.
+- `update_parts`: Changes one or more parts at once: the voice that sings each, the language a Sinsy part sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'. Inputs: `parts` (a list of: `part`, `voice`, `lyrics_language`, `muted`, `solo`, `volume`).
+- `set_score_language`: Sets the language Sinsy sings the whole score's lyrics in, for every Sinsy part without a language of its own, and waits until they are sung again. Use when the app guessed the score's language wrong. Inputs: `language`.
+- `control_playback`: Plays, pauses or stops all parts together, or moves to a time in the score. Use when the user wants to hear the score or a part, or to start from a later point. Inputs: `action`: play, pause, stop, seek; `seconds` (optional).
+- `download_part`: Saves a part to the user's downloads, as its sung audio or as the input the singer used. Use when the user wants a rehearsal track or the data behind a part. Inputs: `part`; `format`: wav, json.
+
+The tools that need a score are offered once one is loaded, and `download_part` once a part is sung. Changing a voice or language waits until the part is sung again. Browsers start sound only after the user has pressed something on the page, so `control_playback` may ask for the user to press Play once.
 
 ## Limits
 

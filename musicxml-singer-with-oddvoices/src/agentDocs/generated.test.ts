@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { BASE_PATH, PAGES, SITE_URL } from "./content";
 import { catalog, renderLlmsTxt, renderPublicFiles, renderSitemapXml } from "./generate";
+import { TOOLS } from "../agentTools/definitions";
 
 // The agent-facing files in public/ are generated from content.ts (openspec/changes/agent-access, task 1.2) and
 // checked in, so `npm run dev` serves them and reviews show them. After changing content.ts or generate.ts, run
@@ -74,11 +75,14 @@ describe("generated agent docs", () => {
         expect(renderSitemapXml()).toContain(`${SITE_URL}privacy.md`);
     });
 
-    it("says no tools are offered until the page registers some", () => {
-        expect(files["agents.md"]).toContain("doesn't offer WebMCP tools yet");
-        expect(renderPublicFiles([{ name: "list_samples", description: "Lists the samples." }])["agents.md"]).toContain(
-            "`list_samples`: Lists the samples."
+    it("lists every tool with its description and inputs, from the tool definitions", () => {
+        for (const tool of Object.values(TOOLS))
+            expect(files["agents.md"]).toContain(`- \`${tool.name}\`: ${tool.description}`);
+        expect(files["agents.md"]).toContain("`sample`: satb-short, ");
+        expect(files["agents.md"]).toContain(
+            "`parts` (a list of: `part`, `voice`, `lyrics_language`, `muted`, `solo`, `volume`)"
         );
+        expect(renderPublicFiles([])["agents.md"]).toContain("doesn't offer WebMCP tools yet");
     });
 
     it("serves one ARD v1.0 manifest as both ai-catalog.json and ard.json", () => {
