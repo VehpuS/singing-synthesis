@@ -49,3 +49,11 @@ export const LANGUAGE_DEMOS: readonly SampleScore[] = [
 
 /** The `lang` attribute for a demo's title: the BCP 47 code, which for Mandarin is not eSpeak's "cmn". */
 export const titleLang = (sample: SampleScore) => (sample.language === "cmn" ? "zh" : sample.language);
+
+/** A sample's id in links and tools: its file name without the extension (`satb-short`, `language-he`). */
+export const sampleId = (file: string) => file.replace(/\.[^.]+$/, "");
+
+/** Every sample a link (`?sample=`) or the `load_sample` tool can name, by id. */
+export const SAMPLES_BY_ID: ReadonlyMap<string, SampleScore> = new Map(
+    [CHOIR_SAMPLE, ...LANGUAGE_DEMOS].map((sample) => [sampleId(sample.file), sample])
+);

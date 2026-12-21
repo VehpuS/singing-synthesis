@@ -87,6 +87,8 @@ definitions, and checked in: run `npm run agent-docs` after changing either, and
   (`src/agentDocs/indexHtml.ts`, added at build). Crawlers and fetch tools read it; people see it only while the app loads.
 - **Files under the site:** `llms.txt`, `about.md`, `use.md`, `agents.md`, `privacy.md`, `sitemap.xml`, and one
   catalog served as both `ai-catalog.json` and `ard.json` (ARD v1.0).
+- **Links that open a sample:** `?sample=<id>` (for example `?sample=language-he`) opens the app with that sample
+  loaded (`src/components/App/useSampleLink.ts`); `use.md` and `agents.md` list the ids.
 - **An Agent Skill:** `skills/singing-synthesis/SKILL.md` at the repository root, also served at
   `public/skills/singing-synthesis/<version>/SKILL.md`. Released versions never change; change the text and raise
   `SKILL.version`. A push to `main` tags `skill-v<version>` and releases it. `npx skills add VehpuS/singing-synthesis`

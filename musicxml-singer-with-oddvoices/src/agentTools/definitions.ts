@@ -2,12 +2,11 @@
 // revised in webmcp-design.md, task 3.0). Hoisted to module scope so `useWebMCP` never re-registers a tool because a
 // schema object was rebuilt. `e2e/webmcp-evals/schema.json` is generated from this file (task 3.8).
 
-import { LANGUAGE_DEMOS, CHOIR_SAMPLE } from "../samples";
+import { SAMPLES_BY_ID } from "../samples";
 import { Voice } from "../oddvoices/oddvoicesUtils";
 
 /** Sample ids, as the agent docs list them: the file name without `.musicxml`. */
-export const sampleId = (file: string) => file.replace(/\.[^.]+$/, "");
-export const SAMPLE_IDS = [CHOIR_SAMPLE, ...LANGUAGE_DEMOS].map((sample) => sampleId(sample.file));
+export const SAMPLE_IDS = [...SAMPLES_BY_ID.keys()];
 
 const PART = {
     type: "string",
@@ -137,6 +136,7 @@ export const TOOLS = {
                 parts: {
                     type: "array",
                     minItems: 1,
+                    description: "One entry per part to change, each naming the part and only what changes",
                     items: {
                         type: "object",
                         properties: {

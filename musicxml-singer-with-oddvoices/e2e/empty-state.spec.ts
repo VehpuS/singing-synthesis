@@ -78,6 +78,22 @@ test("Try a language demo loads a Hebrew melody sung by Sinsy", async ({ page })
     expect(errors).toEqual([]);
 });
 
+// Spec: agent-access follow-up A.15: a link names a sample, and the page opens with it loaded.
+test("a link with ?sample= opens the page with that sample loaded", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const app = new AppPage(page);
+    await page.goto("./?sample=language-he");
+    await app.expectPartNames(["Melody"]);
+    await expect.poll(() => app.voice("Melody")).toBe("sinsy");
+    await app.waitAllReady();
+    expect(errors).toEqual([]);
+});
+
+test("a link with a sample the app doesn't have says so", async ({ page }) => {
+    await page.goto("./?sample=martian");
+    await expect(page.getByText('This link asks for a sample called "martian"')).toBeVisible();
+});
+
 test("desktop: a MusicXML file dropped anywhere on the page loads like an upload", async ({ page }, testInfo) => {
     test.skip(project(testInfo.project.name) !== "desktop", "drag and drop is a desktop feature");
     const errors = collectPageErrors(page);

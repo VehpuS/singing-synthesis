@@ -8,9 +8,9 @@ import type { LoadOutcome } from "../components/App/useSinger";
 import { partFileName } from "../components/Part/partFileName";
 import { Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
 import { usePlayback } from "../playback/usePlayback";
-import { CHOIR_SAMPLE, LANGUAGE_DEMOS, type SampleScore } from "../samples";
+import { SAMPLES_BY_ID, type SampleScore } from "../samples";
 import { barStartSeconds } from "./bars";
-import { TOOLS, sampleId } from "./definitions";
+import { TOOLS } from "./definitions";
 import { resolveLanguage, resolvePart } from "./resolve";
 import { scoreSummary, toolPartStatus, type ScoreState } from "./scoreSummary";
 import { useCommittedState } from "./useCommittedState";
@@ -40,8 +40,6 @@ export interface AgentToolsProps {
     /** How long after Play to check that the browser is really playing. */
     playCheckMs?: number;
 }
-
-const SAMPLES_BY_ID = new Map([CHOIR_SAMPLE, ...LANGUAGE_DEMOS].map((sample) => [sampleId(sample.file), sample]));
 
 interface PartChange {
     part: string;

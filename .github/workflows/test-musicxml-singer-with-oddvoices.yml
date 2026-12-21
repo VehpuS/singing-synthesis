@@ -189,8 +189,9 @@ jobs:
 
     webmcp-audit:
         # ora's audit of the page's WebMCP tools, on this pull request's own code (follow-up A.14; the user asked on
-        # Dec 21 to track the audit in CI). The page runs with fake synthesis, ax drives the runner's Chrome to read the
-        # tools and ora scores them. Report only: the result goes into the run's summary, and a failure never fails CI.
+        # Dec 21 to track the audit in CI). The page opens with the choir sample loaded (A.15) and fake synthesis, so all
+        # seven tools are there; ax drives the runner's Chrome to read them and ora scores them. Report only: the
+        # result goes into the run's summary, and a failure never fails CI.
         name: WebMCP audit (ora, report only)
         if: github.event_name == 'pull_request'
         runs-on: ubuntu-latest
@@ -212,7 +213,7 @@ jobs:
                   for i in $(seq 1 60); do curl --silent --fail http://localhost:4180/ > /dev/null && break; sleep 1; done
             - name: Audit the page's WebMCP tools
               run: |
-                  npx -y ax@0.21.0 webmcp-audit http://localhost:4180/ --json > webmcp-audit.json || true
+                  npx -y ax@0.21.0 webmcp-audit "http://localhost:4180/?sample=satb-short" --json > webmcp-audit.json || true
                   node scripts/agent-docs/audit-summary.mjs "ora WebMCP audit of this pull request" webmcp-audit.json | tee -a "$GITHUB_STEP_SUMMARY"
             - name: Upload the audit
               if: always()

@@ -65,8 +65,11 @@ const page = (file: (typeof PAGES)[number]["file"]) => PAGES.find((p) => p.file 
 const sampleLine = (sample: (typeof SAMPLES)[number]) => {
     const language = sample.language ? `, sung by Sinsy in ${sample.label}` : `, sung by OddVoices`;
     const title = sample.title ? ` ("${sample.title}")` : "";
-    return `[${sample.label}${title}](${sample.url})${language}`;
+    return `[${sample.label}${title}](${sample.url})${language}. Opens loaded at ${sampleLink(sample.id)}`;
 };
+
+/** A link that opens the app with a sample loaded (follow-up A.15). */
+const sampleLink = (id: string) => `${SITE_URL}?sample=${id}`;
 
 /** `llms.txt` at the site's root path (llmstxt.org, v2.1). */
 export const renderLlmsTxt = () =>
@@ -131,7 +134,7 @@ ${numbered(STEPS)}
 
 ## Samples
 
-The empty state offers these scores. Each is a MusicXML file that can also be downloaded directly.
+The empty state offers these scores. Each is a MusicXML file that can also be downloaded directly, and each has a link that opens the app with it already loaded.
 
 ${list(SAMPLES.map(sampleLine))}
 
@@ -153,6 +156,8 @@ ${APP_NAME} has no server, account or API. An agent uses it the way a person doe
 ## In a browser
 
 ${numbered(STEPS)}
+
+To open the app with a sample already loaded, add \`?sample=\` and the sample's id to the address, for example ${sampleLink(SAMPLES[0].id)}. The ids are ${SAMPLES.map((sample) => `\`${sample.id}\``).join(", ")}; [use.md](use.md) says what each one is.
 
 ## Tools in the page (WebMCP)
 
