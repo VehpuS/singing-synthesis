@@ -34,3 +34,33 @@ jobs:
                   # GitHub Pages can take a minute to serve a new deployment everywhere.
                   if [ "${{ github.event_name }}" = "workflow_run" ]; then sleep 60; fi
                   node scripts/agent-docs/check-discovery.mjs
+
+    # ora's agent-readiness score for the live host (follow-up A.14; the user asked on Dec 21 to track it in CI). Report
+    # only: the score and top fixes go into the run's summary, and a failure here never fails the run. ax scores the
+    # whole host on ora's service, which allows about 30 scans a day and caches results for 6 hours, so only a run after
+    # a deploy asks for a fresh scan.
+    ora-audit:
+        name: ora agent-readiness score (report only)
+        if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+        runs-on: ubuntu-latest
+        continue-on-error: true
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            - name: Score the live site
+              working-directory: ./musicxml-singer-with-oddvoices
+              run: |
+                  if [ "${{ github.event_name }}" = "workflow_run" ]; then sleep 60; FORCE=--force; fi
+                  npx -y ax@0.21.0 audit https://vehpus.github.io/singing-synthesis/ --json $FORCE > ora-audit.json \
+                    || npx -y ax@0.21.0 audit https://vehpus.github.io/singing-synthesis/ --json > ora-audit.json \
+                    || true
+                  node scripts/agent-docs/audit-summary.mjs "ora score for the live site" ora-audit.json | tee -a "$GITHUB_STEP_SUMMARY"
+            - uses: actions/upload-artifact@v4
+              if: always()
+              with:
+                  name: ora-audit
+                  path: musicxml-singer-with-oddvoices/ora-audit.json
+                  if-no-files-found: ignore
+                  retention-days: 30

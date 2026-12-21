@@ -28,7 +28,7 @@ Status: **established** (a standard or long-settled convention, read by major cr
 | Trust me | Web Bot Auth, auth.md, OAuth and CIMD, Poppy sign-in, TAP | early or speculative | no: about signing in and identifying bots to a server | no |
 | Pay me | x402, MPP, UCP, ACP, AP2 | early or speculative | no: nothing is sold | no |
 | Show me | MCP Apps, plugin extensions, Intelligent UI, A2UI, AG-UI | early | no: drawn by an agent host from an MCP server or agent backend | no |
-| Fix it | `npx ax audit` (ora) | speculative (one vendor's score) | runs on ora's hosted service, rate-limited, MIT CLI | manual run only (task 6.2) |
+| Fix it | `npx ax audit` (ora) | speculative (one vendor's score) | runs on ora's hosted service, rate-limited, MIT CLI | manual run (task 6.2), then report-only CI jobs, never a gate (A.14, the user's ask of Dec 21) |
 | Fix it | Readiness skill, CI gate | n/a | a local test suite instead | yes, as our own tests |
 
 Trust me, Pay me and Show me were not researched past what decides scope: each needs accounts, payments or an MCP server.
@@ -123,7 +123,7 @@ robots.txt (this site's block in the root file, Decision 1) and the `robots` met
 
 ### Decision 9: Our own checks instead of a hosted score
 
-`npx ax audit` sends the URL to ora's service, which scores it (30 scans a day per IP, exit code 3 on API failure), so a CI gate would fail when their service does. The checks we need are local and specific: files exist and parse, links resolve inside the build, content types are right on the deployed path, tools work. One manual `ax audit` run after deploy (task 6.2) shows what a third-party scorer still flags; its fixes become follow-ups.
+`npx ax audit` sends the URL to ora's service, which scores it (30 scans a day per IP, exit code 3 on API failure), so a CI gate would fail when their service does. The checks we need are local and specific: files exist and parse, links resolve inside the build, content types are right on the deployed path, tools work. One manual `ax audit` run after deploy (task 6.2) shows what a third-party scorer still flags; its fixes become follow-ups. Since Dec 21 (the user's ask), two report-only CI jobs keep that score in view: the live host after each deploy and daily, and `ax webmcp-audit` on each pull request's page. They write a summary and never fail a run.
 
 ### Decision 10: A discovery check that walks the files as an agent would (asked for Dec 20)
 

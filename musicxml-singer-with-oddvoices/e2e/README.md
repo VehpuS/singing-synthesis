@@ -52,6 +52,8 @@ The cloud development environment has Chromium only; the WebKit projects run in 
 | `e2e-full` nightly | the same with `E2E_NIGHTLY=1` (`air` and `cicada`) | daily at 02:17 UTC, or a manual run with `nightly` checked |
 | deploy gate | `npm run e2e:deploy` on `dist_no_links/`, then the discovery check with the root files rebuilt from it | in the deploy workflow, before the Pages upload |
 | discovery check | `scripts/agent-docs/check-discovery.mjs` on the live host | after each Pages deploy, and daily (`check-agent-discovery.yml`) |
+| ora score (report only) | `ax audit` on the live host, summarized by `scripts/agent-docs/audit-summary.mjs` | after each Pages deploy (fresh scan), and daily (`check-agent-discovery.yml`, job `ora-audit`); never fails the run |
+| WebMCP audit (report only) | `ax webmcp-audit` on the pull request's page (fake synthesis, the runner's Chrome) | on pull requests (test workflow, job `webmcp-audit`); never fails CI |
 
 Reports and traces are uploaded as artifacts when a job fails.
 
