@@ -125,4 +125,4 @@ export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.j
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
  */
-export const SKILL = { name: "singing-synthesis", version: "1.4.0" } as const;
+export const SKILL = { name: "singing-synthesis", version: "1.5.0" } as const;

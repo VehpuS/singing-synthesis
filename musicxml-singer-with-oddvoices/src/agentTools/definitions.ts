@@ -79,6 +79,38 @@ export const SCORE_OUTPUT_SCHEMA = {
     required: ["parts", "playback"],
 } as const;
 
+/** What get_lyrics returns, and edit_lyrics as text: a part's lyrics as its "Edit lyrics" dialog shows them. */
+export const LYRICS_OUTPUT_SCHEMA = {
+    type: "object",
+    properties: {
+        part: { type: "string" },
+        voice: { type: "string", enum: Object.values(Voice) },
+        lyrics: { type: "string", description: "The lyrics the part sings, as the user would edit them" },
+        edited: { type: "boolean", description: "True when they differ from the score's own" },
+        syllables_sung: {
+            type: "integer",
+            description: "For a Sinsy part: how many syllables it sings, one per note that starts one",
+        },
+        words: {
+            type: "array",
+            description: "For a Sinsy part: the words it sings, each with the language it's sung in",
+            items: {
+                type: "object",
+                properties: {
+                    word: { type: "integer", description: "The word's number from 1, for edit_lyrics" },
+                    text: { type: "string" },
+                    language: { type: "string", description: "Absent when its syllables differ" },
+                    chosen: { type: "boolean", description: "Present when the user chose its language" },
+                },
+                required: ["word", "text"],
+            },
+        },
+        status: { type: "string", enum: ["generating", "ready", "failed"] },
+        note: { type: "string", description: "What the app tells the user about the lyrics, when anything" },
+    },
+    required: ["part", "voice", "lyrics", "edited", "status"],
+} as const;
+
 export const TOOLS = {
     load_sample: {
         name: "load_sample",
@@ -192,6 +224,54 @@ export const TOOLS = {
             type: "object",
             properties: { language: LANGUAGE },
             required: ["language"],
+        },
+        annotations: { untrustedContentHint: true },
+    },
+    get_lyrics: {
+        name: "get_lyrics",
+        description:
+            "Reads a part's lyrics as the user would edit them, with how many syllables a Sinsy part sings and the language of each word. Use before edit_lyrics, or when the user asks what a part sings.",
+        inputSchema: {
+            type: "object",
+            properties: { part: PART },
+            required: ["part"],
+        },
+        outputSchema: LYRICS_OUTPUT_SCHEMA,
+        annotations: { readOnlyHint: true, untrustedContentHint: true },
+    },
+    edit_lyrics: {
+        name: "edit_lyrics",
+        description:
+            "Changes the words a part sings, puts back the score's own, or sets the language a Sinsy part sings single words in, then waits until the part is sung again. Use for requests like 'make the alto sing la' or 'sing this word in Spanish'.",
+        inputSchema: {
+            type: "object",
+            properties: {
+                part: PART,
+                lyrics: {
+                    type: "string",
+                    description: "The new lyrics; separate syllables with spaces or hyphens",
+                },
+                restore: {
+                    type: "boolean",
+                    description: "True to put back the score's lyrics and drop chosen word languages",
+                },
+                word_languages: {
+                    type: "array",
+                    description: "For a Sinsy part: languages for single words, numbered as get_lyrics lists them",
+                    items: {
+                        type: "object",
+                        properties: {
+                            word: { type: "integer", minimum: 1 },
+                            language: {
+                                ...LANGUAGE,
+                                description: "A language code or name, or 'auto' to sing it as the app would",
+                            },
+                        },
+                        required: ["word", "language"],
+                    },
+                },
+            },
+            required: ["part"],
         },
         annotations: { untrustedContentHint: true },
     },

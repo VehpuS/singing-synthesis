@@ -16,6 +16,7 @@ import type { SampleScore } from "../samples";
 import { AgentTools, MAX_MUSICXML_BYTES } from "./AgentTools";
 import { SAMPLE_IDS, TOOLS } from "./definitions";
 import { installFakeModelContext } from "./testing/fakeModelContext";
+import type { PartLyrics } from "./lyrics";
 import type { ScoreSummary } from "./scoreSummary";
 
 // Synthesis is replaced: each test decides what a voice sings, or when.
@@ -147,6 +148,8 @@ describe("AgentTools", () => {
             expect(app.names()).toEqual([
                 "control_playback",
                 "download_part",
+                "edit_lyrics",
+                "get_lyrics",
                 "get_score",
                 "load_musicxml",
                 "load_sample",
@@ -269,6 +272,8 @@ describe("AgentTools", () => {
             // load_sample returns the app's own samples; control_playback returns times only.
             expect(untrusted).toEqual([
                 "download_part",
+                "edit_lyrics",
+                "get_lyrics",
                 "get_score",
                 "load_musicxml",
                 "load_score_from_url",
@@ -397,6 +402,86 @@ describe("AgentTools", () => {
             expect(score.lyrics_language).toEqual({ code: "es", name: "Spanish (Spain)", guessed: false });
             // Only the alto follows the score in Sinsy: the soprano has its own language, the others sing oddvoices.
             expect(sing.mock.calls.length).toBe(calls + 1);
+        });
+
+        it("reads and edits a part's lyrics, answers once it is sung again, and puts back the score's", async () => {
+            const app = await loaded();
+            const lyricsOf = (result: Awaited<ReturnType<typeof app.call>>) => {
+                expect(result.isError, result.text).toBe(false);
+                return result.value as PartLyrics;
+            };
+            const read = lyricsOf(await app.call("get_lyrics", { part: "Alto" }));
+            expect(read).toMatchObject({ part: "Alto", voice: "air", edited: false, status: "ready" });
+            expect(read.lyrics).toContain("Sing we now");
+            expect(read.words).toBeUndefined();
+
+            const singing = deferred<Uint8Array>();
+            sing.mockImplementation(() => singing.promise);
+            let result: Awaited<ReturnType<typeof app.call>> | undefined;
+            const call = app.call("edit_lyrics", { part: "Alto", lyrics: "la la la" }).then((value) => {
+                result = value;
+            });
+            await waitFor(() => expect(sing.mock.calls.at(-1)?.[0].oddVoiceJson.lyrics).toBe("la la la"));
+            expect(result).toBeUndefined();
+            singing.resolve(AUDIO());
+            await call;
+            expect(lyricsOf(result!)).toMatchObject({ lyrics: "la la la", edited: true, status: "ready" });
+
+            sing.mockImplementation(async () => AUDIO());
+            const calls = sing.mock.calls.length;
+            expect(lyricsOf(await app.call("edit_lyrics", { part: "Alto", lyrics: "la la la" })).edited).toBe(true);
+            expect(sing.mock.calls.length, "an edit that changes nothing sings nothing").toBe(calls);
+
+            const restored = lyricsOf(await app.call("edit_lyrics", { part: "Alto", restore: true }));
+            expect(restored).toMatchObject({ lyrics: read.lyrics, edited: false, status: "ready" });
+        });
+
+        it("chooses a Sinsy part's word languages, and says when the lyrics don't fit its notes", async () => {
+            const app = await loaded();
+            await app.call("update_parts", { parts: [{ part: "Bass", voice: "sinsy" }] });
+            const read = (await app.call("get_lyrics", { part: "Bass" })).value as PartLyrics;
+            expect(read.syllables_sung).toBeGreaterThan(3);
+            expect(read.words?.[0]).toMatchObject({ word: 1, text: "Sing" });
+            expect(read.note).toBeUndefined();
+
+            const chosen = (await app.call("edit_lyrics", {
+                part: "Bass",
+                word_languages: [{ word: 1, language: "es" }],
+            })) as { value: PartLyrics; isError: boolean };
+            expect(chosen.isError).toBe(false);
+            expect(chosen.value.edited).toBe(true);
+            expect(chosen.value.words?.[0]).toEqual({ word: 1, text: "Sing", language: "es", chosen: true });
+
+            const short = (await app.call("edit_lyrics", { part: "Bass", lyrics: "la la" })).value as PartLyrics;
+            expect(short.note).toContain(`This part sings ${read.syllables_sung} syllables`);
+            expect(short.words?.[0], "the word's language stays with its syllable").toMatchObject({ language: "es" });
+
+            const automatic = (
+                await app.call("edit_lyrics", {
+                    part: "Bass",
+                    word_languages: [{ word: 1, language: "auto" }],
+                })
+            ).value as PartLyrics;
+            expect(automatic.words?.[0].chosen).toBeUndefined();
+        });
+
+        it("refuses lyrics edits it can't make, and changes nothing", async () => {
+            const app = await loaded();
+            const calls = sing.mock.calls.length;
+            const refused = async (args: Record<string, unknown>, text: string) =>
+                expect(await app.call("edit_lyrics", { part: "Tenor", ...args })).toMatchObject({
+                    isError: true,
+                    text: expect.stringContaining(text),
+                });
+            await refused({}, "Pass lyrics, restore or word_languages");
+            await refused({ lyrics: "  " }, "restore: true");
+            await refused({ lyrics: "la", restore: true }, "not both");
+            await refused({ word_languages: [{ word: 1, language: "es" }] }, 'Set its voice to "sinsy"');
+            await app.call("update_parts", { parts: [{ part: "Tenor", voice: "sinsy" }] });
+            await refused({ word_languages: [{ word: 999, language: "es" }] }, "There is no word 999");
+            await refused({ word_languages: [{ word: 1, language: "zzz" }] }, "Sinsy doesn't sing");
+            expect((await app.call("get_lyrics", { part: "Tenor" })).value).toMatchObject({ edited: false });
+            expect(sing.mock.calls.length, "only the voice change sang").toBe(calls + 1);
         });
 
         it("plays and pauses, and says when the browser blocks sound", async () => {

@@ -633,6 +633,137 @@
         ]
     },
     {
+        "name": "What a part sings",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "What words does the alto sing?"
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "air",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "get_lyrics",
+                "arguments": {
+                    "part": "Alto"
+                }
+            }
+        ]
+    },
+    {
+        "name": "New words for a part",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Have the tenor sing \"la la la la\" instead of the words."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "air",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "edit_lyrics",
+                "arguments": {
+                    "part": "Tenor",
+                    "lyrics": "la la la la"
+                }
+            }
+        ]
+    },
+    {
         "name": "Ask before losing edited lyrics",
         "messages": [
             {

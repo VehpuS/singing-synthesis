@@ -7,7 +7,7 @@ description: >-
   or hear lyrics sung in a language other than English, even if they don't name the app.
 license: GPL-3.0
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
   homepage: https://vehpus.github.io/singing-synthesis/
   source: https://github.com/VehpuS/singing-synthesis
 ---
@@ -58,6 +58,8 @@ since its part names are what the other tools take:
 - `get_score`: Reports the open score's parts with their voices, languages, readiness and mixer settings, and where playback is. Use before changing or downloading parts, or to check whether parts have finished singing.
 - `update_parts`: Changes one or more parts at once: the voice that sings each, the language a Sinsy part sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'. Inputs: `parts` (a list of: `part`, `voice`, `lyrics_language`, `muted`, `solo`, `volume`).
 - `set_score_language`: Sets the language Sinsy sings the whole score's lyrics in, for every Sinsy part without a language of its own, and waits until they are sung again. Use when the app guessed the score's language wrong. Inputs: `language`.
+- `get_lyrics`: Reads a part's lyrics as the user would edit them, with how many syllables a Sinsy part sings and the language of each word. Use before edit_lyrics, or when the user asks what a part sings. Inputs: `part`.
+- `edit_lyrics`: Changes the words a part sings, puts back the score's own, or sets the language a Sinsy part sings single words in, then waits until the part is sung again. Use for requests like 'make the alto sing la' or 'sing this word in Spanish'. Inputs: `part`; `lyrics` (optional); `restore` (optional); `word_languages` (optional) (a list of: `word`, `language`).
 - `control_playback`: Plays, pauses or stops all parts together, or moves to a time or a bar in the score. Use when the user wants to hear the score or a part, or to start from a later point. Inputs: `action`: play, pause, stop, seek; `seconds` (optional); `bar` (optional).
 - `download_part`: Saves a part to the user's downloads, as its sung audio or as the input the singer used. Use when the user wants a rehearsal track or the data behind a part. Inputs: `part`; `format`: wav, json.
 

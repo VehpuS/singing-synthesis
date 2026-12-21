@@ -9,9 +9,11 @@ import { partFileName } from "../components/Part/partFileName";
 import { Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
 import { usePlayback } from "../playback/usePlayback";
 import { SAMPLES_BY_ID, type SampleScore } from "../samples";
+import type { ScoreParts } from "../components/App/readScore";
 import { barStartSeconds } from "./bars";
 import { TOOLS } from "./definitions";
-import { resolveLanguage, resolvePart } from "./resolve";
+import { type LyricsEdit, editedPart, partLyrics } from "./lyrics";
+import { partNames, resolveLanguage, resolvePart } from "./resolve";
 import { scoreSummary, toolPartStatus, type ScoreState } from "./scoreSummary";
 import { useCommittedState } from "./useCommittedState";
 
@@ -35,6 +37,7 @@ export interface AgentToolsProps {
         setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
         setScoreLanguage: (language: string) => void;
         setPartLanguage: (splitIndex: number, language: string | undefined) => void;
+        setOddVoiceOutputs: React.Dispatch<React.SetStateAction<ScoreParts>>;
     };
     loadSample: (sample: SampleScore) => Promise<LoadOutcome>;
     /** How long after Play to check that the browser is really playing. */
@@ -322,6 +325,53 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
                 { signal, timeoutMs: SINGING_WAIT_MS }
             );
             return summary();
+        },
+    });
+
+    /** A part's lyrics as get_lyrics and edit_lyrics report them. */
+    const lyricsOf = (index: number) => {
+        const state = latest.current;
+        return partLyrics(
+            state.oddVoiceOutputs[index],
+            partNames(state.oddVoiceOutputs)[index],
+            state.customVoicePerPart[index] ?? Voice.air,
+            toolPartStatus({ ...state, playback: NO_PLAYBACK }, index)
+        );
+    };
+
+    useWebMCP<{ part: string }>({
+        ...TOOLS.get_lyrics,
+        enabled: hasScore,
+        execute: ({ part }) => lyricsOf(resolvePart(latest.current.oddVoiceOutputs, part)),
+    });
+
+    useWebMCP<{ part: string } & LyricsEdit>({
+        ...TOOLS.edit_lyrics,
+        enabled: hasScore,
+        execute: async ({ part, ...edit }, { signal }) => {
+            const state = latest.current;
+            const index = resolvePart(state.oddVoiceOutputs, part);
+            const next = editedPart(
+                state.oddVoiceOutputs[index],
+                partNames(state.oddVoiceOutputs)[index],
+                state.customVoicePerPart[index] ?? Voice.air,
+                edit
+            );
+            if (!next) return lyricsOf(index);
+            const before = { audio: state.audioOutputs[index], error: state.partErrors[index] };
+            // As the dialog saves: the part is replaced with its edited version, and sung again.
+            singer.setOddVoiceOutputs((previous) => previous.map((p, i) => (i === index ? next : p)));
+            await waitFor((committed) => committed.oddVoiceOutputs[index] === next, {
+                signal,
+                timeoutMs: COMMIT_WAIT_MS,
+            });
+            await waitFor(
+                (committed) =>
+                    committed.audioOutputs[index] !== before.audio ||
+                    (!!committed.partErrors[index] && committed.partErrors[index] !== before.error),
+                { signal, timeoutMs: SINGING_WAIT_MS }
+            );
+            return lyricsOf(index);
         },
     });
 
