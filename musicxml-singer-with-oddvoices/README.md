@@ -4,6 +4,8 @@ This app allows arrangers of choir music to generate synthesized voices based on
 
 ## How to use the App?
 
+The app has its own guide for people: **Help** in the top bar (or [the app with `#help`](https://vehpus.github.io/singing-synthesis/#help); `#help-<section>` opens a section, for example `#help-languages`). Its text lives in `src/help/guide.ts` and is also written into `public/use.md`. In short:
+
 1. **Upload** a MusicXML file with singing voices (notes and lyrics) using "Upload MusicXML" in the top bar. Each part gets a card in the part list, and the score is shown beside it on desktop (the "Score" toggle opens it on phones).
 2. **Wait for the voices.** A card says "Generating…" until its audio is ready. If a part fails, its card shows why, with a "Retry" button for that part alone.
 3. **Play** with the transport bar at the bottom: play and pause, stop, skip 5 s back or ahead, or drag the position slider. Space and the arrow keys work too, except while typing. All parts play together from one position.

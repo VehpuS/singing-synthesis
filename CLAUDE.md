@@ -23,6 +23,8 @@ npm run agent-docs           # rewrite the generated agent files (llms.txt, mark
 node scripts/agent-docs/check-discovery.mjs  # walk the live discovery trail from https://vehpus.github.io (--origin for a local server)
 ```
 
+The Help guide for people (the top bar's Help, `#help` links) lives in `src/help/guide.ts`; `npm run agent-docs` also writes it into `public/use.md`. A UI change that adds or renames a control updates the guide too: `src/help/guide.test.ts` fails when a control the guide names in bold is no longer a label in the components.
+
 Agent-facing text lives in `src/agentDocs/content.ts` and the WebMCP tools' definitions in `src/agentTools/definitions.ts`; the generated files are checked in, and the agent-docs tests fail when they are stale. A change to the skill's text needs a new `SKILL.version`, since released versions stay served unchanged.
 
 Browser-test lanes, tags (`@full`, `@both`, `@nightly`, `@deploy`), page object and known failures: `musicxml-singer-with-oddvoices/e2e/README.md`.
