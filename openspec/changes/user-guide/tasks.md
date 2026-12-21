@@ -23,9 +23,12 @@ The user approved this plan on Dec 21 ("Build it", 15:43 UTC): built in small PR
 
 ## 4. Manual checks (the user)
 
-- [ ] 4.1 Read the guide once as a first-time user would, on a phone and on a computer, and say what's unclear or missing.
+- [x] 4.1 Read the guide once as a first-time user would, on a phone and on a computer, and say what's unclear or missing.
+  - Dec 21: the user looked at it on his phone ("It looked good on my phone") and asked Claude to do the read-through. Claude read the live guide as a first-time user: clear and in task order; one gap, the agent section didn't mention the lyrics tools added after it was written (agent-access A.4), now added. Earlier the same day the live check found the "Help Close" name and the tall section list (U.1, U.2).
 - [ ] 4.2 iPhone (Safari, VoiceOver) and Android (Chrome, TalkBack): open Help from the top bar and from the empty state; the rotor or heading list shows the sections; a section link moves to its heading; the full-screen guide scrolls without moving the page behind it; Close returns to the Help button.
-- [ ] 4.3 iPhone at 320 px wide (or the largest text size Safari honours) with a score loaded: the top bar's title, Score, Upload and Help fit without overlapping.
+  - Partly checked Dec 21 in a cloud Chromium at 500 × 900 (no VoiceOver or TalkBack there): the dialog is named "Help", it has one level-two heading and eight level-three section headings, the section links move focus to their heading, and Close is a named button beside the title. What a real screen reader announces, the rotor, and momentum scrolling on iOS still need a phone.
+- [x] 4.3 iPhone at 320 px wide (or the largest text size Safari honours) with a score loaded: the top bar's title, Score, Upload and Help fit without overlapping.
+  - Dec 21: the user checked it on his phone ("It looked good on my phone"; its width wasn't given). At 320 px, CI's width sweep (`layout-no-horizontal-scroll.spec.ts`, six parts loaded) finds nothing sticking out with the Help icon in the bar.
 
 ## Follow-ups
 

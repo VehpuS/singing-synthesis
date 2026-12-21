@@ -165,7 +165,7 @@ export const GUIDE: readonly GuideSection[] = [
             {
                 kind: "list",
                 items: [
-                    "In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts, play and download. [For agents](agents.md) lists them.",
+                    "In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts and their lyrics, play and download. [For agents](agents.md) lists them.",
                     `In Claude Code, add the plugin with \`/plugin marketplace add VehpuS/singing-synthesis\`, then \`/plugin install ${PLUGIN.name}@${MARKETPLACE.name}\`.`,
                     `Other assistants that read Agent Skills can install the [${SKILL.name} skill](${SKILL_FILE}) with \`npx skills add VehpuS/singing-synthesis\`.`,
                 ],
