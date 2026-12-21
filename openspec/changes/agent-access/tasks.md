@@ -1,6 +1,6 @@
 # Tasks: Agent access without a backend
 
-Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md). Decision 1 (root files) was made Dec 20: the subpath plus a `VehpuS.github.io` repo with rules per site; the user created that repo the same day. Decisions still open: 12's skill installs before 3.0, 4 (origin trial) any time, 5 (the `use-webmcp-tool` dependency) before 3.1, 8 (crawler policy) before 5.1.
+Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md). Decision 1 (root files) was made Dec 20: the subpath plus a `VehpuS.github.io` repo with rules per site; the user created that repo the same day. The user approved the plan on Dec 21, with the suggested defaults: no origin trial yet (4), allow all crawlers (8). Still asked at the step: the skill installs (12) before 3.0, `use-webmcp-tool` (5) before 3.1, `robots-parser` before 6.4.1.
 
 ## 1. One source for agent-facing text
 
@@ -32,7 +32,7 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 - [ ] 4.2 Generate this site's `public/ai-catalog.json` and `public/ard.json` (served under `/singing-synthesis/`, linked from the page with `<link rel="ai-catalog">`): the web app, the docs, the skill and the in-page tools, no server. Check the field names against the current ARD and AI Catalog specification and examples when writing it; the schema is months old. Unit test: both parse, every URL is `https` on the site and resolves in the build.
 - [ ] 4.4 Skill publishing workflow (Decision 11): `.github/workflows/publish-agent-skill.yml` writes the versioned copy into `public/skills/singing-synthesis/<version>/`, this site's index entry (`public/agent-skills-entry.json`, with the SHA-256 digest), tags `skill-v<version>` and makes a release with the folder as `.tar.gz`. Check whether `npx skills add VehpuS/singing-synthesis --list` also offers the development skills in `.agents/skills/` (with `DISABLE_TELEMETRY=1`, and the user's yes to running that CLI), and keep them out of the listing if it does. Unit tests: a released version's file never changes; the entry's digest equals the file's.
 - [ ] 4.5 Agent store plugin (Decision 13): `agent-plugin/` with Claude's `.claude-plugin/plugin.json` and ChatGPT's manifest (look up its current format), a generated copy of the skill, and `public/privacy.md` linked from the page and `llms.txt` (list every host the built site loads anything from, checked in the build, so the page is true). Unit tests: the copy equals the skill, the manifests parse. Validate the Claude bundle with the checks in its pre-submission checklist.
-- [ ] 4.3 Checkpoint: the user confirms Decision 8 (crawler policy) (the user created `VehpuS/VehpuS.github.io` on Dec 20).
+- [ ] 4.3 Checkpoint before the root repo work (Decision 8 was approved with the plan on Dec 21; the user created `VehpuS/VehpuS.github.io` on Dec 20).
 
 ## 5. Root files (after 4.3)
 
