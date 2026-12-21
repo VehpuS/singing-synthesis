@@ -77,6 +77,30 @@ Each part is read from the score into two inputs (`src/oddVoiceJSON/`, `src/sins
 - **Score appearance:** the score has its own appearance control in its header: Match theme, Light page or Dark page (`src/theme/scoreAppearance.ts`). It is remembered in `localStorage`. Changing it recolours the drawn score at once, without laying it out again.
 - **Empty state:** before a score is loaded, the app explains MusicXML and offers Upload, "Try a sample score" (`public/samples/satb-short.musicxml`) and "Try a language demo": six one-part melodies sung by Sinsy in German, Hebrew, Japanese, Mandarin, Russian and Spanish (`public/samples/language-*.musicxml`, listed in `src/samples/index.ts`). The smoke test sings each demo (fixtures in `scripts/sinsy-demos/`; `UPDATE_DEMO_USCORES=1 npx vitest run src/samples` rewrites them after a change to a demo). On desktop a `.musicxml` file can also be dropped anywhere on the window.
 
+## How agents can use the app
+
+The app has no server, so agents use it the way people do, in a browser tab. Several files help them find it and use
+it (openspec/changes/agent-access). All of them are generated from `src/agentDocs/content.ts` and the tool
+definitions, and checked in: run `npm run agent-docs` after changing either, and the agent-docs tests fail until you do.
+
+- **The page without JavaScript:** `#root` holds a plain description of the app, its steps and links, with JSON-LD
+  (`src/agentDocs/indexHtml.ts`, added at build). Crawlers and fetch tools read it; people see it only while the app loads.
+- **Files under the site:** `llms.txt`, `about.md`, `use.md`, `agents.md`, `privacy.md`, `sitemap.xml`, and one
+  catalog served as both `ai-catalog.json` and `ard.json` (ARD v1.0).
+- **An Agent Skill:** `skills/singing-synthesis/SKILL.md` at the repository root, also served at
+  `public/skills/singing-synthesis/<version>/SKILL.md`. Released versions never change; change the text and raise
+  `SKILL.version`. A push to `main` tags `skill-v<version>` and releases it. `npx skills add VehpuS/singing-synthesis`
+  installs it; `agent-plugin/` carries it for the Claude and ChatGPT plugin directories.
+- **Root files:** robots.txt and `/.well-known/` only count at the host's root, so this site publishes its pieces in
+  `public/agent-root/`, and [VehpuS/VehpuS.github.io](https://github.com/VehpuS/VehpuS.github.io) joins them.
+- **Tools in the page (WebMCP):** in a browser that offers `document.modelContext`, the app registers seven tools
+  (`src/agentTools/`): load a sample or MusicXML text, read the score, change parts' voices, languages and mix, set the
+  score's language, control playback and download a part. Each acts through the page's own controls and answers once
+  the page shows the result. To try them, turn on WebMCP in Chrome (`chrome://flags/#enable-webmcp-testing`), open the
+  app and use DevTools → Application → WebMCP.
+- **Checks:** `scripts/agent-docs/check-discovery.mjs` walks the trail an agent follows from the host's root. It runs
+  in the deploy workflow before the upload and on the live host after each deploy and daily.
+
 ## How to test the App
 
 Run `npm test`. It runs the component tests, the conversion test suite and the browser-test helpers' unit tests with Vitest.
