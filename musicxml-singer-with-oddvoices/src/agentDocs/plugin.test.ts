@@ -3,7 +3,7 @@ import { dirname, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { PLUGIN, SKILL } from "./content";
-import { renderPluginFiles, renderSkillMd } from "./generate";
+import { MARKETPLACE, renderMarketplaceJson, renderPluginFiles, renderSkillMd } from "./generate";
 
 // The skills-only plugin for Anthropic's and ChatGPT's directories (openspec/changes/agent-access, task 4.5, design
 // Decision 13), generated into agent-plugin/ at the repository root. `npm run agent-docs` rewrites it. The rules
@@ -12,8 +12,11 @@ import { renderPluginFiles, renderSkillMd } from "./generate";
 
 const pluginDir = resolve(__dirname, "../../../agent-plugin");
 const files = renderPluginFiles();
+const marketplacePath = resolve(__dirname, "../../..", MARKETPLACE.file);
 
 if (process.env.UPDATE_AGENT_DOCS) {
+    mkdirSync(dirname(marketplacePath), { recursive: true });
+    writeFileSync(marketplacePath, renderMarketplaceJson());
     for (const [file, text] of Object.entries(files)) {
         mkdirSync(dirname(resolve(pluginDir, file)), { recursive: true });
         writeFileSync(resolve(pluginDir, file), text);
@@ -54,6 +57,17 @@ describe("the agent store plugin", () => {
         for (const key of ["hooks", "mcpServers", "commands", "agents", "userConfig", "lspServers", "apps"]) {
             expect(manifest).not.toHaveProperty(key);
         }
+    });
+
+    it("is listed by the repository's marketplace, at its version, with the install lines in its README", () => {
+        expect(readFileSync(marketplacePath, "utf8")).toBe(renderMarketplaceJson());
+        const marketplace = JSON.parse(renderMarketplaceJson());
+        expect(marketplace.name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+        expect(marketplace.owner.name).toBeTruthy();
+        expect(marketplace.plugins).toEqual([
+            expect.objectContaining({ name: PLUGIN.name, source: "./agent-plugin", version: SKILL.version }),
+        ]);
+        expect(files["README.md"]).toContain(`/plugin install ${PLUGIN.name}@${MARKETPLACE.name}`);
     });
 
     it("has a README of at least 40 words outside code blocks", () => {

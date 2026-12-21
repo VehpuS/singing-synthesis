@@ -374,6 +374,34 @@ export const renderPublicFiles = (tools: readonly ToolDoc[] = TOOL_DOCS): Record
     "sitemap.xml": renderSitemapXml(),
 });
 
+/** The marketplace that lists the plugin (`.claude-plugin/marketplace.json` at the repository root, follow-up A.9). */
+export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.json" } as const;
+
+/**
+ * `.claude-plugin/marketplace.json` at the repository root: a Claude Code marketplace with the one plugin in
+ * `agent-plugin/`, so `/plugin marketplace add VehpuS/singing-synthesis` then `/plugin install` finds it (A.9).
+ */
+export const renderMarketplaceJson = (): string =>
+    JSON.stringify(
+        {
+            name: MARKETPLACE.name,
+            owner: PLUGIN.author,
+            metadata: { description: `Plugins by ${PLUGIN.author.name}.` },
+            plugins: [
+                {
+                    name: PLUGIN.name,
+                    source: "./agent-plugin",
+                    description: SHORT_DESCRIPTION,
+                    version: SKILL.version,
+                    homepage: SITE_URL,
+                    license: "GPL-3.0",
+                },
+            ],
+        },
+        null,
+        4
+    ) + "\n";
+
 /**
  * The plugin folder (`agent-plugin/` at the repository root), one bundle for Anthropic's directory and ChatGPT's
  * (whose portal converts the Claude manifest), skills only (task 4.5). Files by their path in the folder.
@@ -403,6 +431,17 @@ ${SHORT_DESCRIPTION}
 This plugin holds one skill, \`${SKILL.name}\`, that teaches an AI assistant to use ${APP_NAME} (${SITE_URL}):
 a free web app that sings every part of a MusicXML choir score with its own synthetic voice, so a singer can learn
 their line before rehearsal, in American English or, with the Sinsy voice, in ${ENGINES[1].languages.split(",")[0]}.
+
+## Install
+
+In Claude Code, add this repository as a marketplace and install the plugin from it:
+
+\`\`\`
+/plugin marketplace add VehpuS/singing-synthesis
+/plugin install ${PLUGIN.name}@${MARKETPLACE.name}
+\`\`\`
+
+Any other assistant that reads Agent Skills can use \`skills/${SKILL.name}/SKILL.md\` directly.
 
 ## What the plugin does
 
