@@ -48,27 +48,31 @@ export const HelpDialog: React.FC<HelpDialogProps> = ({ layout, open, section, o
             aria-labelledby={TITLE_ID}
             TransitionProps={{ onEntered: focusStart }}
         >
-            <DialogTitle
-                id={TITLE_ID}
-                ref={titleRef}
-                tabIndex={-1}
+            {/* The title row: the heading names the dialog, and Close sits beside it, not inside it, so the
+                dialog's name is "Help" alone (a button inside the heading made it "Help Close"). */}
+            <Box
                 sx={{
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
                     gap: 1,
-                    paddingBlock: phone ? 1 : undefined,
-                    paddingInlineEnd: phone ? 1 : undefined,
-                    "&:focus": { outline: "none" },
+                    paddingInlineEnd: phone ? 1 : 0,
                 }}
             >
-                <Box component="span">Help</Box>
+                <DialogTitle
+                    id={TITLE_ID}
+                    ref={titleRef}
+                    tabIndex={-1}
+                    sx={{ paddingBlock: phone ? 1.5 : undefined, "&:focus": { outline: "none" } }}
+                >
+                    Help
+                </DialogTitle>
                 {phone && (
                     <IconButton aria-label="Close" onClick={onClose}>
                         <CloseIcon />
                     </IconButton>
                 )}
-            </DialogTitle>
+            </Box>
             <DialogContent dividers>
                 <HelpContent />
             </DialogContent>

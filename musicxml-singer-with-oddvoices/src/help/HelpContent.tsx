@@ -51,7 +51,16 @@ export const HelpContent: React.FC<HelpContentProps> = ({ sections = GUIDE, onGo
                 <Typography
                     component="ul"
                     variant="body1"
-                    sx={{ margin: 0, paddingInlineStart: 3, display: "flex", flexDirection: "column", gap: 0.5 }}
+                    // Columns where there is room, so eight links take three rows in the desktop dialog, not eight;
+                    // one column on a phone. Each row keeps its 44 px target.
+                    sx={{
+                        margin: 0,
+                        padding: 0,
+                        listStyle: "none",
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fill, minmax(14rem, 1fr))",
+                        columnGap: 3,
+                    }}
                 >
                     {sections.map((section) => (
                         <li key={section.id}>
