@@ -149,3 +149,16 @@ jobs:
               uses: actions/deploy-pages@v4
               with:
                   token: ${{ secrets.GITHUB_TOKEN }}
+            # The host's root files (robots.txt, /.well-known/) are built in VehpuS.github.io from each site's
+            # public/agent-root/ pieces (openspec/changes/agent-access, Decisions 1 and 11). Ask it to rebuild now that
+            # this site's pieces changed; without the token, its daily run picks them up, and the old skill version
+            # stays served meanwhile.
+            - name: Ask VehpuS.github.io to rebuild the root files
+              env:
+                  TOKEN: ${{ secrets.ROOT_SITE_DISPATCH_TOKEN }}
+              if: env.TOKEN != ''
+              run: |
+                  curl --fail --silent --show-error -X POST \
+                    -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+                    https://api.github.com/repos/VehpuS/VehpuS.github.io/dispatches \
+                    -d '{"event_type":"site-updated","client_payload":{"site":"singing-synthesis"}}'

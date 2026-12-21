@@ -159,14 +159,20 @@ ${urls.map((url) => `  <url><loc>${url}</loc></url>`).join("\n")}
  * The Agent Skill (agentskills.io format). The description says when to use it, generously, since agents tend to
  * reach for a skill too rarely; the body explains why each step matters rather than giving bare orders.
  */
+export const SKILL_DESCRIPTION_LINES = [
+    `Use ${APP_NAME} (${SITE_URL}) to hear the parts of a MusicXML choir score sung by synthetic voices, or to get one`,
+    "WAV file per part for rehearsal. Use this skill whenever someone wants to learn or practise their line in a choir",
+    "piece, hear a MusicXML or .musicxml file sung, make rehearsal tracks per voice part (soprano, alto, tenor, bass),",
+    "or hear lyrics sung in a language other than English, even if they don't name the app.",
+] as const;
+/** The skill's description as one line, as YAML folds it and as the skills index lists it. */
+export const SKILL_DESCRIPTION = SKILL_DESCRIPTION_LINES.join(" ");
+
 export const renderSkillMd = (tools: readonly ToolDoc[] = []) =>
     `---
 name: ${SKILL.name}
 description: >-
-  Use ${APP_NAME} (${SITE_URL}) to hear the parts of a MusicXML choir score sung by synthetic voices, or to get one
-  WAV file per part for rehearsal. Use this skill whenever someone wants to learn or practise their line in a choir
-  piece, hear a MusicXML or .musicxml file sung, make rehearsal tracks per voice part (soprano, alto, tenor, bass),
-  or hear lyrics sung in a language other than English, even if they don't name the app.
+${SKILL_DESCRIPTION_LINES.map((line) => `  ${line}`).join("\n")}
 license: GPL-3.0
 metadata:
   version: "${SKILL.version}"
@@ -278,6 +284,53 @@ export const catalog = () => ({
         },
     ],
 });
+
+/** SHA-256 of a text's UTF-8 bytes, as the skills index writes it. Web Crypto, so it runs in Node and the browser. */
+const sha256 = async (text: string) => {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+};
+
+/** Where this site's pieces of the host-root files are served, for the `VehpuS.github.io` repo to collect (5.1). */
+export const ROOT_FRAGMENTS_DIR = "agent-root";
+
+/**
+ * This site's pieces of the files at the host's root (design Decisions 1 and 11, tasks 4.4 and 5.1): its robots.txt
+ * block, its nested entry for the root AI catalog, and its entry for the root skills index. The root repo joins the
+ * pieces of every site it serves.
+ */
+export const renderRootFragments = async (tools: readonly ToolDoc[] = []): Promise<Record<string, string>> => {
+    const site = SKILL.name;
+    const robots = [
+        `# begin ${site}`,
+        "User-agent: *",
+        `Allow: ${new URL(SITE_URL).pathname}`,
+        `Sitemap: ${SITE_URL}sitemap.xml`,
+        `# end ${site}`,
+        "",
+    ].join("\n");
+    const catalogEntry = {
+        identifier: `urn:air:${ARD_PUBLISHER}:${site}:catalog`,
+        displayName: `${APP_NAME} catalog`,
+        type: "application/ai-catalog+json",
+        url: `${SITE_URL}ai-catalog.json`,
+        description: SHORT_DESCRIPTION,
+        representativeQueries: catalog().entries[0].representativeQueries,
+    };
+    const skillsEntry = {
+        name: SKILL.name,
+        type: "skill-md",
+        description: SKILL_DESCRIPTION,
+        url: `${SITE_URL}${skillPath()}`,
+        digest: `sha256:${await sha256(renderSkillMd(tools))}`,
+    };
+    const json = (value: unknown) => JSON.stringify(value, null, 4) + "\n";
+    return {
+        [`${ROOT_FRAGMENTS_DIR}/robots.txt`]: robots,
+        [`${ROOT_FRAGMENTS_DIR}/ai-catalog-entry.json`]: json(catalogEntry),
+        [`${ROOT_FRAGMENTS_DIR}/agent-skills-entry.json`]: json(skillsEntry),
+    };
+};
 
 /** Every generated file in `public/`, by its path there. */
 export const renderPublicFiles = (tools: readonly ToolDoc[] = []): Record<string, string> => ({

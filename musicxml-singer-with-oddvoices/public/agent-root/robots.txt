@@ -1,0 +1,5 @@
+# begin singing-synthesis
+User-agent: *
+Allow: /singing-synthesis/
+Sitemap: https://vehpus.github.io/singing-synthesis/sitemap.xml
+# end singing-synthesis
