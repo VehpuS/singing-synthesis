@@ -88,6 +88,20 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
     const allSung = (state: SingerState) =>
         state.oddVoiceOutputs.every((_, i) => toolPartStatus({ ...state, playback: NO_PLAYBACK }, i) !== "generating");
 
+    /** Refuses to replace a score whose lyrics the user edited, unless the agent says the user agreed. */
+    const keepEdits = (discardEdits: boolean | undefined) => {
+        const edited = latest.current.oddVoiceOutputs.some(
+            (part) =>
+                part.output.lyrics !== part.generatedLyrics || Object.keys(part.wordLanguageOverrides ?? {}).length > 0
+        );
+        if (edited && discardEdits !== true) {
+            throw new Error(
+                "The user edited the open score's lyrics, and loading another score loses those edits. " +
+                    "Ask the user first; if they agree, call again with discard_edits set to true."
+            );
+        }
+    };
+
     /** Loads through `load`, then waits for the page to list the new score's parts, and for them to be sung. */
     const loadAndWait = async (load: () => LoadOutcome | Promise<LoadOutcome>, signal: AbortSignal) => {
         const ready = await waitFor((state) => !state.isLoadingApp, {
@@ -113,27 +127,29 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
     const hasScore = singer.oddVoiceOutputs.length > 0;
     const anyPartReady = singer.oddVoiceOutputs.some((_, i) => !!singer.audioOutputs[i]);
 
-    useWebMCP<{ sample: string }>({
+    useWebMCP<{ sample: string; discard_edits?: boolean }>({
         ...TOOLS.load_sample,
         pending: singer.isLoadingApp,
-        execute: async ({ sample }, { signal }) => {
+        execute: async ({ sample, discard_edits }, { signal }) => {
             const score = SAMPLES_BY_ID.get(sample);
             if (!score)
                 throw new Error(
                     `There is no sample "${sample}". Pick one of: ${[...SAMPLES_BY_ID.keys()].join(", ")}.`
                 );
+            keepEdits(discard_edits);
             return loadAndWait(() => loadSample(score), signal);
         },
     });
 
-    useWebMCP<{ file_name: string; musicxml: string }>({
+    useWebMCP<{ file_name: string; musicxml: string; discard_edits?: boolean }>({
         ...TOOLS.load_musicxml,
         pending: singer.isLoadingApp,
-        execute: async ({ file_name, musicxml }, { signal }) => {
+        execute: async ({ file_name, musicxml, discard_edits }, { signal }) => {
             if (typeof musicxml !== "string" || !musicxml.trim()) throw new Error("The MusicXML text is empty.");
             if (new Blob([musicxml]).size > MAX_MUSICXML_BYTES) {
                 throw new Error("The score is over 5 MB. Ask the user to upload it in the page instead.");
             }
+            keepEdits(discard_edits);
             const name = String(file_name || "score.musicxml");
             return loadAndWait(() => singer.loadScore(name, musicxml), signal);
         },

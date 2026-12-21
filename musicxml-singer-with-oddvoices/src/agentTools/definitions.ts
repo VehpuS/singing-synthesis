@@ -14,6 +14,11 @@ const PART = {
     description: "The part as get_score names it, or its name in the score when no other part shares it",
 } as const;
 
+const DISCARD_EDITS = {
+    type: "boolean",
+    description: "True only after the user agreed to lose their edits to the open score's lyrics",
+} as const;
+
 const LANGUAGE = {
     type: "string",
     description: "A language code (he, es, cmn) or name (Hebrew) as the user said it",
@@ -52,11 +57,11 @@ export const SCORE_OUTPUT_SCHEMA = {
                     },
                     status: { type: "string", enum: ["generating", "ready", "failed"] },
                     error: { type: "string" },
-                    muted: { type: "boolean" },
-                    solo: { type: "boolean" },
-                    volume: { type: "number" },
+                    muted: { type: "boolean", description: "Present when true" },
+                    solo: { type: "boolean", description: "Present when true" },
+                    volume: { type: "number", description: "Present when below 1 (full)" },
                 },
-                required: ["part", "voice", "status", "muted", "solo", "volume"],
+                required: ["part", "voice", "status"],
             },
         },
         playback: {
@@ -88,6 +93,7 @@ export const TOOLS = {
                     enum: SAMPLE_IDS,
                     description: "satb-short is the choir piece; language-<code> is a demo in that language",
                 },
+                discard_edits: DISCARD_EDITS,
             },
             required: ["sample"],
         },
@@ -107,6 +113,7 @@ export const TOOLS = {
                     type: "string",
                     description: "The score's MusicXML text, unchanged",
                 },
+                discard_edits: DISCARD_EDITS,
             },
             required: ["file_name", "musicxml"],
         },
@@ -158,6 +165,7 @@ export const TOOLS = {
             },
             required: ["parts"],
         },
+        annotations: { untrustedContentHint: true },
     },
     set_score_language: {
         name: "set_score_language",
@@ -168,6 +176,7 @@ export const TOOLS = {
             properties: { language: LANGUAGE },
             required: ["language"],
         },
+        annotations: { untrustedContentHint: true },
     },
     control_playback: {
         name: "control_playback",
@@ -202,6 +211,7 @@ export const TOOLS = {
             },
             required: ["part", "format"],
         },
+        annotations: { untrustedContentHint: true },
     },
 } as const;
 

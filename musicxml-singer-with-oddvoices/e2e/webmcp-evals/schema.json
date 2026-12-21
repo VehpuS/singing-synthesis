@@ -1,0 +1,311 @@
+{
+    "tools": [
+        {
+            "name": "load_sample",
+            "description": "Loads one of the app's own scores, replacing any open score: a four-part choir piece in English, or a short melody that shows Sinsy singing another language. Use when the user wants to try the app without a score of their own, or to hear a language demo.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "sample": {
+                        "type": "string",
+                        "enum": [
+                            "satb-short",
+                            "language-de",
+                            "language-he",
+                            "language-ja",
+                            "language-cmn",
+                            "language-ru",
+                            "language-es"
+                        ],
+                        "description": "satb-short is the choir piece; language-<code> is a demo in that language"
+                    },
+                    "discard_edits": {
+                        "type": "boolean",
+                        "description": "True only after the user agreed to lose their edits to the open score's lyrics"
+                    }
+                },
+                "required": [
+                    "sample"
+                ]
+            }
+        },
+        {
+            "name": "load_musicxml",
+            "description": "Opens a MusicXML score the user gave you, replacing any open score, and starts singing every part. Use when the user shares an uncompressed MusicXML file or its text.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "file_name": {
+                        "type": "string",
+                        "description": "The file's name, such as Ave Maria.musicxml"
+                    },
+                    "musicxml": {
+                        "type": "string",
+                        "description": "The score's MusicXML text, unchanged"
+                    },
+                    "discard_edits": {
+                        "type": "boolean",
+                        "description": "True only after the user agreed to lose their edits to the open score's lyrics"
+                    }
+                },
+                "required": [
+                    "file_name",
+                    "musicxml"
+                ]
+            },
+            "annotations": {
+                "untrustedContentHint": true
+            }
+        },
+        {
+            "name": "get_score",
+            "description": "Reports the open score's parts with their voices, languages, readiness and mixer settings, and where playback is. Use before changing or downloading parts, or to check whether parts have finished singing.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {}
+            },
+            "outputSchema": {
+                "type": "object",
+                "properties": {
+                    "lyrics_language": {
+                        "type": "object",
+                        "description": "The language Sinsy sings the score's lyrics in",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "guessed": {
+                                "type": "boolean",
+                                "description": "True when the app guessed it from the score"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "name",
+                            "guessed"
+                        ]
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "part": {
+                                    "type": "string",
+                                    "description": "Unique name to pass to update_parts and download_part"
+                                },
+                                "voice": {
+                                    "type": "string",
+                                    "enum": [
+                                        "air",
+                                        "cicada",
+                                        "quake",
+                                        "sinsy"
+                                    ]
+                                },
+                                "lyrics_language": {
+                                    "type": "string",
+                                    "description": "The part's own language, when it has one"
+                                },
+                                "status": {
+                                    "type": "string",
+                                    "enum": [
+                                        "generating",
+                                        "ready",
+                                        "failed"
+                                    ]
+                                },
+                                "error": {
+                                    "type": "string"
+                                },
+                                "muted": {
+                                    "type": "boolean",
+                                    "description": "Present when true"
+                                },
+                                "solo": {
+                                    "type": "boolean",
+                                    "description": "Present when true"
+                                },
+                                "volume": {
+                                    "type": "number",
+                                    "description": "Present when below 1 (full)"
+                                }
+                            },
+                            "required": [
+                                "part",
+                                "voice",
+                                "status"
+                            ]
+                        }
+                    },
+                    "playback": {
+                        "type": "object",
+                        "properties": {
+                            "state": {
+                                "type": "string",
+                                "enum": [
+                                    "stopped",
+                                    "playing",
+                                    "paused",
+                                    "blocked"
+                                ]
+                            },
+                            "position_seconds": {
+                                "type": "number"
+                            },
+                            "duration_seconds": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "state",
+                            "position_seconds",
+                            "duration_seconds"
+                        ]
+                    }
+                },
+                "required": [
+                    "parts",
+                    "playback"
+                ]
+            },
+            "annotations": {
+                "readOnlyHint": true,
+                "untrustedContentHint": true
+            }
+        },
+        {
+            "name": "update_parts",
+            "description": "Changes one or more parts at once: the voice that sings each, the language a Sinsy part sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "parts": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "part": {
+                                    "type": "string",
+                                    "description": "The part as get_score names it, or its name in the score when no other part shares it"
+                                },
+                                "voice": {
+                                    "type": "string",
+                                    "enum": [
+                                        "air",
+                                        "cicada",
+                                        "quake",
+                                        "sinsy"
+                                    ],
+                                    "description": "air, cicada and quake sing English; sinsy sings 119 languages"
+                                },
+                                "lyrics_language": {
+                                    "type": "string",
+                                    "description": "For a Sinsy part: its own language, or 'score' to follow the score's"
+                                },
+                                "muted": {
+                                    "type": "boolean"
+                                },
+                                "solo": {
+                                    "type": "boolean"
+                                },
+                                "volume": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1,
+                                    "description": "0 is silent, 1 is full"
+                                }
+                            },
+                            "required": [
+                                "part"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "parts"
+                ]
+            },
+            "annotations": {
+                "untrustedContentHint": true
+            }
+        },
+        {
+            "name": "set_score_language",
+            "description": "Sets the language Sinsy sings the whole score's lyrics in, for every Sinsy part without a language of its own, and waits until they are sung again. Use when the app guessed the score's language wrong.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "language": {
+                        "type": "string",
+                        "description": "A language code (he, es, cmn) or name (Hebrew) as the user said it"
+                    }
+                },
+                "required": [
+                    "language"
+                ]
+            },
+            "annotations": {
+                "untrustedContentHint": true
+            }
+        },
+        {
+            "name": "control_playback",
+            "description": "Plays, pauses or stops all parts together, or moves to a time in the score. Use when the user wants to hear the score or a part, or to start from a later point.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "play",
+                            "pause",
+                            "stop",
+                            "seek"
+                        ]
+                    },
+                    "seconds": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "For seek: the time to move to"
+                    }
+                },
+                "required": [
+                    "action"
+                ]
+            }
+        },
+        {
+            "name": "download_part",
+            "description": "Saves a part to the user's downloads, as its sung audio or as the input the singer used. Use when the user wants a rehearsal track or the data behind a part.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "part": {
+                        "type": "string",
+                        "description": "The part as get_score names it, or its name in the score when no other part shares it"
+                    },
+                    "format": {
+                        "type": "string",
+                        "enum": [
+                            "wav",
+                            "json"
+                        ],
+                        "description": "wav is the audio"
+                    }
+                },
+                "required": [
+                    "part",
+                    "format"
+                ]
+            },
+            "annotations": {
+                "untrustedContentHint": true
+            }
+        }
+    ]
+}

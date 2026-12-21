@@ -66,6 +66,17 @@ function Harness({ engine }: { engine: PlaybackEngine<number> }) {
         >
             <AgentTools singer={singer} loadSample={loadSample} playCheckMs={30} />
             {singer.uploadError && <p role="alert">{singer.uploadError}</p>}
+            <button
+                onClick={() =>
+                    singer.setOddVoiceOutputs((parts) =>
+                        parts.map((part, i) =>
+                            i === 0 ? { ...part, output: { ...part.output, lyrics: "la la" } } : part
+                        )
+                    )
+                }
+            >
+                Edit the first part's lyrics
+            </button>
             <ul aria-label="Parts">
                 {singer.oddVoiceOutputs.map((part, i) => (
                     <li key={i}>
@@ -164,9 +175,7 @@ describe("AgentTools", () => {
         await call;
         const summary = summaryOf(result);
         expect(summary.lyrics_language).toEqual({ code: "he", name: "Hebrew", guessed: true });
-        expect(summary.parts).toEqual([
-            { part: "Melody", voice: "sinsy", status: "ready", muted: false, solo: false, volume: 1 },
-        ]);
+        expect(summary.parts).toEqual([{ part: "Melody", voice: "sinsy", status: "ready" }]);
         expect(summary.playback).toEqual({ state: "stopped", position_seconds: 0, duration_seconds: 2 });
     });
 
@@ -205,12 +214,42 @@ describe("AgentTools", () => {
             return app;
         };
 
+        it("won't replace edited lyrics unless the user agreed", async () => {
+            const app = await loaded();
+            screen.getByRole("button", { name: "Edit the first part's lyrics" }).click();
+            await waitFor(() => expect(sing.mock.calls.length).toBeGreaterThan(4));
+
+            const refused = await app.call("load_sample", { sample: "language-he" });
+            expect(refused).toMatchObject({ isError: true, text: expect.stringContaining("discard_edits") });
+            expect(screen.getByRole("list", { name: "Parts" })).toHaveTextContent("Soprano");
+
+            const loaded2 = summaryOf(await app.call("load_sample", { sample: "language-he", discard_edits: true }));
+            expect(loaded2.parts.map((part) => part.part)).toEqual(["Melody"]);
+        });
+
+        it("marks every tool that returns the score's own text as untrusted content", async () => {
+            const app = await loaded();
+            const untrusted = [...app.tools.values()]
+                .filter((tool) => tool.annotations?.untrustedContentHint)
+                .map((tool) => tool.name)
+                .sort();
+            // load_sample returns the app's own samples; control_playback returns times only.
+            expect(untrusted).toEqual([
+                "download_part",
+                "get_score",
+                "load_musicxml",
+                "set_score_language",
+                "update_parts",
+            ]);
+        });
+
         it("reports the score as read-only, untrusted content with an output schema", async () => {
             const app = await loaded();
             const tool = app.tools.get("get_score");
             expect(tool?.annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true });
             expect(tool?.outputSchema).toBeDefined();
             const { value } = await app.call("get_score");
+            expect(JSON.stringify(value).length, "within the 1,500-character output budget").toBeLessThanOrEqual(1500);
             expect((value as ScoreSummary).parts.map((part) => [part.part, part.voice, part.status])).toEqual([
                 ["Soprano", "air", "ready"],
                 ["Alto", "air", "ready"],
@@ -274,9 +313,11 @@ describe("AgentTools", () => {
                     ],
                 })
             );
-            expect(summary.parts.slice(0, 2)).toMatchObject([
-                { part: "Soprano", muted: true, solo: false, volume: 1 },
-                { part: "Alto", muted: false, solo: true, volume: 0.5 },
+            // The mix is listed only where it differs from the default.
+            expect(summary.parts.slice(0, 3)).toEqual([
+                { part: "Soprano", voice: "air", status: "ready", muted: true },
+                { part: "Alto", voice: "air", status: "ready", solo: true, volume: 0.5 },
+                { part: "Tenor", voice: "air", status: "ready" },
             ]);
             expect(sing).toHaveBeenCalledTimes(4);
         });
@@ -291,7 +332,7 @@ describe("AgentTools", () => {
             });
             expect(result).toMatchObject({ isError: true, text: expect.stringContaining("English letters only") });
             const { value } = await app.call("get_score");
-            expect((value as ScoreSummary).parts[0].muted).toBe(false);
+            expect((value as ScoreSummary).parts[0].muted).toBeUndefined();
         });
 
         it("names the parts when an agent asks for one that isn't there", async () => {
