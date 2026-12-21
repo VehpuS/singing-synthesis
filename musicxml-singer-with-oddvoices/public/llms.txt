@@ -11,6 +11,7 @@ MusicXML Singer sings every part of a MusicXML choir score with its own syntheti
 - [About MusicXML Singer](about.md): What the app does, its engines and its limits.
 - [Using MusicXML Singer](use.md): Step by step, the formats it reads, the voices and languages.
 - [For agents](agents.md): How an AI agent can use the app, and the tools the page offers.
+- [Privacy](privacy.md): What the app collects (nothing) and what stays in the browser.
 
 ## App
 

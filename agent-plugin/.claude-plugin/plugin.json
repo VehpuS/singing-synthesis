@@ -1,0 +1,20 @@
+{
+    "name": "musicxml-singer",
+    "displayName": "MusicXML Singer",
+    "version": "1.0.0",
+    "description": "Turn a MusicXML choir score into one synthesized voice per part, right in your browser.",
+    "author": {
+        "name": "VehpuS",
+        "url": "https://github.com/VehpuS"
+    },
+    "homepage": "https://vehpus.github.io/singing-synthesis/",
+    "repository": "https://github.com/VehpuS/singing-synthesis",
+    "license": "GPL-3.0",
+    "keywords": [
+        "music",
+        "choir",
+        "musicxml",
+        "singing",
+        "rehearsal"
+    ]
+}
