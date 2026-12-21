@@ -483,6 +483,72 @@
         ]
     },
     {
+        "name": "Start from a bar",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Start from bar 12."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "air",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "air",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "control_playback",
+                "arguments": {
+                    "action": "seek",
+                    "bar": 12
+                }
+            }
+        ]
+    },
+    {
         "name": "Rehearsal track",
         "messages": [
             {
