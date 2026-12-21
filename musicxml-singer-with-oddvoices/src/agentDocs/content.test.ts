@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { SINSY_LANGUAGES } from "../sinsy/sinsyDictionaries";
 import { CHOIR_SAMPLE, LANGUAGE_DEMOS } from "../samples";
-import { SINSY_LANGUAGE_COUNT, Voice } from "../oddvoices/oddvoicesUtils";
+import { SINSY_LANGUAGE_COUNT as MENU_LANGUAGE_COUNT, Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
 import {
     APP_NAME,
     BASE_PATH,
@@ -12,11 +12,12 @@ import {
     FEATURES,
     LICENSE,
     PAGES,
-    SAMPLES,
+    SINSY_LANGUAGE_COUNT,
     SHORT_DESCRIPTION,
     SITE_URL,
     SOURCE_URL,
 } from "./content";
+import { SAMPLES } from "./samples";
 
 // The agent-facing files repeat facts that live elsewhere in the app (openspec/changes/agent-access, task 1.1).
 // These tests keep the copies in step with their sources.
@@ -44,14 +45,19 @@ describe("agent docs content", () => {
     it("counts Sinsy's languages as the Voice menu does, from languages.json", () => {
         const languages = Object.keys(SINSY_LANGUAGES).filter((voice) => !voice.includes("-"));
         expect(languages).toHaveLength(SINSY_LANGUAGE_COUNT);
+        expect(SINSY_LANGUAGE_COUNT).toBe(MENU_LANGUAGE_COUNT);
         const sinsy = ENGINES.find((engine) => engine.name === "Sinsy");
         expect(sinsy?.languages).toContain(`${SINSY_LANGUAGE_COUNT} languages`);
         expect(FEATURES.join(" ")).toContain(`${SINSY_LANGUAGE_COUNT} languages`);
     });
 
-    it("lists every voice under exactly one engine", () => {
+    it("lists every voice under exactly one engine, the engine that sings it", () => {
         const listed = ENGINES.flatMap((engine) => engine.voices).sort();
         expect(listed).toEqual((Object.values(Voice) as string[]).sort());
+        const engineName = { oddvoices: "OddVoices", sinsy: "Sinsy" } as const;
+        for (const engine of ENGINES) {
+            for (const voice of engine.voices) expect(engineName[voiceEngine(voice as Voice)]).toBe(engine.name);
+        }
     });
 
     it("lists the samples the empty state offers, in its order, with their voices and languages", () => {

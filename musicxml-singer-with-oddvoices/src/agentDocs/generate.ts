@@ -11,12 +11,12 @@ import {
     LONG_DESCRIPTION,
     PAGES,
     PRIVACY,
-    SAMPLES,
     SHORT_DESCRIPTION,
     SITE_URL,
     SOURCE_URL,
     STEPS,
 } from "./content";
+import { SAMPLES } from "./samples";
 
 /** A tool the page offers through WebMCP, as `agents.md` lists it (filled in by the tools, tasks 3.x). */
 export interface ToolDoc {

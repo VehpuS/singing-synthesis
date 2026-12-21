@@ -3,8 +3,11 @@
 // Agent Skill are generated from these facts, so they can't drift apart. `content.test.ts` checks the facts that
 // come from elsewhere (the title, the description, the language count, the samples) against their sources.
 
-import { CHOIR_SAMPLE, LANGUAGE_DEMOS, type SampleScore } from "../samples";
-import { SINSY_LANGUAGE_COUNT, Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
+//
+// This file imports nothing from the app but its JSON data, because vite.config.ts loads it (through indexHtml.ts)
+// in Node, where the app's modules don't load. The samples, which need the app's modules, are in `samples.ts`.
+
+import SINSY_VOICES from "../sinsy/languages.json";
 
 /** The deployed site, ending in a slash. The one place the address is written (Decision 3). */
 export const SITE_URL = "https://vehpus.github.io/singing-synthesis/";
@@ -26,29 +29,32 @@ export const LONG_DESCRIPTION: readonly string[] = [
     "The voices are meant for learning notes and words, not for a finished recording.",
 ];
 
+/**
+ * How many languages Sinsy sings, counted as the Voice menu counts them (`SINSY_LANGUAGE_COUNT`): the eSpeak NG
+ * voices that are a language of their own, not an accent or a writing (`en-US`, `cmn-Latn-pinyin`).
+ */
+export const SINSY_LANGUAGE_COUNT = Object.keys(SINSY_VOICES).filter((voice) => !voice.includes("-")).length;
+
 export interface Engine {
     name: string;
-    /** The values of the part's Voice control that use this engine. */
-    voices: readonly Voice[];
+    /** The values of the part's Voice control that use this engine (the `Voice` enum; `content.test.ts` checks). */
+    voices: readonly string[];
     languages: string;
     sound: string;
     url: string;
 }
 
-const voicesOf = (engine: "oddvoices" | "sinsy") =>
-    (Object.values(Voice) as Voice[]).filter((voice) => voiceEngine(voice) === engine);
-
 export const ENGINES: readonly Engine[] = [
     {
         name: "OddVoices",
-        voices: voicesOf("oddvoices"),
+        voices: ["air", "cicada", "quake"],
         languages: "American English",
         sound: "three sampled voices",
         url: "https://oddvoices.org/",
     },
     {
         name: "Sinsy",
-        voices: voicesOf("sinsy"),
+        voices: ["sinsy"],
         languages: `${SINSY_LANGUAGE_COUNT} languages, chosen for the whole score, a part or a single word`,
         sound: "more robotic, and a small download fetched only when a part uses it",
         url: "https://github.com/740291272/Sinsy-NG",
@@ -87,29 +93,6 @@ export const PRIVACY =
     "Scores, audio and settings stay in the browser and are never uploaded. The site is static and served by GitHub Pages, which keeps its own server logs.";
 
 export const BROWSER_REQUIREMENTS = "A recent browser with JavaScript, WebAssembly, Web Workers and Web Audio.";
-
-export interface Sample {
-    /** Stable id: the file name without its extension. */
-    id: string;
-    label: string;
-    /** The Sinsy language its lyrics are sung in, if not English. */
-    language?: string;
-    title?: string;
-    voice: Voice;
-    url: string;
-}
-
-const toSample = (sample: SampleScore): Sample => ({
-    id: sample.file.replace(/\.[^.]+$/, ""),
-    label: sample.label,
-    ...(sample.language ? { language: sample.language } : {}),
-    ...(sample.title ? { title: sample.title } : {}),
-    voice: sample.voice,
-    url: `${SITE_URL}samples/${sample.file}`,
-});
-
-/** The scores the empty state offers, in its order: the choir sample, then the language demos. */
-export const SAMPLES: readonly Sample[] = [CHOIR_SAMPLE, ...LANGUAGE_DEMOS].map(toSample);
 
 /** The markdown pages and what each holds; llms.txt and the sitemap list them (task 1.2). */
 export const PAGES = [
