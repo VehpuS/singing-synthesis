@@ -1,0 +1,36 @@
+# The discovery check on the live host (openspec/changes/agent-access, Decision 10, task 6.4.3): after each Pages
+# deploy and daily, walks the trail an agent follows from https://vehpus.github.io to this site's files, so a change in
+# VehpuS.github.io that breaks it fails here (GitHub emails the failure).
+name: Check the agent discovery trail
+
+on:
+    workflow_run:
+        workflows: ["Deploy static content to Pages with build"]
+        types: [completed]
+    schedule:
+        - cron: "41 5 * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    check:
+        if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: "npm"
+                  cache-dependency-path: "musicxml-singer-with-oddvoices/package-lock.json"
+            - name: Install the check's one dependency (robots-parser)
+              working-directory: ./musicxml-singer-with-oddvoices
+              run: npm ci --ignore-scripts
+            - name: Check the live trail
+              working-directory: ./musicxml-singer-with-oddvoices
+              run: |
+                  # GitHub Pages can take a minute to serve a new deployment everywhere.
+                  if [ "${{ github.event_name }}" = "workflow_run" ]; then sleep 60; fi
+                  node scripts/agent-docs/check-discovery.mjs

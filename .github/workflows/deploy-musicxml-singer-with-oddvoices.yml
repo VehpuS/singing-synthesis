@@ -129,6 +129,23 @@ jobs:
               working-directory: ./musicxml-singer-with-oddvoices
               # Serves dist_no_links under /singing-synthesis/ as Pages does and runs the @deploy scenarios.
               run: E2E_DEPLOY_DIR=dist_no_links npm run e2e:deploy
+            # The discovery check (openspec/changes/agent-access, Decision 10, task 6.4.2): rebuilds the host's root
+            # files from this build's pieces with VehpuS.github.io's own build script, serves them at / with this build
+            # under /singing-synthesis/, and walks the trail an agent follows from the root.
+            - name: Check the discovery trail from the host's root (deploy gate)
+              working-directory: ./musicxml-singer-with-oddvoices
+              run: |
+                  git clone --depth 1 https://github.com/VehpuS/VehpuS.github.io ../root-site
+                  if [ ! -f ../root-site/scripts/build.mjs ]; then
+                    echo "::warning::VehpuS.github.io has no build script yet; skipping the discovery check"
+                    exit 0
+                  fi
+                  npx vite preview --outDir dist_no_links --base /singing-synthesis/ --port 4173 --strictPort &
+                  for i in $(seq 1 60); do curl --silent --fail http://localhost:4173/singing-synthesis/ > /dev/null && break; sleep 0.5; done
+                  node ../root-site/scripts/build.mjs ../root-site/_site --origin http://localhost:4173
+                  node ../root-site/scripts/serve.mjs ../root-site/_site 4180 http://localhost:4173 &
+                  for i in $(seq 1 20); do curl --silent --fail http://localhost:4180/robots.txt > /dev/null && break; sleep 0.5; done
+                  node scripts/agent-docs/check-discovery.mjs --origin http://localhost:4180
             - name: Upload the browser-test report
               if: failure()
               uses: actions/upload-artifact@v4
