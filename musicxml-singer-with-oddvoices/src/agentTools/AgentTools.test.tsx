@@ -1,0 +1,353 @@
+import fs from "node:fs";
+import { resolve } from "node:path";
+
+import React from "react";
+import { render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useSinger } from "../components/App/useSinger";
+import { Voice } from "../oddvoices/oddvoicesUtils";
+import { createToneWav } from "../oddvoices/fakeOddvoicesClient";
+import type { SynthesisInput } from "../oddvoices/synthesisClient";
+import { PlaybackEngine } from "../playback/engine";
+import { PlaybackProvider } from "../playback/PlaybackProvider";
+import { fakeContextFactory, manualTimer } from "../playback/testing/fakeAudioContext";
+import type { SampleScore } from "../samples";
+import { AgentTools, MAX_MUSICXML_BYTES } from "./AgentTools";
+import { SAMPLE_IDS, TOOLS } from "./definitions";
+import { installFakeModelContext } from "./testing/fakeModelContext";
+import type { ScoreSummary } from "./scoreSummary";
+
+// Synthesis is replaced: each test decides what a voice sings, or when.
+const { sing } = vi.hoisted(() => ({ sing: vi.fn() }));
+vi.mock("../oddvoices", () => ({
+    DEFAULT_VOICE: "air",
+    useOddVoicesApp: () => ({
+        isLoadingApp: false,
+        appLoadFailed: false,
+        retryApp: vi.fn(),
+        isLoadingVoice: false,
+        voiceLoadingFailed: false,
+        failedVoices: [],
+        retryFailedVoices: vi.fn(),
+        generateVoice: sing,
+    }),
+}));
+
+const sampleText = (file: string) => fs.readFileSync(resolve(__dirname, "../../public/samples", file), "utf8");
+const TONE = createToneWav(440, 2, 1000);
+/** Each sung part is new audio, as the engines return. */
+const AUDIO = () => TONE.slice();
+
+/** A promise the test settles: a voice that is still singing. */
+const deferred = <T,>() => {
+    let resolveIt!: (value: T) => void;
+    let rejectIt!: (error: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+        resolveIt = res;
+        rejectIt = rej;
+    });
+    return { promise, resolve: resolveIt, reject: rejectIt };
+};
+
+/** The app's state and tools, with the parts listed the way the page lists them (for "shown before it resolves"). */
+function Harness({ engine }: { engine: PlaybackEngine<number> }) {
+    const singer = useSinger();
+    const loadSample = React.useCallback(
+        async (sample: SampleScore) => singer.loadScore(sample.file, sampleText(sample.file), { voice: sample.voice }),
+        [singer]
+    );
+    return (
+        <PlaybackProvider
+            audioOutputs={singer.audioOutputs}
+            regeneratingParts={singer.regeneratingParts}
+            scoreVersion={singer.scoreVersion}
+            engine={engine}
+        >
+            <AgentTools singer={singer} loadSample={loadSample} playCheckMs={30} />
+            {singer.uploadError && <p role="alert">{singer.uploadError}</p>}
+            <ul aria-label="Parts">
+                {singer.oddVoiceOutputs.map((part, i) => (
+                    <li key={i}>
+                        {part.splitParams.partName}: {singer.customVoicePerPart[i] ?? Voice.air}
+                    </li>
+                ))}
+            </ul>
+        </PlaybackProvider>
+    );
+}
+
+const setup = (contextOptions: Parameters<typeof fakeContextFactory>[0] = {}) => {
+    const factory = fakeContextFactory(contextOptions);
+    const engine = new PlaybackEngine<number>({ createContext: factory.create, startTimer: manualTimer().start });
+    const modelContext = installFakeModelContext();
+    render(<Harness engine={engine} />);
+    return { engine, factory, ...modelContext };
+};
+
+const summaryOf = (result: { value: unknown; isError: boolean; text?: string }) => {
+    expect(result.isError, result.text).toBe(false);
+    return result.value as ScoreSummary;
+};
+
+describe("AgentTools", () => {
+    let modelContext: ReturnType<typeof installFakeModelContext> | undefined;
+
+    beforeEach(() => {
+        // Tools are called from outside React, as an agent calls them: React renders on its own schedule, not act()'s.
+        (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
+        sing.mockReset();
+        sing.mockImplementation(async () => AUDIO());
+        vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+        (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+        modelContext?.uninstall();
+        modelContext = undefined;
+        vi.restoreAllMocks();
+    });
+
+    const start = (contextOptions?: Parameters<typeof fakeContextFactory>[0]) => {
+        const app = setup(contextOptions);
+        modelContext = app;
+        return app;
+    };
+
+    it("registers nothing and logs nothing in a browser without WebMCP", async () => {
+        const error = vi.spyOn(console, "error");
+        const factory = fakeContextFactory();
+        const engine = new PlaybackEngine<number>({ createContext: factory.create, startTimer: manualTimer().start });
+        render(<Harness engine={engine} />);
+        await new Promise((done) => setTimeout(done, 50));
+        expect("modelContext" in document).toBe(false);
+        expect(error).not.toHaveBeenCalled();
+        expect(console.warn).not.toHaveBeenCalled();
+    });
+
+    it("offers the loading tools at first, and the score tools once a score is loaded", async () => {
+        const app = start();
+        await waitFor(() => expect(app.names()).toEqual(["load_musicxml", "load_sample"]));
+
+        const summary = summaryOf(await app.call("load_sample", { sample: "satb-short" }));
+
+        expect(summary.parts.map((part) => part.part)).toEqual(["Soprano", "Alto", "Tenor", "Bass"]);
+        await waitFor(() =>
+            expect(app.names()).toEqual([
+                "control_playback",
+                "download_part",
+                "get_score",
+                "load_musicxml",
+                "load_sample",
+                "set_score_language",
+                "update_parts",
+            ])
+        );
+    });
+
+    it("loads a sample, shows its parts and answers once they are sung", async () => {
+        const app = start();
+        const singing = deferred<Uint8Array>();
+        sing.mockReturnValue(singing.promise);
+        await waitFor(() => expect(app.tools.has("load_sample")).toBe(true));
+
+        let settled = false;
+        let result!: Awaited<ReturnType<typeof app.call>>;
+        const call = app.call("load_sample", { sample: "language-he" }).then((value) => {
+            settled = true;
+            result = value;
+        });
+        await waitFor(() => expect(screen.getByRole("list", { name: "Parts" })).toHaveTextContent("Melody: sinsy"));
+        expect(settled).toBe(false);
+
+        singing.resolve(AUDIO());
+        await call;
+        const summary = summaryOf(result);
+        expect(summary.lyrics_language).toEqual({ code: "he", name: "Hebrew", guessed: true });
+        expect(summary.parts).toEqual([
+            { part: "Melody", voice: "sinsy", status: "ready", muted: false, solo: false, volume: 1 },
+        ]);
+        expect(summary.playback).toEqual({ state: "stopped", position_seconds: 0, duration_seconds: 2 });
+    });
+
+    it("offers every sample in the load_sample enum", () => {
+        expect(TOOLS.load_sample.inputSchema.properties.sample.enum).toEqual(SAMPLE_IDS);
+        expect(SAMPLE_IDS).toContain("satb-short");
+        expect(SAMPLE_IDS).toContain("language-he");
+    });
+
+    it("loads MusicXML text, and fails with the upload's message when it isn't MusicXML", async () => {
+        const app = start();
+        await waitFor(() => expect(app.tools.has("load_musicxml")).toBe(true));
+
+        const bad = await app.call("load_musicxml", { file_name: "notes.txt", musicxml: "hello" });
+        expect(bad.isError).toBe(true);
+        expect(screen.getByRole("alert")).toHaveTextContent(bad.text ?? "");
+
+        const big = await app.call("load_musicxml", {
+            file_name: "big.musicxml",
+            musicxml: "x".repeat(MAX_MUSICXML_BYTES + 1),
+        });
+        expect(big).toMatchObject({ isError: true, text: expect.stringContaining("over 5 MB") });
+
+        const good = summaryOf(
+            await app.call("load_musicxml", { file_name: "Ave.musicxml", musicxml: sampleText("satb-short.musicxml") })
+        );
+        expect(good.parts).toHaveLength(4);
+    });
+
+    describe("with the choir sample loaded", () => {
+        const loaded = async (contextOptions?: Parameters<typeof fakeContextFactory>[0]) => {
+            const app = start(contextOptions);
+            await waitFor(() => expect(app.tools.has("load_sample")).toBe(true));
+            await app.call("load_sample", { sample: "satb-short" });
+            await waitFor(() => expect(app.tools.has("update_parts")).toBe(true));
+            return app;
+        };
+
+        it("reports the score as read-only, untrusted content with an output schema", async () => {
+            const app = await loaded();
+            const tool = app.tools.get("get_score");
+            expect(tool?.annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true });
+            expect(tool?.outputSchema).toBeDefined();
+            const { value } = await app.call("get_score");
+            expect((value as ScoreSummary).parts.map((part) => [part.part, part.voice, part.status])).toEqual([
+                ["Soprano", "air", "ready"],
+                ["Alto", "air", "ready"],
+                ["Tenor", "air", "ready"],
+                ["Bass", "air", "ready"],
+            ]);
+        });
+
+        it("switches a part to Sinsy and answers once it is sung again", async () => {
+            const app = await loaded();
+            const singing = deferred<Uint8Array>();
+            sing.mockImplementation((_: SynthesisInput, voice: Voice) =>
+                voice === Voice.sinsy ? singing.promise : Promise.resolve(AUDIO())
+            );
+
+            let result: Awaited<ReturnType<typeof app.call>> | undefined;
+            const call = app.call("update_parts", { parts: [{ part: "bass", voice: "sinsy" }] }).then((value) => {
+                result = value;
+            });
+            await waitFor(() => expect(screen.getByRole("list", { name: "Parts" })).toHaveTextContent("Bass: sinsy"));
+            expect(result).toBeUndefined();
+            const midway = await app.call("get_score");
+            expect((midway.value as ScoreSummary).parts[3]).toMatchObject({ voice: "sinsy", status: "generating" });
+
+            singing.resolve(AUDIO());
+            await call;
+            expect(summaryOf(result!).parts[3]).toMatchObject({ part: "Bass", voice: "sinsy", status: "ready" });
+        });
+
+        it("reports a Sinsy failure, with the voice the part still uses", async () => {
+            const app = await loaded();
+            sing.mockImplementation((_: SynthesisInput, voice: Voice) =>
+                voice === Voice.sinsy ? Promise.reject(new Error("no dictionary")) : Promise.resolve(AUDIO())
+            );
+            const summary = summaryOf(await app.call("update_parts", { parts: [{ part: "Alto", voice: "sinsy" }] }));
+            await waitFor(() => expect(screen.getByRole("list", { name: "Parts" })).toHaveTextContent("Alto: air"));
+            expect(summary.parts[1].error).toContain("no dictionary");
+            expect(summary.parts[1].error).toContain("air");
+        });
+
+        it("stops waiting when the agent cancels, and keeps the change", async () => {
+            const app = await loaded();
+            sing.mockImplementation((_: SynthesisInput, voice: Voice) =>
+                voice === Voice.sinsy ? new Promise(() => undefined) : Promise.resolve(AUDIO())
+            );
+            const controller = new AbortController();
+            const call = app.call("update_parts", { parts: [{ part: "Tenor", voice: "sinsy" }] }, controller.signal);
+            await waitFor(() => expect(screen.getByRole("list", { name: "Parts" })).toHaveTextContent("Tenor: sinsy"));
+            controller.abort(new DOMException("Cancelled", "AbortError"));
+            await expect(call).rejects.toThrow("Cancelled");
+            expect(screen.getByRole("list", { name: "Parts" })).toHaveTextContent("Tenor: sinsy");
+        });
+
+        it("changes several parts' mix in one call", async () => {
+            const app = await loaded();
+            const summary = summaryOf(
+                await app.call("update_parts", {
+                    parts: [
+                        { part: "Soprano", muted: true },
+                        { part: "2", solo: true, volume: 0.5 },
+                    ],
+                })
+            );
+            expect(summary.parts.slice(0, 2)).toMatchObject([
+                { part: "Soprano", muted: true, solo: false, volume: 1 },
+                { part: "Alto", muted: false, solo: true, volume: 0.5 },
+            ]);
+            expect(sing).toHaveBeenCalledTimes(4);
+        });
+
+        it("refuses a language for a part oddvoices sings, and changes nothing", async () => {
+            const app = await loaded();
+            const result = await app.call("update_parts", {
+                parts: [
+                    { part: "Soprano", muted: true },
+                    { part: "Alto", lyrics_language: "Hebrew" },
+                ],
+            });
+            expect(result).toMatchObject({ isError: true, text: expect.stringContaining("English letters only") });
+            const { value } = await app.call("get_score");
+            expect((value as ScoreSummary).parts[0].muted).toBe(false);
+        });
+
+        it("names the parts when an agent asks for one that isn't there", async () => {
+            const app = await loaded();
+            const result = await app.call("update_parts", { parts: [{ part: "Baritone", muted: true }] });
+            expect(result.isError).toBe(true);
+            expect(result.text).toBe(
+                'The score has no part "Baritone". Its parts are "Soprano", "Alto", "Tenor", "Bass".'
+            );
+        });
+
+        it("sings a Sinsy part in a language given by name, and the score in another", async () => {
+            const app = await loaded();
+            const part = summaryOf(
+                await app.call("update_parts", {
+                    parts: [{ part: "Soprano", voice: "sinsy", lyrics_language: "Hebrew" }],
+                })
+            );
+            expect(part.parts[0]).toMatchObject({ voice: "sinsy", lyrics_language: "he", status: "ready" });
+
+            await app.call("update_parts", { parts: [{ part: "Alto", voice: "sinsy" }] });
+            const calls = sing.mock.calls.length;
+            const score = summaryOf(await app.call("set_score_language", { language: "es" }));
+            expect(score.lyrics_language).toEqual({ code: "es", name: "Spanish (Spain)", guessed: false });
+            // Only the alto follows the score in Sinsy: the soprano has its own language, the others sing oddvoices.
+            expect(sing.mock.calls.length).toBe(calls + 1);
+        });
+
+        it("plays and pauses, and says when the browser blocks sound", async () => {
+            const app = await loaded();
+            const playing = app.call("control_playback", { action: "play" });
+            setTimeout(() => app.factory.context.advanceTo(0.5), 5);
+            const played = await playing;
+            expect(played).toMatchObject({ isError: false, value: { state: "playing" } });
+            const paused = await app.call("control_playback", { action: "pause" });
+            expect(paused.value).toEqual({ state: "paused", position_seconds: 0.5, duration_seconds: 2 });
+        });
+
+        it("asks for a tap when the browser won't start audio", async () => {
+            const app = await loaded({ rejectResume: true });
+            const result = await app.call("control_playback", { action: "play" });
+            expect(result).toMatchObject({ isError: true, text: expect.stringContaining("presses Play") });
+            expect(app.engine.getSnapshot().state).toBe("paused");
+        });
+
+        it("downloads a part under the part menu's file name", async () => {
+            const app = await loaded();
+            const createObjectURL = vi.fn(() => "blob:part");
+            Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() });
+            const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+            const result = await app.call("download_part", { part: "Tenor", format: "wav" });
+
+            expect(result.value).toEqual({ file_name: "Tenor.wav" });
+            expect(click).toHaveBeenCalledTimes(1);
+            expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob));
+        });
+    });
+});
