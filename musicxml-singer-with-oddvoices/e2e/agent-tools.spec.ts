@@ -16,7 +16,7 @@ const start = async (page: Page) => {
     await stubModelContext(page);
     const app = new AppPage(page);
     await app.open();
-    await expect.poll(() => app.agentToolNames()).toEqual(["load_musicxml", "load_sample"]);
+    await expect.poll(() => app.agentToolNames()).toEqual(["load_musicxml", "load_sample", "load_score_from_url"]);
     return app;
 };
 

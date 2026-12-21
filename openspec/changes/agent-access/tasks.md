@@ -84,7 +84,8 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 ## Follow-ups
 
 - [ ] A.1 A local MCP server and CLI (`npx …`) that runs the Sinsy engine's Node build (and oddvoices, if it builds for Node) on the user's machine: MusicXML in, one WAV per part out. Needs no backend, but an npm package (the user's npm account), then a `server.json` in the MCP Registry under `io.github.vehpus/…` and an entry in the catalog. A change of its own.
-- [ ] A.2 `load_score_from_url`: fetch MusicXML from a URL the agent gives (CORS limits which hosts work; treat the content as untrusted). Seen while choosing the tool set.
+- [x] A.2 `load_score_from_url`: fetch MusicXML from a URL the agent gives (CORS limits which hosts work; treat the content as untrusted). Seen while choosing the tool set.
+  - `load_score_from_url` (`url`, `discard_edits`): https only, fetched without credentials, with the same 5 MB limit and edit guard as `load_musicxml`; the file name comes from the address. When the fetch fails (most often the site doesn't allow other pages to read it), the error asks the agent to have the user download the file and upload it; a compressed .mxl gets its own message. Untrusted content, like the other load tools. Unit tests with a mocked fetch, an eval case (14 now). The skill is now 1.4.0.
 - [ ] A.3 WebMCP origin trial token (Decision 4), once the user wants visitors' Chrome agents to see the tools; the trial's origin is `https://vehpus.github.io`, so it covers every project site on that host.
 - [ ] A.4 More tools: edit lyrics (and a word's language), tempo, chord splitting, once 3.x shows how agents use the first set.
 - [ ] A.5 Other sites on `vehpus.github.io` can add their own robots.txt block and catalog entry to `VehpuS.github.io` the same way; each is a change in that site's repo.
