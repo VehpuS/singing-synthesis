@@ -58,6 +58,29 @@
             }
         },
         {
+            "name": "load_score_from_url",
+            "description": "Opens a MusicXML score from a web address, replacing any open score, and starts singing every part. Use when the user gives a link to an uncompressed MusicXML file. Many sites don't let other pages read their files; then ask the user to download it and upload it.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "description": "The https address of an uncompressed MusicXML file"
+                    },
+                    "discard_edits": {
+                        "type": "boolean",
+                        "description": "True only after the user agreed to lose their edits to the open score's lyrics"
+                    }
+                },
+                "required": [
+                    "url"
+                ]
+            },
+            "annotations": {
+                "untrustedContentHint": true
+            }
+        },
+        {
             "name": "get_score",
             "description": "Reports the open score's parts with their voices, languages, readiness and mixer settings, and where playback is. Use before changing or downloading parts, or to check whether parts have finished singing.",
             "inputSchema": {

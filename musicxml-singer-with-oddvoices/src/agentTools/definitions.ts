@@ -118,6 +118,23 @@ export const TOOLS = {
         },
         annotations: { untrustedContentHint: true },
     },
+    load_score_from_url: {
+        name: "load_score_from_url",
+        description:
+            "Opens a MusicXML score from a web address, replacing any open score, and starts singing every part. Use when the user gives a link to an uncompressed MusicXML file. Many sites don't let other pages read their files; then ask the user to download it and upload it.",
+        inputSchema: {
+            type: "object",
+            properties: {
+                url: {
+                    type: "string",
+                    description: "The https address of an uncompressed MusicXML file",
+                },
+                discard_edits: DISCARD_EDITS,
+            },
+            required: ["url"],
+        },
+        annotations: { untrustedContentHint: true },
+    },
     get_score: {
         name: "get_score",
         description:

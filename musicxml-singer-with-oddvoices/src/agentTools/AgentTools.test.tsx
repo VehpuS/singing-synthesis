@@ -138,7 +138,7 @@ describe("AgentTools", () => {
 
     it("offers the loading tools at first, and the score tools once a score is loaded", async () => {
         const app = start();
-        await waitFor(() => expect(app.names()).toEqual(["load_musicxml", "load_sample"]));
+        await waitFor(() => expect(app.names()).toEqual(["load_musicxml", "load_sample", "load_score_from_url"]));
 
         const summary = summaryOf(await app.call("load_sample", { sample: "satb-short" }));
 
@@ -150,6 +150,7 @@ describe("AgentTools", () => {
                 "get_score",
                 "load_musicxml",
                 "load_sample",
+                "load_score_from_url",
                 "set_score_language",
                 "update_parts",
             ])
@@ -205,6 +206,38 @@ describe("AgentTools", () => {
         expect(good.parts).toHaveLength(4);
     });
 
+    it("loads a score from a link, and says what to do when the site won't share it", async () => {
+        const app = start();
+        await waitFor(() => expect(app.tools.has("load_score_from_url")).toBe(true));
+        const fetchMock = vi.spyOn(globalThis, "fetch");
+
+        const insecure = await app.call("load_score_from_url", { url: "http://example.com/a.musicxml" });
+        expect(insecure).toMatchObject({ isError: true, text: expect.stringContaining("https") });
+
+        fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+        const blocked = await app.call("load_score_from_url", { url: "https://example.com/a.musicxml" });
+        expect(blocked).toMatchObject({ isError: true, text: expect.stringContaining("doesn't let other pages read") });
+
+        fetchMock.mockResolvedValueOnce(new Response("not found", { status: 404 }));
+        const missing = await app.call("load_score_from_url", { url: "https://example.com/a.musicxml" });
+        expect(missing).toMatchObject({ isError: true, text: expect.stringContaining("404") });
+
+        fetchMock.mockResolvedValueOnce(new Response("PK\u0003\u0004zip", { status: 200 }));
+        const zipped = await app.call("load_score_from_url", { url: "https://example.com/a.mxl" });
+        expect(zipped).toMatchObject({ isError: true, text: expect.stringContaining("compressed") });
+
+        fetchMock.mockResolvedValueOnce(new Response(sampleText("satb-short.musicxml"), { status: 200 }));
+        const good = summaryOf(
+            await app.call("load_score_from_url", { url: "https://example.com/scores/Ave%20Maria.musicxml?dl=1" })
+        );
+        expect(good.parts).toHaveLength(4);
+        expect(fetchMock).toHaveBeenLastCalledWith(
+            "https://example.com/scores/Ave%20Maria.musicxml?dl=1",
+            expect.objectContaining({ credentials: "omit" })
+        );
+        fetchMock.mockRestore();
+    });
+
     describe("with the choir sample loaded", () => {
         const loaded = async (contextOptions?: Parameters<typeof fakeContextFactory>[0]) => {
             const app = start(contextOptions);
@@ -238,6 +271,7 @@ describe("AgentTools", () => {
                 "download_part",
                 "get_score",
                 "load_musicxml",
+                "load_score_from_url",
                 "set_score_language",
                 "update_parts",
             ]);

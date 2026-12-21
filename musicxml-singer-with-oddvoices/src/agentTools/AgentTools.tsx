@@ -154,6 +154,54 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
         },
     });
 
+    useWebMCP<{ url: string; discard_edits?: boolean }>({
+        ...TOOLS.load_score_from_url,
+        pending: singer.isLoadingApp,
+        execute: async ({ url, discard_edits }, { signal }) => {
+            let address: URL;
+            try {
+                address = new URL(String(url));
+            } catch {
+                throw new Error("Give the score's full web address, starting with https://.");
+            }
+            if (address.protocol !== "https:") throw new Error("The address has to start with https://.");
+            keepEdits(discard_edits);
+            let response: Response;
+            try {
+                response = await fetch(address.toString(), { signal, credentials: "omit" });
+            } catch (error) {
+                if (signal.aborted) throw error;
+                throw new Error(
+                    "That site doesn't let other pages read its files, or it can't be reached. " +
+                        "Ask the user to download the score and upload it in the page."
+                );
+            }
+            if (!response.ok) throw new Error(`The site answered ${response.status} for that address.`);
+            if (Number(response.headers.get("content-length")) > MAX_MUSICXML_BYTES) {
+                throw new Error("The score is over 5 MB. Ask the user to upload it in the page instead.");
+            }
+            const text = await response.text();
+            if (text.startsWith("PK")) {
+                throw new Error(
+                    "That's a compressed MusicXML file (.mxl), which this app can't read yet. " +
+                        "Ask the user to export it as uncompressed MusicXML (.musicxml)."
+                );
+            }
+            if (new Blob([text]).size > MAX_MUSICXML_BYTES) {
+                throw new Error("The score is over 5 MB. Ask the user to upload it in the page instead.");
+            }
+            const last = address.pathname.split("/").pop() || "";
+            let name = last;
+            try {
+                name = decodeURIComponent(last);
+            } catch {
+                // A malformed escape: keep the name as it's written.
+            }
+            name ||= "score.musicxml";
+            return loadAndWait(() => singer.loadScore(name, text), signal);
+        },
+    });
+
     useWebMCP({
         ...TOOLS.get_score,
         enabled: hasScore,

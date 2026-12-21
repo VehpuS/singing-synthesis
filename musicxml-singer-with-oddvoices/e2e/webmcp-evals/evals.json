@@ -59,6 +59,24 @@
         ]
     },
     {
+        "name": "Open a score from a link",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Can you sing this for me? https://example.org/scores/ave-verum.musicxml"
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "load_score_from_url",
+                "arguments": {
+                    "url": "https://example.org/scores/ave-verum.musicxml"
+                }
+            }
+        ]
+    },
+    {
         "name": "Ask what the score holds",
         "messages": [
             {
