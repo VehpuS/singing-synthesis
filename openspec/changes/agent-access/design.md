@@ -82,27 +82,33 @@ Recommendation: build and test the tools now behind feature detection, and add t
 
 The repo's `modern-web-guidance` skill says React apps must register WebMCP tools with the `useWebMCP` hook from `use-webmcp-tool`, not by calling `registerTool` from components: the hook handles feature detection, `AbortSignal` clean-up and the `enabled` flag. Alternative: a small hook of our own over `document.modelContext` (no dependency, but the skill forbids it and we would track the API's churn ourselves). Installing the package needs the user's yes at task 3.1; if they say no, the fallback is our own hook in `src/agentTools/useAgentTool.ts`, with the same tests.
 
-### Decision 6: The tools
+### Decision 6: The tools (revised Dec 21 with the WebMCP Tools design skill, task 3.0)
 
-Each tool calls the same callbacks the UI calls, and resolves only after React has applied the change, so the screen and the agent agree. Errors come back as `{ error: "…" }` values, because a thrown message doesn't reach the agent. A part is named by the `id` that `get_score` returns (stable while the score is loaded); a unique part name is accepted too.
+Each tool calls the same callbacks the UI calls, and resolves only after React has applied the change, so the screen and the agent agree. A failed call throws an `Error`; `use-webmcp-tool` turns it into an `isError` result whose text the agent reads, which is how that hook reports errors (a returned `{ error }` object would read as success). A part is named as `get_score` names it (the label the page shows, unique within the score), by its name in the score when no other part shares it, or by its number from 1.
 
 | Tool | Input | Effect and result | Annotations | Offered |
 |---|---|---|---|---|
-| `list_samples` | none | the choir sample and the language demos: id, label, language, voice | read-only | always |
-| `load_sample` | `sample` (enum of ids) | loads it as the empty state does, replacing any score; resolves when the parts are listed | | always |
-| `load_musicxml` | `fileName`, `musicxml` (uncompressed MusicXML text, up to 5 MB; uploads have no limit today, but a tool argument that large is already unusual) | loads it as an upload does; returns the parts, or the upload's error text | | always |
-| `get_score` | none | title, the score's lyrics language and whether it was guessed, parts (id, name, voice, lyrics language if the part has its own, status: generating, ready or failed, muted, solo, volume, length), playback state and position | read-only, untrusted content (the title and part names come from the score) | a score is loaded |
-| `set_part_voice` | `part`, `voice` (enum: the oddvoices voices and `sinsy`) | as the Voice menu; resolves when the part's new audio is ready or failed, or when the agent cancels | | a score is loaded |
-| `set_lyrics_language` | `language` (enum from `languages.json`, or `score` for a part), optional `part` | without `part`, as "Change lyrics language" for the score; with `part`, as the part's "Lyrics language" (`score` makes it follow the score again). Resolves when the affected Sinsy parts are ready or failed | | a score is loaded |
-| `set_part_mix` | `part`, optional `muted`, `solo`, `volume` (0 to 1) | as the part's mixer controls | | a score is loaded |
-| `control_playback` | `action` (`play`, `pause`, `stop`, `seek`), `seconds` for seek | as the transport; returns state and position | | a score is loaded |
-| `download_part_audio` | `part`, `format` (`wav` or `json`) | starts the same download as the part menu; returns the file name. The bytes are not returned: a part's WAV is megabytes | | a part is ready |
+| `load_sample` | `sample` (enum of sample ids; the parameter's description says which is the choir piece) | loads it as the empty state does, replacing any score; returns the score summary below once the parts are listed | | always |
+| `load_musicxml` | `file_name`, `musicxml` (uncompressed MusicXML text, up to 5 MB; uploads have no limit today, but a tool argument that large is already unusual) | loads it as an upload does; returns the score summary, or throws the upload's error text | untrusted content (part names come from the score) | always |
+| `get_score` | none | the score summary: the score's lyrics language (code, name, guessed or not), each part (its unique name, voice, own lyrics language if any, status generating, ready or failed with the error, muted, solo, volume), playback state, position and length. Has an `outputSchema`, because agents chain its part names into the other tools | read-only, untrusted content | a score is loaded |
+| `update_parts` | `parts`: a list of { `part`, optional `voice` (oddvoices voices and `sinsy`), `lyrics_language` (code or name, or `score` to follow the score), `muted`, `solo`, `volume` 0 to 1 } | as each part's Voice menu, lyrics language and mixer controls. Every entry is checked before anything changes (an unknown or ambiguous part, a language for a part not on Sinsy, an unknown language), and the error lists the parts. Resolves when every part it made sing again is ready or failed, or when the agent cancels (the change stays); returns the score summary | | a score is loaded |
+| `set_score_language` | `language` (code or name, as the user said it) | as "Change lyrics language"; resolves when the Sinsy parts that follow the score are ready or failed; returns the score summary | | a score is loaded |
+| `control_playback` | `action` (`play`, `pause`, `stop`, `seek`), `seconds` for seek | as the transport; returns state and position, and throws when the browser blocks audio until the user presses Play once | | a score is loaded |
+| `download_part` | `part`, `format` (`wav` or `json`) | starts the same download as the part menu; returns the file name. The bytes are not returned: a part's WAV is megabytes | | a part is ready |
+
+What the design review changed from the plan (each is the skill's rule, in `tool-design.md`):
+
+- `list_samples` is gone: the sample ids are an enum on `load_sample`, so the agent needs no extra call to learn them.
+- `set_part_voice`, `set_lyrics_language` for a part and `set_part_mix` became one `update_parts` that takes a list: "mute everyone but the tenor" or "put the alto and bass on Sinsy" is one call, not one per part and setting. The score's language stays its own tool, because it is a different control with a different effect.
+- Languages are accepted as the user says them (a code or a name such as "Hebrew"), not only as codes, since the skill asks tools to take raw user input.
+- `get_score` drops the title: the app doesn't keep one. Parts are named by the label the page shows instead of a separate id, so what the agent says matches what the user sees.
+- Tool names are verbs on things, every description says what the tool does and when to use it, and the loading and changing tools return the score summary so the agent rarely needs `get_score` after them.
 
 Alternatives considered:
 
-- One `do_action` tool with a free-text command: lost; the guidance asks for atomic tools with typed inputs.
-- Returning audio as base64 from `download_part_audio`: lost on size; an agent that needs the file reads it from the downloads folder.
-- `set_part_voice` returning at once: lost; the agent would have to poll `get_score` to learn whether Sinsy failed.
+- One `do_action` tool with a free-text command: lost; the guidance asks for typed inputs.
+- Returning audio as base64 from `download_part`: lost on size; an agent that needs the file reads it from the downloads folder.
+- Changing parts and returning at once: lost; the agent would have to poll `get_score` to learn whether Sinsy failed.
 - Lyrics editing (including a word's language), tempo and chord splitting as tools: later, once these prove useful (follow-up A.4).
 
 No tool is marked consequential: nothing leaves the browser, and loading a score replaces only what the user could reload. Descriptions say that loading replaces the current score.
@@ -201,4 +207,4 @@ The first draft ruled Poppy out as being about customer accounts. Poppy 1.0 need
 - ARD and ai-catalog are months old; their schema may change. The catalog is generated, so a change is one template.
 - llms.txt and markdown pages may go unread (Ahrefs' data). They cost little and also serve as plain docs.
 - The description in `#root` is seen by people on slow loads; it has to stay accurate, which Decision 3's single source and staleness test cover.
-- Tools that drive playback make sound without a click. Browsers block audio until a user gesture; a tool call may not count as one, so `control_playback` returns `{ error }` that says the user needs to tap play once when the audio context is suspended.
+- Tools that drive playback make sound without a click. Browsers block audio until a user gesture; a tool call may not count as one, so `control_playback` throws an error that says the user needs to tap play once when the audio context is suspended.
