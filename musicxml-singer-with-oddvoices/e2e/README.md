@@ -50,7 +50,8 @@ The cloud development environment has Chromium only; the WebKit projects run in 
 | `e2e-fast` | `npm run e2e` (Chromium and WebKit) | every pull request touching the app, pushes to `main` |
 | `e2e-full` | `npm run e2e:full` with the module from `build-wasm` (the voices come with the checkout) | pull requests touching synthesis, conversion, playback, `e2e/`, the build or the workflow; pushes to `main`; manual runs |
 | `e2e-full` nightly | the same with `E2E_NIGHTLY=1` (`air` and `cicada`) | daily at 02:17 UTC, or a manual run with `nightly` checked |
-| deploy gate | `npm run e2e:deploy` on `dist_no_links/` | in the deploy workflow, before the Pages upload |
+| deploy gate | `npm run e2e:deploy` on `dist_no_links/`, then the discovery check with the root files rebuilt from it | in the deploy workflow, before the Pages upload |
+| discovery check | `scripts/agent-docs/check-discovery.mjs` on the live host | after each Pages deploy, and daily (`check-agent-discovery.yml`) |
 
 Reports and traces are uploaded as artifacts when a job fails.
 
@@ -87,6 +88,14 @@ Fast-lane actions time out after 10 s and full-lane actions after 15 s, so a blo
 `test.fail` can expect), not as a test timeout. Waits for generation pass their own, longer timeouts.
 
 ## Helpers
+
+### Tools for agents (WebMCP)
+
+`helpers/model-context.ts` adds a stand-in for `document.modelContext` before the app runs; it keeps what the page
+registers and calls a tool's `execute` with the input and `{ signal }`, as Chrome does. Call `stubModelContext(page)`
+before `open()`, then `app.agentToolNames()` and `app.callAgentTool(name, args)`. `agent-tools.spec.ts` uses it.
+`webmcp-evals/` holds the evals for an agent's tool choice; they need a model API key and aren't run in CI (see its
+README).
 
 ### Hearing playback
 
