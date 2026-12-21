@@ -305,8 +305,12 @@ describe("AgentTools", () => {
             });
             await waitFor(() => expect(screen.getByRole("list", { name: "Parts" })).toHaveTextContent("Bass: sinsy"));
             expect(result).toBeUndefined();
-            const midway = await app.call("get_score");
-            expect((midway.value as ScoreSummary).parts[3]).toMatchObject({ voice: "sinsy", status: "generating" });
+            // The card can show the new voice a moment before the part starts singing again, so poll for it.
+            await waitFor(async () => {
+                const midway = await app.call("get_score");
+                expect((midway.value as ScoreSummary).parts[3]).toMatchObject({ voice: "sinsy", status: "generating" });
+            });
+            expect(result).toBeUndefined();
 
             singing.resolve(AUDIO());
             await call;
