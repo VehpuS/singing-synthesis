@@ -136,6 +136,7 @@ export const TOOLS = {
                 parts: {
                     type: "array",
                     minItems: 1,
+                    description: "One entry per part to change, each naming the part and only what changes",
                     items: {
                         type: "object",
                         properties: {
