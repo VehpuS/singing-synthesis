@@ -1,5 +1,7 @@
 # Tasks: A user guide in the app
 
+The user approved this plan on Dec 21 ("Build it", 15:43 UTC): built in small PRs, each merged on green CI.
+
 ## 1. The guide in the app
 
 - [ ] 1.1 The guide's source and renderer (Decision 3): `src/help/guide.ts` (the eight sections as data, numbers from `SAMPLES`, `SINSY_LANGUAGE_COUNT`, `ENGINES`, `SKILL` and `PLUGIN`), `src/help/markup.ts` (`**bold**` and `[text](href)` to React nodes and to markdown, relative links against the base path) and `HelpContent` (the section list and the sections, headings at level two). Unit tests: the markup renderer (bold, links, plain text with asterisks left alone), every section has a unique id and a heading, every bold control name in the guide is a label or accessible name the app uses (a list built from component constants, checked against rendered components where there is no constant), every link resolves (relative ones to a file in `public/`).
