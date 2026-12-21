@@ -53,6 +53,24 @@ describe("the agent store plugin", () => {
         expect(manifest.author.name).toBeTruthy();
         expect(manifest.version).toBe(SKILL.version);
         expect(manifest.license).toBeTruthy();
+        // Agent Plugins 1.1.0: its identifier, and only the top-level fields that spec permits.
+        expect(manifest.$schema).toBe("https://agent-plugins.org/schemas/1.1.0/plugin.schema.json");
+        const permitted = [
+            "$schema",
+            "name",
+            "displayName",
+            "version",
+            "description",
+            "author",
+            "homepage",
+            "repository",
+            "license",
+            "privacyPolicyUrl",
+            "termsOfServiceUrl",
+            "keywords",
+            "extensions",
+        ];
+        expect(Object.keys(manifest).filter((key) => !permitted.includes(key))).toEqual([]);
         // Skills only: nothing that runs code or that OpenAI's conversion removes.
         for (const key of ["hooks", "mcpServers", "commands", "agents", "userConfig", "lspServers", "apps"]) {
             expect(manifest).not.toHaveProperty(key);

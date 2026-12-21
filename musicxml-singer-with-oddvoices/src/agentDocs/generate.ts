@@ -422,6 +422,9 @@ export const renderMarketplaceJson = (): string =>
         4
     ) + "\n";
 
+/** The Agent Plugins manifest schema the plugin declares (spec 1.1.0, read Dec 21). */
+export const AGENT_PLUGINS_SCHEMA = "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json";
+
 /**
  * The plugin folder (`agent-plugin/` at the repository root), one bundle for Anthropic's directory and ChatGPT's
  * (whose portal converts the Claude manifest), skills only (task 4.5). Files by their path in the folder.
@@ -430,6 +433,8 @@ export const renderPluginFiles = (tools: readonly ToolDoc[] = TOOL_DOCS): Record
     ".claude-plugin/plugin.json":
         JSON.stringify(
             {
+                // The Agent Plugins spec's identifier (agent-plugins.org); Claude Code reads the rest as before.
+                $schema: AGENT_PLUGINS_SCHEMA,
                 name: PLUGIN.name,
                 displayName: PLUGIN.displayName,
                 version: SKILL.version,
@@ -438,6 +443,7 @@ export const renderPluginFiles = (tools: readonly ToolDoc[] = TOOL_DOCS): Record
                 homepage: SITE_URL,
                 repository: SOURCE_URL,
                 license: "GPL-3.0",
+                privacyPolicyUrl: `${SITE_URL}privacy.md`,
                 keywords: ["music", "choir", "musicxml", "singing", "rehearsal"],
             },
             null,
