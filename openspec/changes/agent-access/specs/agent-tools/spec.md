@@ -18,7 +18,7 @@ The system SHALL register its tools through WebMCP (`document.modelContext`) whe
 
 ### Requirement: Tools follow what the page can do
 
-The system SHALL offer the score tools (`get_score`, `update_parts`, `set_score_language`, `control_playback`) only while a score is loaded, and `download_part` only while at least one part's audio is ready, and SHALL unregister tools when their condition ends or the app unmounts.
+The system SHALL offer the score tools (`get_score`, `update_parts`, `set_score_language`, `get_lyrics`, `edit_lyrics`, `control_playback`) only while a score is loaded, and `download_part` only while at least one part's audio is ready, and SHALL unregister tools when their condition ends or the app unmounts.
 
 #### Scenario: Loading a score adds the score tools
 
@@ -70,6 +70,36 @@ The system SHALL offer the score tools (`get_score`, `update_parts`, `set_score_
 
 - **WHEN** an agent names a part that isn't in the score, or a name two parts share
 - **THEN** the call fails with a message listing the parts' names, and nothing changes
+
+### Requirement: Reading lyrics
+
+`get_lyrics` SHALL return a part's lyrics as its "Edit lyrics" dialog shows them and whether they differ from the score's, and for a part sung by Sinsy how many syllables it sings and each word's language.
+
+#### Scenario: A Sinsy part's words
+
+- **GIVEN** the choir sample is loaded and the bass is sung by Sinsy
+- **WHEN** an agent calls `get_lyrics` for the bass
+- **THEN** the result lists the bass's words, numbered from 1, each with its language, and the syllables it sings
+
+### Requirement: Editing lyrics
+
+`edit_lyrics` SHALL make the changes "Edit lyrics" makes (new lyrics, "Restore generated lyrics", a language for single words of a Sinsy part), SHALL check the whole edit before changing anything, and SHALL resolve when the part is ready or failed, returning its lyrics as `get_lyrics` does.
+
+#### Scenario: New words for a part
+
+- **GIVEN** the choir sample is loaded
+- **WHEN** an agent calls `edit_lyrics` with the alto's lyrics as "la la la"
+- **THEN** the alto is sung again with those lyrics, and the call resolves with them once it is ready
+
+#### Scenario: A word's language for an oddvoices part
+
+- **WHEN** an agent calls `edit_lyrics` with word languages for a part sung by an oddvoices voice
+- **THEN** the call fails with a message saying to set its voice to "sinsy", and nothing changes
+
+#### Scenario: Lyrics that don't fit a Sinsy part
+
+- **WHEN** an agent gives a Sinsy part lyrics with fewer or more syllables than it sings
+- **THEN** the lyrics are saved, and the result's note is the hint the dialog shows for that count
 
 ### Requirement: Changes resolve with the outcome
 

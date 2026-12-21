@@ -278,6 +278,150 @@
             }
         },
         {
+            "name": "get_lyrics",
+            "description": "Reads a part's lyrics as the user would edit them, with how many syllables a Sinsy part sings and the language of each word. Use before edit_lyrics, or when the user asks what a part sings.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "part": {
+                        "type": "string",
+                        "description": "The part as get_score names it, or its name in the score when no other part shares it"
+                    }
+                },
+                "required": [
+                    "part"
+                ]
+            },
+            "outputSchema": {
+                "type": "object",
+                "properties": {
+                    "part": {
+                        "type": "string"
+                    },
+                    "voice": {
+                        "type": "string",
+                        "enum": [
+                            "air",
+                            "cicada",
+                            "quake",
+                            "sinsy"
+                        ]
+                    },
+                    "lyrics": {
+                        "type": "string",
+                        "description": "The lyrics the part sings, as the user would edit them"
+                    },
+                    "edited": {
+                        "type": "boolean",
+                        "description": "True when they differ from the score's own"
+                    },
+                    "syllables_sung": {
+                        "type": "integer",
+                        "description": "For a Sinsy part: how many syllables it sings, one per note that starts one"
+                    },
+                    "words": {
+                        "type": "array",
+                        "description": "For a Sinsy part: the words it sings, each with the language it's sung in",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "word": {
+                                    "type": "integer",
+                                    "description": "The word's number from 1, for edit_lyrics"
+                                },
+                                "text": {
+                                    "type": "string"
+                                },
+                                "language": {
+                                    "type": "string",
+                                    "description": "Absent when its syllables differ"
+                                },
+                                "chosen": {
+                                    "type": "boolean",
+                                    "description": "Present when the user chose its language"
+                                }
+                            },
+                            "required": [
+                                "word",
+                                "text"
+                            ]
+                        }
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "generating",
+                            "ready",
+                            "failed"
+                        ]
+                    },
+                    "note": {
+                        "type": "string",
+                        "description": "What the app tells the user about the lyrics, when anything"
+                    }
+                },
+                "required": [
+                    "part",
+                    "voice",
+                    "lyrics",
+                    "edited",
+                    "status"
+                ]
+            },
+            "annotations": {
+                "readOnlyHint": true,
+                "untrustedContentHint": true
+            }
+        },
+        {
+            "name": "edit_lyrics",
+            "description": "Changes the words a part sings, puts back the score's own, or sets the language a Sinsy part sings single words in, then waits until the part is sung again. Use for requests like 'make the alto sing la' or 'sing this word in Spanish'.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "part": {
+                        "type": "string",
+                        "description": "The part as get_score names it, or its name in the score when no other part shares it"
+                    },
+                    "lyrics": {
+                        "type": "string",
+                        "description": "The new lyrics; separate syllables with spaces or hyphens"
+                    },
+                    "restore": {
+                        "type": "boolean",
+                        "description": "True to put back the score's lyrics and drop chosen word languages"
+                    },
+                    "word_languages": {
+                        "type": "array",
+                        "description": "For a Sinsy part: languages for single words, numbered as get_lyrics lists them",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "word": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                },
+                                "language": {
+                                    "type": "string",
+                                    "description": "A language code or name, or 'auto' to sing it as the app would"
+                                }
+                            },
+                            "required": [
+                                "word",
+                                "language"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "part"
+                ]
+            },
+            "annotations": {
+                "untrustedContentHint": true
+            }
+        },
+        {
             "name": "control_playback",
             "description": "Plays, pauses or stops all parts together, or moves to a time or a bar in the score. Use when the user wants to hear the score or a part, or to start from a later point.",
             "inputSchema": {

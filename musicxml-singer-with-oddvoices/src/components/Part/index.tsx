@@ -18,7 +18,7 @@ import { LyricsDialog } from "./LyricsDialog";
 import { type WordLanguages, sameWordLanguages } from "./wordLanguages";
 import { ConversionDetailsDialog } from "./ConversionDetailsDialog";
 import type { PartGenerationError } from "../App/useGenerateAudio";
-import { type LyricsWord, type ScoreParts, withEditedLyrics } from "../App/readScore";
+import { type LyricsWord, type ScoreParts, shownLyrics, withEditedLyrics } from "../App/readScore";
 import { generationErrorText } from "./generationErrorText";
 import { LanguageDialog } from "../LanguageDialog";
 import { languageName } from "../LanguageDialog/languageNames";
@@ -119,8 +119,10 @@ export const Part: React.FC<PartProps> = ({
     const menuButtonRef = React.useRef<HTMLButtonElement>(null);
     const sungBySinsy = voiceEngine(customVoiceForPart ?? Voice.air) === "sinsy";
     // A part Sinsy sings in another language shows the score's own syllables: the oddvoices lyrics keep only a to z.
-    const scoreLyricsShown = (sungBySinsy && sinsyScoreLyrics) || generatedLyrics || undefined;
-    const lyricsShown = output.lyrics === generatedLyrics ? (scoreLyricsShown ?? output.lyrics) : output.lyrics;
+    const { lyrics: lyricsShown, scoreLyrics: scoreLyricsShown } = shownLyrics(
+        { output, generatedLyrics, sinsyScoreLyrics },
+        sungBySinsy
+    );
     const saveLyrics = (lyrics: string, wordLanguages?: WordLanguages) => {
         const wordsChanged = wordLanguages !== undefined && !sameWordLanguages(wordLanguages, wordLanguageOverrides);
         if (lyrics && (lyrics !== lyricsShown || wordsChanged)) {

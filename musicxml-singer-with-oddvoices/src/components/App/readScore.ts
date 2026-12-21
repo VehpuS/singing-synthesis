@@ -125,6 +125,21 @@ const isScoreLyrics = (part: ScorePart, lyrics: string) =>
     lyrics === part.generatedLyrics || lyrics === part.sinsyScoreLyrics;
 
 /**
+ * The lyrics a part's card and "Edit lyrics" show: the score's own until the user edits them, as Sinsy sings them when
+ * Sinsy sings the part in another language (the oddvoices lyrics keep only a to z); and the score's lyrics as shown,
+ * which "Restore generated lyrics" puts back.
+ */
+export const shownLyrics = (
+    part: { output: { lyrics: string }; generatedLyrics?: string; sinsyScoreLyrics?: string },
+    sungBySinsy: boolean
+): { lyrics: string; scoreLyrics?: string } => {
+    const scoreLyrics = (sungBySinsy && part.sinsyScoreLyrics) || part.generatedLyrics || undefined;
+    const lyrics =
+        part.output.lyrics === part.generatedLyrics ? (scoreLyrics ?? part.output.lyrics) : part.output.lyrics;
+    return { lyrics, scoreLyrics };
+};
+
+/**
  * The words Sinsy sings for lyrics as they stand in "Edit lyrics" (sinsy-languages 5.5), each with the language it is
  * sung in given the user's `wordLanguages`. A word is what spaces separate in the lyrics; its syllables are what
  * hyphens separate. Lyrics that don't line up with the syllables sung (the score's own, written another way) list each
