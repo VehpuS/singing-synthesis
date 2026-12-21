@@ -4,7 +4,8 @@ import { FIXTURES } from "./fixtures/index";
 import { AppPage } from "./pages/app";
 
 // Spec: app-layout, "The page fills the viewport without horizontal scrolling" (task 3.2): no horizontal scrolling at
-// any width from 320 px up, with a 6-part score and the About section (and its phoneme table) open.
+// any width from 320 px up, with a 6-part score and the Help guide (and its phoneme table) open (user-guide 1.3 moved the table there
+// from About).
 
 /** Widths to sweep in each project, keeping the project's height so each stays in its own layout. */
 const SWEEP: Record<string, number[]> = {
@@ -37,7 +38,7 @@ const overflow = (page: Page) =>
         };
     });
 
-test("nothing scrolls sideways from 320 px up, with six parts and About open", async ({ page }, testInfo) => {
+test("nothing scrolls sideways from 320 px up, with six parts and Help open", async ({ page }, testInfo) => {
     const viewport = testInfo.project.name.replace(/^(chromium|webkit)-/, "");
     const widths = SWEEP[viewport];
     test.skip(!widths, `no sweep for ${viewport}`);
@@ -45,8 +46,8 @@ test("nothing scrolls sideways from 320 px up, with six parts and About open", a
     await app.open();
     await app.upload(FIXTURES.sixParts);
     await app.expectPartNames(["Soprano", "Alto", "Tenor", "Bass", "Soprano 2", "Bass 2"]);
-    await app.openAbout();
-    await page.getByRole("button", { name: "Phoneme Guide" }).click();
+    await page.getByRole("button", { name: "Help", exact: true }).click();
+    await page.getByRole("dialog", { name: "Help" }).getByRole("button", { name: "Phoneme Guide" }).click();
     await expect(page.locator("#phoneme-guide")).toBeVisible();
 
     const height = page.viewportSize()!.height;
