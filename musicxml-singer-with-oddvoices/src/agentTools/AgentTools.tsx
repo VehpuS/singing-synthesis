@@ -1,0 +1,344 @@
+// The app's WebMCP tools (openspec/changes/agent-access, tasks 3.1 to 3.5, design Decisions 5 to 7). Each tool calls
+// what the page's controls call and resolves once the page shows the result. Renders nothing; registers nothing in a
+// browser without `document.modelContext`.
+
+import { useWebMCP } from "use-webmcp-tool";
+
+import type { LoadOutcome } from "../components/App/useSinger";
+import { partFileName } from "../components/Part/partFileName";
+import { Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
+import { usePlayback } from "../playback/usePlayback";
+import { CHOIR_SAMPLE, LANGUAGE_DEMOS, type SampleScore } from "../samples";
+import { TOOLS, sampleId } from "./definitions";
+import { resolveLanguage, resolvePart } from "./resolve";
+import { scoreSummary, toolPartStatus, type ScoreState } from "./scoreSummary";
+import { useCommittedState } from "./useCommittedState";
+
+/** The most MusicXML text `load_musicxml` takes: more is unusual for a tool argument (design Decision 6). */
+export const MAX_MUSICXML_BYTES = 5 * 1024 * 1024;
+/** How long a tool waits for parts to be sung before answering with them still generating. */
+export const SINGING_WAIT_MS = 90_000;
+const APP_LOADING_WAIT_MS = 30_000;
+const COMMIT_WAIT_MS = 5_000;
+
+type SingerState = Omit<ScoreState, "playback"> & {
+    rawFile: string;
+    uploadError: string | null;
+    scoreVersion: number;
+    isLoadingApp: boolean;
+};
+
+export interface AgentToolsProps {
+    singer: SingerState & {
+        loadScore: (fileName: string, text: string) => LoadOutcome;
+        setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
+        setScoreLanguage: (language: string) => void;
+        setPartLanguage: (splitIndex: number, language: string | undefined) => void;
+    };
+    loadSample: (sample: SampleScore) => Promise<LoadOutcome>;
+    /** How long after Play to check that the browser is really playing. */
+    playCheckMs?: number;
+}
+
+const SAMPLES_BY_ID = new Map([CHOIR_SAMPLE, ...LANGUAGE_DEMOS].map((sample) => [sampleId(sample.file), sample]));
+
+interface PartChange {
+    part: string;
+    voice?: Voice;
+    lyrics_language?: string;
+    muted?: boolean;
+    solo?: boolean;
+    volume?: number;
+}
+
+const sleep = (ms: number, signal: AbortSignal) =>
+    new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(resolve, ms);
+        signal.addEventListener("abort", () => {
+            clearTimeout(timer);
+            reject(signal.reason);
+        });
+    });
+
+export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentToolsProps) {
+    // Re-renders on every playback change, so waits see the committed mix.
+    const { engine, mix } = usePlayback();
+    const { latest, waitFor } = useCommittedState<SingerState & { mix: typeof mix }>({
+        oddVoiceOutputs: singer.oddVoiceOutputs,
+        audioOutputs: singer.audioOutputs,
+        regeneratingParts: singer.regeneratingParts,
+        partErrors: singer.partErrors,
+        customVoicePerPart: singer.customVoicePerPart,
+        scoreLanguage: singer.scoreLanguage,
+        rawFile: singer.rawFile,
+        uploadError: singer.uploadError,
+        scoreVersion: singer.scoreVersion,
+        isLoadingApp: singer.isLoadingApp,
+        mix,
+    });
+
+    /** The summary of what the page shows now, with the playback position read at this moment. */
+    const summary = () => {
+        const snapshot = engine.getSnapshot();
+        return scoreSummary({
+            ...latest.current,
+            playback: { ...snapshot, position: engine.getPosition() },
+        });
+    };
+    const allSung = (state: SingerState) =>
+        state.oddVoiceOutputs.every((_, i) => toolPartStatus({ ...state, playback: NO_PLAYBACK }, i) !== "generating");
+
+    /** Loads through `load`, then waits for the page to list the new score's parts, and for them to be sung. */
+    const loadAndWait = async (load: () => LoadOutcome | Promise<LoadOutcome>, signal: AbortSignal) => {
+        const ready = await waitFor((state) => !state.isLoadingApp, {
+            signal,
+            timeoutMs: APP_LOADING_WAIT_MS,
+        });
+        if (ready.timedOut) throw new Error("The app is still loading its voices. Try again in a moment.");
+        const version = latest.current.scoreVersion;
+        const outcome = await load();
+        if (!outcome.loaded) {
+            // The page shows the error before the agent hears it.
+            await waitFor((state) => state.uploadError === outcome.error, { signal, timeoutMs: COMMIT_WAIT_MS });
+            throw new Error(outcome.error);
+        }
+        await waitFor((state) => state.scoreVersion > version && state.oddVoiceOutputs.length > 0 && !!state.rawFile, {
+            signal,
+            timeoutMs: COMMIT_WAIT_MS,
+        });
+        await waitFor(allSung, { signal, timeoutMs: SINGING_WAIT_MS });
+        return summary();
+    };
+
+    const hasScore = singer.oddVoiceOutputs.length > 0;
+    const anyPartReady = singer.oddVoiceOutputs.some((_, i) => !!singer.audioOutputs[i]);
+
+    useWebMCP<{ sample: string }>({
+        ...TOOLS.load_sample,
+        pending: singer.isLoadingApp,
+        execute: async ({ sample }, { signal }) => {
+            const score = SAMPLES_BY_ID.get(sample);
+            if (!score)
+                throw new Error(
+                    `There is no sample "${sample}". Pick one of: ${[...SAMPLES_BY_ID.keys()].join(", ")}.`
+                );
+            return loadAndWait(() => loadSample(score), signal);
+        },
+    });
+
+    useWebMCP<{ file_name: string; musicxml: string }>({
+        ...TOOLS.load_musicxml,
+        pending: singer.isLoadingApp,
+        execute: async ({ file_name, musicxml }, { signal }) => {
+            if (typeof musicxml !== "string" || !musicxml.trim()) throw new Error("The MusicXML text is empty.");
+            if (new Blob([musicxml]).size > MAX_MUSICXML_BYTES) {
+                throw new Error("The score is over 5 MB. Ask the user to upload it in the page instead.");
+            }
+            const name = String(file_name || "score.musicxml");
+            return loadAndWait(() => singer.loadScore(name, musicxml), signal);
+        },
+    });
+
+    useWebMCP({
+        ...TOOLS.get_score,
+        enabled: hasScore,
+        execute: () => summary(),
+    });
+
+    useWebMCP<{ parts: PartChange[] }>({
+        ...TOOLS.update_parts,
+        enabled: hasScore,
+        execute: async ({ parts: changes }, { signal }) => {
+            if (!Array.isArray(changes) || changes.length === 0) throw new Error("Name at least one part to change.");
+            const state = latest.current;
+            // Every entry is checked before anything changes.
+            const planned = changes.map((change) => {
+                const index = resolvePart(state.oddVoiceOutputs, change.part);
+                const current = state.customVoicePerPart[index] ?? Voice.air;
+                if (change.voice !== undefined && !Object.values(Voice).includes(change.voice)) {
+                    throw new Error(`"${change.voice}" isn't a voice. Use one of: ${Object.values(Voice).join(", ")}.`);
+                }
+                const voice = change.voice ?? current;
+                let language: { override: string | undefined } | undefined;
+                if (change.lyrics_language !== undefined) {
+                    if (voiceEngine(voice) !== "sinsy") {
+                        throw new Error(
+                            `${change.part} is sung by "${voice}", which sings English letters only. ` +
+                                'Set its voice to "sinsy" to choose a language.'
+                        );
+                    }
+                    const wanted = String(change.lyrics_language);
+                    const override = wanted.trim().toLowerCase() === "score" ? undefined : resolveLanguage(wanted);
+                    if (override !== state.oddVoiceOutputs[index].lyricsLanguageOverride) language = { override };
+                }
+                if (change.volume !== undefined && !(change.volume >= 0 && change.volume <= 1)) {
+                    throw new Error("Volume goes from 0 (silent) to 1 (full).");
+                }
+                return {
+                    index,
+                    change,
+                    voice: voice !== current ? voice : undefined,
+                    language,
+                };
+            });
+            const indexes = planned.map(({ index }) => index);
+            const twice = indexes.find((index, i) => indexes.indexOf(index) !== i);
+            if (twice !== undefined) throw new Error("Name each part once; put all of a part's changes in one entry.");
+
+            const resung = planned.filter(({ voice, language }) => voice || language).map(({ index }) => index);
+            const before = resung.map((i) => ({
+                i,
+                audio: state.audioOutputs[i],
+                error: state.partErrors[i],
+            }));
+            const voices = planned.filter((plan) => plan.voice);
+            if (voices.length > 0) {
+                singer.setCustomVoicePerPart((previous) => {
+                    const next = [...previous];
+                    for (const { index, voice } of voices) next[index] = voice;
+                    return next;
+                });
+            }
+            for (const { index, language } of planned) {
+                if (language) singer.setPartLanguage(index, language.override);
+            }
+            for (const { index, change } of planned) {
+                const mixChange = {
+                    ...(change.muted !== undefined ? { muted: !!change.muted } : {}),
+                    ...(change.solo !== undefined ? { soloed: !!change.solo } : {}),
+                    ...(change.volume !== undefined ? { volume: change.volume } : {}),
+                };
+                if (Object.keys(mixChange).length > 0) engine.setPartMix(index, mixChange);
+            }
+            await waitFor((committed) => committed.mix === engine.getSnapshot().mix, {
+                signal,
+                timeoutMs: COMMIT_WAIT_MS,
+            });
+            await waitFor(
+                (committed) =>
+                    before.every(
+                        ({ i, audio, error }) =>
+                            committed.audioOutputs[i] !== audio ||
+                            (!!committed.partErrors[i] && committed.partErrors[i] !== error)
+                    ),
+                { signal, timeoutMs: SINGING_WAIT_MS }
+            );
+            return summary();
+        },
+    });
+
+    useWebMCP<{ language: string }>({
+        ...TOOLS.set_score_language,
+        enabled: hasScore,
+        execute: async ({ language }, { signal }) => {
+            const code = resolveLanguage(language);
+            const state = latest.current;
+            if (state.scoreLanguage?.language === code) return summary();
+            const resung = state.oddVoiceOutputs.flatMap((part, i) =>
+                !part.lyricsLanguageOverride && voiceEngine(state.customVoicePerPart[i] ?? Voice.air) === "sinsy"
+                    ? [i]
+                    : []
+            );
+            const before = resung.map((i) => ({
+                i,
+                audio: state.audioOutputs[i],
+                error: state.partErrors[i],
+            }));
+            singer.setScoreLanguage(code);
+            await waitFor((committed) => committed.scoreLanguage?.language === code, {
+                signal,
+                timeoutMs: COMMIT_WAIT_MS,
+            });
+            await waitFor(
+                (committed) =>
+                    before.every(
+                        ({ i, audio, error }) =>
+                            committed.audioOutputs[i] !== audio ||
+                            (!!committed.partErrors[i] && committed.partErrors[i] !== error)
+                    ),
+                { signal, timeoutMs: SINGING_WAIT_MS }
+            );
+            return summary();
+        },
+    });
+
+    useWebMCP<{ action: "play" | "pause" | "stop" | "seek"; seconds?: number }>({
+        ...TOOLS.control_playback,
+        enabled: hasScore,
+        execute: async ({ action, seconds }, { signal }) => {
+            switch (action) {
+                case "play": {
+                    if (engine.partIds().length === 0) {
+                        throw new Error("No part is ready to play yet. Wait until get_score shows a part ready.");
+                    }
+                    engine.play();
+                    const start = engine.getPosition();
+                    await sleep(playCheckMs, signal);
+                    const snapshot = engine.getSnapshot();
+                    // A browser that won't start audio without a tap either refuses (blocked) or never starts the clock.
+                    const stalled =
+                        snapshot.state === "playing" && engine.getPosition() === start && start < snapshot.duration;
+                    if (snapshot.state === "blocked" || stalled) {
+                        engine.pause();
+                        throw new Error(
+                            "The browser won't play sound until the user presses Play in the page once. Ask them to."
+                        );
+                    }
+                    break;
+                }
+                case "pause":
+                    engine.pause();
+                    break;
+                case "stop":
+                    engine.stop();
+                    break;
+                case "seek":
+                    if (typeof seconds !== "number" || !(seconds >= 0)) {
+                        throw new Error("Give seconds: the time in the score to move to, from 0.");
+                    }
+                    engine.seek(seconds);
+                    break;
+                default:
+                    throw new Error('The action is one of "play", "pause", "stop" or "seek".');
+            }
+            const { playback } = summary();
+            return playback;
+        },
+    });
+
+    useWebMCP<{ part: string; format: "wav" | "json" }>({
+        ...TOOLS.download_part,
+        enabled: anyPartReady,
+        execute: ({ part, format }) => {
+            const state = latest.current;
+            const index = resolvePart(state.oddVoiceOutputs, part);
+            const audio = state.audioOutputs[index];
+            if (!audio) throw new Error(`${part} isn't sung yet. Wait until get_score shows it ready.`);
+            if (format !== "wav" && format !== "json") throw new Error('The format is "wav" or "json".');
+            const { output, splitParams } = state.oddVoiceOutputs[index];
+            const fileName = partFileName(splitParams, format);
+            const blob =
+                format === "wav"
+                    ? new Blob([audio], { type: "audio/wav" })
+                    : new Blob([JSON.stringify(output, null, 2)], {
+                          type: "application/json",
+                      });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = fileName;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            return { file_name: fileName };
+        },
+    });
+
+    return null;
+}
+
+const NO_PLAYBACK: ScoreState["playback"] = {
+    state: "stopped",
+    position: 0,
+    duration: 0,
+    mix: new Map(),
+};

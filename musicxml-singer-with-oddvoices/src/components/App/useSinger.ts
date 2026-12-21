@@ -6,6 +6,9 @@ import { appStatus } from "../StatusArea/appStatus";
 import { useGenerateAudio } from "./useGenerateAudio";
 import { readScore, withLyricsLanguage, type ScoreParts } from "./readScore";
 
+/** What loading a score came to: loaded, or the message the page shows instead. */
+export type LoadOutcome = { loaded: true } | { loaded: false; error: string };
+
 /**
  * The app's state: the uploaded score, its parts and their voices, generation (in a web worker) and the one status
  * the app shows. `App` only arranges what this returns.
@@ -46,15 +49,15 @@ export const useSinger = () => {
 
     /**
      * Load a score from its text: the upload button, a dropped file and the samples all come here. A file that can't
-     * be used keeps the current score and sets `uploadError`. Returns whether the score was loaded. With `voice`, every
-     * part starts on that voice (a language demo starts on Sinsy); otherwise each part keeps the voice it had.
+     * be used keeps the current score and sets `uploadError`. Returns whether the score was loaded, and the error if not.
+     * With `voice`, every part starts on that voice (a language demo starts on Sinsy); otherwise each part keeps the voice it had.
      */
     const loadScore = React.useCallback(
-        (fileName: string, text: string, { voice }: { voice?: Voice } = {}) => {
+        (fileName: string, text: string, { voice }: { voice?: Voice } = {}): LoadOutcome => {
             const result = readScore(fileName, text);
             if ("error" in result) {
                 setUploadError(result.error);
-                return false;
+                return { loaded: false, error: result.error };
             }
             setUploadError(null);
             // Clear first so the previous score's parts unmount, then show the new score.
@@ -67,7 +70,7 @@ export const useSinger = () => {
                 setRawFile(text);
                 setScoreLanguageState({ language: result.lyricsLanguage, guessed: true });
             });
-            return true;
+            return { loaded: true };
         },
         [resetForNewScore]
     );

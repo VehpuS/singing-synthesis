@@ -35,9 +35,10 @@ import { useLayout } from "../../layout/useLayout";
 import { useFileDrop } from "../../layout/useFileDrop";
 import { EmptyState } from "../EmptyState";
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
-import { useSinger } from "./useSinger";
+import { useSinger, type LoadOutcome } from "./useSinger";
 import { lyricsWords } from "./readScore";
 import { CHOIR_SAMPLE, type SampleScore } from "../../samples";
+import { AgentTools } from "../../agentTools/AgentTools";
 
 // The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
 const OpenSheetMusicDisplay = React.lazy(() => import("../OpenSheetMusicDisplay"));
@@ -70,14 +71,16 @@ function App() {
     const { loadScore, setUploadError } = singer;
     // "Try a sample score" and the language demos: a score from `public/samples/`, every part starting on the sample's voice.
     const trySample = React.useCallback(
-        async (sample: SampleScore) => {
+        async (sample: SampleScore): Promise<LoadOutcome> => {
             try {
                 const response = await fetch(`${import.meta.env.BASE_URL}samples/${sample.file}`);
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                loadScore(sample.file, await response.text(), { voice: sample.voice });
+                return loadScore(sample.file, await response.text(), { voice: sample.voice });
             } catch (error) {
                 console.warn("Could not load the sample score", error);
-                setUploadError("Couldn't load the sample score. Check your connection and try again.");
+                const message = "Couldn't load the sample score. Check your connection and try again.";
+                setUploadError(message);
+                return { loaded: false, error: message };
             }
         },
         [loadScore, setUploadError]
@@ -101,6 +104,8 @@ function App() {
             regeneratingParts={singer.regeneratingParts}
             scoreVersion={singer.scoreVersion}
         >
+            {/* Tools for agents, in browsers that offer WebMCP (openspec/changes/agent-access); renders nothing. */}
+            <AgentTools singer={singer} loadSample={trySample} />
             <AppShell
                 layout={layout}
                 skipLinks={
