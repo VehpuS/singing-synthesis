@@ -1,0 +1,68 @@
+# Releases the Agent Skill (openspec/changes/agent-access, task 4.4, design Decision 11).
+#
+# The skill is published three ways: the folder skills/singing-synthesis/ in this repo (copy it, or
+# `npx skills add VehpuS/singing-synthesis --skill singing-synthesis`), a versioned copy the site serves
+# (public/skills/singing-synthesis/<version>/SKILL.md, deployed by the Pages workflow), and the host's
+# /.well-known/agent-skills/index.json, which the VehpuS.github.io repo builds from
+# public/agent-root/agent-skills-entry.json. This workflow checks the skill and, for a new version, tags it and makes a
+# release with the skill as a .tar.gz.
+name: Publish the Agent Skill
+
+on:
+    push:
+        branches: ["main"]
+        paths:
+            - ".github/workflows/publish-agent-skill.yml"
+            - "skills/**"
+            - "musicxml-singer-with-oddvoices/src/agentDocs/**"
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+concurrency:
+    group: publish-agent-skill
+    cancel-in-progress: false
+
+jobs:
+    publish:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: "npm"
+                  cache-dependency-path: "musicxml-singer-with-oddvoices/package-lock.json"
+            - name: Install dependencies
+              working-directory: ./musicxml-singer-with-oddvoices
+              run: npm ci
+            - name: Check the skill, its versions and the generated agent files
+              working-directory: ./musicxml-singer-with-oddvoices
+              run: npx vitest run src/agentDocs
+            - name: Read the skill's version
+              id: version
+              run: |
+                  version=$(sed -n 's/^  version: "\([0-9.]*\)"$/\1/p' skills/singing-synthesis/SKILL.md)
+                  test -n "$version"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  if git ls-remote --exit-code --tags origin "refs/tags/skill-v$version" > /dev/null; then
+                    echo "released=true" >> "$GITHUB_OUTPUT"
+                  else
+                    echo "released=false" >> "$GITHUB_OUTPUT"
+                  fi
+            - name: Tag and release a new version
+              if: steps.version.outputs.released == 'false'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: |
+                  # The archive holds the skill folder's files with SKILL.md at its root, as the Agent Skills discovery
+                  # draft's archive type expects.
+                  tar -czf "singing-synthesis-skill-$VERSION.tar.gz" -C skills/singing-synthesis SKILL.md
+                  gh release create "skill-v$VERSION" "singing-synthesis-skill-$VERSION.tar.gz" \
+                    --target "$GITHUB_SHA" \
+                    --title "singing-synthesis skill $VERSION" \
+                    --notes "The MusicXML Singer Agent Skill, version $VERSION. Install with \`npx skills add VehpuS/singing-synthesis --skill singing-synthesis\`, or copy skills/singing-synthesis/. Served at https://vehpus.github.io/singing-synthesis/skills/singing-synthesis/$VERSION/SKILL.md."
