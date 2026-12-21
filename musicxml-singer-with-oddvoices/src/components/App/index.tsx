@@ -36,6 +36,7 @@ import { useFileDrop } from "../../layout/useFileDrop";
 import { EmptyState } from "../EmptyState";
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
 import { useSinger, type LoadOutcome } from "./useSinger";
+import { useSampleLink } from "./useSampleLink";
 import { lyricsWords } from "./readScore";
 import { CHOIR_SAMPLE, type SampleScore } from "../../samples";
 import { AgentTools } from "../../agentTools/AgentTools";
@@ -85,6 +86,8 @@ function App() {
         },
         [loadScore, setUploadError]
     );
+    // A link such as ?sample=satb-short opens with that sample loaded (openspec/changes/agent-access, A.15).
+    useSampleLink(trySample, setUploadError);
     // Desktop: a MusicXML file dropped anywhere on the window loads like an upload.
     const dragging = useFileDrop(layout === "desktop" && !isLoadingApp, singer.loadFile);
     const about = (

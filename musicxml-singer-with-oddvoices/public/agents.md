@@ -12,6 +12,8 @@ MusicXML Singer has no server, account or API. An agent uses it the way a person
 6. Press Play to hear the parts together; mute, solo or turn down a part with its controls.
 7. Save a part with "Download audio (.wav)" in its menu.
 
+To open the app with a sample already loaded, add `?sample=` and the sample's id to the address, for example https://vehpus.github.io/singing-synthesis/?sample=satb-short. The ids are `satb-short`, `language-de`, `language-he`, `language-ja`, `language-cmn`, `language-ru`, `language-es`; [use.md](use.md) says what each one is.
+
 ## Tools in the page (WebMCP)
 
 In a browser that offers WebMCP (`document.modelContext`, in Chrome behind a flag or an origin trial, or added by an extension), the page registers these tools. Each acts through the same controls a person uses and answers once the page shows the result, so the user sees what the agent did. Parts are named as `get_score` names them; languages are accepted by code or name. A failed call says why and what to pass instead.

@@ -12,15 +12,15 @@
 
 ## Samples
 
-The empty state offers these scores. Each is a MusicXML file that can also be downloaded directly.
+The empty state offers these scores. Each is a MusicXML file that can also be downloaded directly, and each has a link that opens the app with it already loaded.
 
-- [Choir in English](https://vehpus.github.io/singing-synthesis/samples/satb-short.musicxml), sung by OddVoices
-- [German ("Ode an die Freude")](https://vehpus.github.io/singing-synthesis/samples/language-de.musicxml), sung by Sinsy in German
-- [Hebrew ("בּוֹאוּ נָשִׁיר יַחַד")](https://vehpus.github.io/singing-synthesis/samples/language-he.musicxml), sung by Sinsy in Hebrew
-- [Japanese ("あおいそらに")](https://vehpus.github.io/singing-synthesis/samples/language-ja.musicxml), sung by Sinsy in Japanese
-- [Mandarin Chinese ("大家一起唱歌")](https://vehpus.github.io/singing-synthesis/samples/language-cmn.musicxml), sung by Sinsy in Mandarin Chinese
-- [Russian ("Ветер поёт")](https://vehpus.github.io/singing-synthesis/samples/language-ru.musicxml), sung by Sinsy in Russian
-- [Spanish ("Cantamos juntos")](https://vehpus.github.io/singing-synthesis/samples/language-es.musicxml), sung by Sinsy in Spanish
+- [Choir in English](https://vehpus.github.io/singing-synthesis/samples/satb-short.musicxml), sung by OddVoices. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=satb-short
+- [German ("Ode an die Freude")](https://vehpus.github.io/singing-synthesis/samples/language-de.musicxml), sung by Sinsy in German. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=language-de
+- [Hebrew ("בּוֹאוּ נָשִׁיר יַחַד")](https://vehpus.github.io/singing-synthesis/samples/language-he.musicxml), sung by Sinsy in Hebrew. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=language-he
+- [Japanese ("あおいそらに")](https://vehpus.github.io/singing-synthesis/samples/language-ja.musicxml), sung by Sinsy in Japanese. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=language-ja
+- [Mandarin Chinese ("大家一起唱歌")](https://vehpus.github.io/singing-synthesis/samples/language-cmn.musicxml), sung by Sinsy in Mandarin Chinese. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=language-cmn
+- [Russian ("Ветер поёт")](https://vehpus.github.io/singing-synthesis/samples/language-ru.musicxml), sung by Sinsy in Russian. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=language-ru
+- [Spanish ("Cantamos juntos")](https://vehpus.github.io/singing-synthesis/samples/language-es.musicxml), sung by Sinsy in Spanish. Opens loaded at https://vehpus.github.io/singing-synthesis/?sample=language-es
 
 ## Voices and languages
 
