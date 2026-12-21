@@ -24,7 +24,7 @@ const allProjects: Project[] = [
         const { width, height, isMobile, hasTouch } = VIEWPORTS[viewport];
         return {
             name: `full-chromium-${viewport}`,
-            testIgnore: "base-path.spec.ts",
+            testIgnore: /(base-path|agent-docs-deploy)\.spec\.ts/,
             use: {
                 ...devices["Desktop Chrome"],
                 viewport: { width, height },
@@ -36,7 +36,7 @@ const allProjects: Project[] = [
     }),
     {
         name: "full-chromium-base-path",
-        testMatch: "base-path.spec.ts",
+        testMatch: /(base-path|agent-docs-deploy)\.spec\.ts/,
         use: {
             ...devices["Desktop Chrome"],
             viewport: VIEWPORTS.desktop,
