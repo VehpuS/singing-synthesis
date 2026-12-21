@@ -1,11 +1,26 @@
 {
-  "version": 2,
   "skills": {
+    "build-webmcp-tools": {
+      "commit": "bcd741b8d7cf22113c6c859376088dc96df346b0",
+      "computedHash": "aa7f06b31188f03c52ad518b253983d0f4452f6aa35e7085a9914d7921fc58b0",
+      "skillPath": "webmcp-skills/skills/build-webmcp-tools/SKILL.md",
+      "source": "GoogleChromeLabs/webmcp-tools",
+      "sourceType": "github"
+    },
+    "evaluate-webmcp-tools-with-extension": {
+      "commit": "bcd741b8d7cf22113c6c859376088dc96df346b0",
+      "computedHash": "6215fd0a557945ca2aa8fc365daf399bd76c30a3beb191c9e684b6e1cff807bf",
+      "skillPath": "webmcp-skills/skills/evaluate-webmcp-tools-with-extension/SKILL.md",
+      "source": "GoogleChromeLabs/webmcp-tools",
+      "sourceType": "github"
+    },
     "modern-web-guidance": {
-      "source": "GoogleChrome/modern-web-guidance",
-      "sourceType": "github",
+      "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+      "computedHash": "cea4e1fd92b904de76fde0c8509b57ee371872d132aedcf67ba343579371d5f9",
       "skillPath": "skills/modern-web-guidance/SKILL.md",
-      "computedHash": "9e69ce00dc314b64f6664031b70295ea46c7de93ac682c624808df6e48e08b66"
+      "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }
