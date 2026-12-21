@@ -10,7 +10,9 @@ import {
     LIMITS,
     LONG_DESCRIPTION,
     PAGES,
+    PLUGIN,
     PRIVACY,
+    PRIVACY_DETAILS,
     SHORT_DESCRIPTION,
     SITE_URL,
     SOURCE_URL,
@@ -132,6 +134,15 @@ ${
 ## Limits
 
 ${list(LIMITS)}
+`;
+
+/** `privacy.md`: what the app collects (nothing), for people and for the plugin directories. */
+export const renderPrivacyMd = () =>
+    `# ${page("privacy.md").title}
+
+${PRIVACY}
+
+${list(PRIVACY_DETAILS)}
 `;
 
 /** `sitemap.xml`: the page and the markdown pages. */
@@ -277,5 +288,51 @@ export const renderPublicFiles = (tools: readonly ToolDoc[] = []): Record<string
     "about.md": renderAboutMd(),
     "use.md": renderUseMd(),
     "agents.md": renderAgentsMd(tools),
+    "privacy.md": renderPrivacyMd(),
     "sitemap.xml": renderSitemapXml(),
+});
+
+/**
+ * The plugin folder (`agent-plugin/` at the repository root), one bundle for Anthropic's directory and ChatGPT's
+ * (whose portal converts the Claude manifest), skills only (task 4.5). Files by their path in the folder.
+ */
+export const renderPluginFiles = (tools: readonly ToolDoc[] = []): Record<string, string> => ({
+    ".claude-plugin/plugin.json":
+        JSON.stringify(
+            {
+                name: PLUGIN.name,
+                displayName: PLUGIN.displayName,
+                version: SKILL.version,
+                description: SHORT_DESCRIPTION,
+                author: PLUGIN.author,
+                homepage: SITE_URL,
+                repository: SOURCE_URL,
+                license: "GPL-3.0",
+                keywords: ["music", "choir", "musicxml", "singing", "rehearsal"],
+            },
+            null,
+            4
+        ) + "\n",
+    [`skills/${SKILL.name}/SKILL.md`]: renderSkillMd(tools),
+    "README.md": `# ${APP_NAME}
+
+${SHORT_DESCRIPTION}
+
+This plugin holds one skill, \`${SKILL.name}\`, that teaches an AI assistant to use ${APP_NAME} (${SITE_URL}):
+a free web app that sings every part of a MusicXML choir score with its own synthetic voice, so a singer can learn
+their line before rehearsal, in American English or, with the Sinsy voice, in ${ENGINES[1].languages.split(",")[0]}.
+
+## What the plugin does
+
+It adds instructions only. It runs no code, starts no server, asks for no credentials and sends nothing anywhere.
+The assistant uses the app in a browser tab, where the score stays: the app has no server of its own.
+
+## Privacy
+
+${PRIVACY} See ${SITE_URL}privacy.md.
+
+## License
+
+${LICENSE.name}: ${LICENSE.url}. Source: ${SOURCE_URL}.
+`,
 });

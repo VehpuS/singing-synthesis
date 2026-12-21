@@ -92,6 +92,15 @@ export const LIMITS: readonly string[] = [
 export const PRIVACY =
     "Scores, audio and settings stay in the browser and are never uploaded. The site is static and served by GitHub Pages, which keeps its own server logs.";
 
+/** The privacy page (`privacy.md`), which ChatGPT's plugin directory requires (design Decision 13). */
+export const PRIVACY_DETAILS: readonly string[] = [
+    "What is collected: nothing. The app has no accounts, no analytics, no cookies and no server of its own.",
+    "Your scores: a MusicXML file you open is read in the browser tab and never sent anywhere. Lyrics you edit and the audio the app sings stay in the tab, and are gone when you close it, unless you download them.",
+    "What the browser fetches: the app's files, its voices and its language data, all from this site.",
+    "Who else sees anything: GitHub Pages serves the site and keeps its own server logs, such as visitors' IP addresses, under GitHub's privacy statement.",
+    `Questions: open an issue at ${"https://github.com/VehpuS/singing-synthesis"}/issues.`,
+];
+
 export const BROWSER_REQUIREMENTS = "A recent browser with JavaScript, WebAssembly, Web Workers and Web Audio.";
 
 /** The markdown pages and what each holds; llms.txt and the sitemap list them (task 1.2). */
@@ -99,7 +108,15 @@ export const PAGES = [
     { file: "about.md", title: `About ${APP_NAME}`, summary: "What the app does, its engines and its limits." },
     { file: "use.md", title: `Using ${APP_NAME}`, summary: "Step by step, the formats it reads, the voices and languages." },
     { file: "agents.md", title: "For agents", summary: "How an AI agent can use the app, and the tools the page offers." },
+    { file: "privacy.md", title: "Privacy", summary: "What the app collects (nothing) and what stays in the browser." },
 ] as const;
+
+/** The plugin that packages the skill for Anthropic's and ChatGPT's directories (design Decision 13). */
+export const PLUGIN = {
+    name: "musicxml-singer",
+    displayName: APP_NAME,
+    author: { name: "VehpuS", url: "https://github.com/VehpuS" },
+} as const;
 
 /**
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the

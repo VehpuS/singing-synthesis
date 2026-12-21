@@ -69,6 +69,11 @@ describe("generated agent docs", () => {
         for (const loc of locs) expect(resolves(publicPath(loc) ?? "missing"), loc).toBe(true);
     });
 
+    it("links the privacy page from llms.txt and the sitemap", () => {
+        expect(renderLlmsTxt()).toContain("(privacy.md)");
+        expect(renderSitemapXml()).toContain(`${SITE_URL}privacy.md`);
+    });
+
     it("says no tools are offered until the page registers some", () => {
         expect(files["agents.md"]).toContain("doesn't offer WebMCP tools yet");
         expect(renderPublicFiles([{ name: "list_samples", description: "Lists the samples." }])["agents.md"]).toContain(
