@@ -1,9 +1,9 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { BASE_PATH, PAGES, SITE_URL } from "./content";
-import { renderLlmsTxt, renderPublicFiles, renderSitemapXml } from "./generate";
+import { catalog, renderLlmsTxt, renderPublicFiles, renderSitemapXml } from "./generate";
 
 // The agent-facing files in public/ are generated from content.ts (openspec/changes/agent-access, task 1.2) and
 // checked in, so `npm run dev` serves them and reviews show them. After changing content.ts or generate.ts, run
@@ -24,7 +24,10 @@ const resolves = (path: string) => path === "" || existsSync(resolve(publicDir, 
 describe("generated agent docs", () => {
     it.each(Object.keys(files))("public/%s is up to date (run `npm run agent-docs` to rewrite it)", (file) => {
         const path = resolve(publicDir, file);
-        if (process.env.UPDATE_AGENT_DOCS) writeFileSync(path, files[file]);
+        if (process.env.UPDATE_AGENT_DOCS) {
+            mkdirSync(dirname(path), { recursive: true });
+            writeFileSync(path, files[file]);
+        }
         expect(existsSync(path), `public/${file} is missing`).toBe(true);
         expect(readFileSync(path, "utf8")).toBe(files[file]);
     });
@@ -71,5 +74,28 @@ describe("generated agent docs", () => {
         expect(renderPublicFiles([{ name: "list_samples", description: "Lists the samples." }])["agents.md"]).toContain(
             "`list_samples`: Lists the samples."
         );
+    });
+
+    it("serves one ARD v1.0 manifest as both ai-catalog.json and ard.json", () => {
+        expect(files["ai-catalog.json"]).toBe(files["ard.json"]);
+        expect(JSON.parse(files["ard.json"])).toEqual(catalog());
+        expect(catalog().specVersion).toBe("1.0");
+    });
+
+    it("lists only static files on the site in the catalog, with no server, API or sign-in", () => {
+        const { entries } = catalog();
+        expect(entries.length).toBeGreaterThan(0);
+        expect(new Set(entries.map((entry) => entry.identifier)).size).toBe(entries.length);
+        for (const entry of entries) {
+            expect(entry.identifier).toMatch(/^urn:air:vehpus\.github\.io:singing-synthesis:[a-z]+$/);
+            expect(entry.displayName).toBeTruthy();
+            expect(entry.type).not.toMatch(/mcp|a2a|agent-card|openapi|registry/);
+            expect(new URL(entry.url).protocol).toBe("https:");
+            const path = publicPath(entry.url);
+            expect(path, `${entry.url} is on the site`).not.toBeUndefined();
+            expect(resolves(path!), entry.url).toBe(true);
+            expect(entry.representativeQueries.length).toBeGreaterThanOrEqual(2);
+            expect(entry.representativeQueries.length).toBeLessThanOrEqual(5);
+        }
     });
 });

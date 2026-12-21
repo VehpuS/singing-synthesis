@@ -1,0 +1,61 @@
+{
+    "specVersion": "1.0",
+    "entries": [
+        {
+            "identifier": "urn:air:vehpus.github.io:singing-synthesis:skill",
+            "displayName": "MusicXML Singer skill",
+            "type": "application/agent-skills+md",
+            "url": "https://vehpus.github.io/singing-synthesis/skills/singing-synthesis/1.0.0/SKILL.md",
+            "version": "1.0.0",
+            "description": "How to use MusicXML Singer to hear a MusicXML choir score sung, part by part, in the browser.",
+            "tags": [
+                "music",
+                "choir",
+                "musicxml",
+                "singing-synthesis",
+                "rehearsal"
+            ],
+            "representativeQueries": [
+                "hear my alto part of this MusicXML score sung",
+                "make rehearsal tracks for each voice part of a choir piece",
+                "sing a choir score's Hebrew lyrics"
+            ]
+        },
+        {
+            "identifier": "urn:air:vehpus.github.io:singing-synthesis:app",
+            "displayName": "MusicXML Singer",
+            "type": "text/html",
+            "url": "https://vehpus.github.io/singing-synthesis/",
+            "description": "Turn a MusicXML choir score into one synthesized voice per part, right in your browser.",
+            "tags": [
+                "music",
+                "choir",
+                "musicxml",
+                "web-app"
+            ],
+            "capabilities": [
+                "browser-only",
+                "no-sign-in"
+            ],
+            "representativeQueries": [
+                "web app that sings a MusicXML file",
+                "free choir part practice tool in the browser"
+            ]
+        },
+        {
+            "identifier": "urn:air:vehpus.github.io:singing-synthesis:docs",
+            "displayName": "MusicXML Singer for agents",
+            "type": "text/markdown",
+            "url": "https://vehpus.github.io/singing-synthesis/agents.md",
+            "description": "How an AI agent can use MusicXML Singer, and the tools its page offers.",
+            "tags": [
+                "docs",
+                "agents"
+            ],
+            "representativeQueries": [
+                "how can an agent use MusicXML Singer",
+                "MusicXML Singer tools for AI agents"
+            ]
+        }
+    ]
+}

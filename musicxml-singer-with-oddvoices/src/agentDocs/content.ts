@@ -100,3 +100,9 @@ export const PAGES = [
     { file: "use.md", title: `Using ${APP_NAME}`, summary: "Step by step, the formats it reads, the voices and languages." },
     { file: "agents.md", title: "For agents", summary: "How an AI agent can use the app, and the tools the page offers." },
 ] as const;
+
+/**
+ * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
+ * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
+ */
+export const SKILL = { name: "singing-synthesis", version: "1.0.0" } as const;

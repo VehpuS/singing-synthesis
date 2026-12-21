@@ -14,6 +14,7 @@ import {
     SHORT_DESCRIPTION,
     SITE_URL,
     SOURCE_URL,
+    SKILL,
     STEPS,
 } from "./content";
 import { SAMPLES } from "./samples";
@@ -143,8 +144,135 @@ ${urls.map((url) => `  <url><loc>${url}</loc></url>`).join("\n")}
 `;
 };
 
+/**
+ * The Agent Skill (agentskills.io format). The description says when to use it, generously, since agents tend to
+ * reach for a skill too rarely; the body explains why each step matters rather than giving bare orders.
+ */
+export const renderSkillMd = (tools: readonly ToolDoc[] = []) =>
+    `---
+name: ${SKILL.name}
+description: >-
+  Use ${APP_NAME} (${SITE_URL}) to hear the parts of a MusicXML choir score sung by synthetic voices, or to get one
+  WAV file per part for rehearsal. Use this skill whenever someone wants to learn or practise their line in a choir
+  piece, hear a MusicXML or .musicxml file sung, make rehearsal tracks per voice part (soprano, alto, tenor, bass),
+  or hear lyrics sung in a language other than English, even if they don't name the app.
+license: GPL-3.0
+metadata:
+  version: "${SKILL.version}"
+  homepage: ${SITE_URL}
+  source: ${SOURCE_URL}
+---
+
+# ${APP_NAME}
+
+${LONG_DESCRIPTION.join(" ")}
+
+It is a static web app: there is no server, account or API, so you use it in a browser tab like a person would, and
+nothing the user gives it leaves their browser. That also means you can't call it from a script; if the user needs
+files, the app's downloads are the way to get them.
+
+## When it fits
+
+- A singer wants to hear their part before rehearsal, or practise along with the other parts.
+- Someone has a MusicXML score (exported from MuseScore, Finale, Sibelius, Dorico and similar) and wants it sung.
+- The lyrics are in a language other than English: the Sinsy voice sings ${ENGINES[1].languages.split(",")[0]}.
+
+It doesn't fit when the score is a PDF or an image (it reads MusicXML only), or when the user wants a polished
+recording: the voices are synthetic and sound robotic.
+
+## Using it in a browser
+
+${numbered(STEPS)}
+
+Each part is sung on its own, so a part's card shows its own progress and errors. Changing a part's voice or language
+sings only that part again. The parts play in sync with the score, so muting or soloing a part is the quickest way to
+let the user hear their line against the rest.
+
+Choose the voice by the lyrics: ${ENGINES.map((e) => `${e.name} (${e.voices.join(", ")}) sings ${e.languages}`).join("; ")}.
+Sinsy guesses the language from the score; if it guessed wrong, change it for the score or for one part.
+
+${
+    tools.length
+        ? `## With WebMCP tools
+
+In a browser that offers WebMCP, the page registers tools that act through its own controls, so the user sees each
+step happen. Prefer them to clicking when they are available:
+
+${list(tools.map((t) => `\`${t.name}\`: ${t.description}`))}
+
+`
+        : ""
+}## Limits
+
+${list(LIMITS)}
+
+## More
+
+- [About the app](${SITE_URL}about.md), [step by step](${SITE_URL}use.md), [for agents](${SITE_URL}agents.md)
+- [Source code](${SOURCE_URL}) (${LICENSE.name})
+`;
+
+/** Where each version of the skill is served, under the site (design Decision 11: released versions never change). */
+export const skillPath = (version: string = SKILL.version) => `skills/${SKILL.name}/${version}/SKILL.md`;
+
+/** The publisher part of this site's ARD identifiers: the host that serves the catalog. */
+const ARD_PUBLISHER = new URL(SITE_URL).host;
+const ardId = (kind: string) => `urn:air:${ARD_PUBLISHER}:${SKILL.name}:${kind}`;
+
+/**
+ * This site's catalog, the same ARD v1.0 manifest served as `ai-catalog.json` and `ard.json` (tasks 4.2). It lists the
+ * Agent Skill, the web app and the docs for agents, and no server, API or sign-in, because there is none.
+ */
+export const catalog = () => ({
+    specVersion: "1.0",
+    entries: [
+        {
+            identifier: ardId("skill"),
+            displayName: `${APP_NAME} skill`,
+            type: "application/agent-skills+md",
+            url: `${SITE_URL}${skillPath()}`,
+            version: SKILL.version,
+            description: `How to use ${APP_NAME} to hear a MusicXML choir score sung, part by part, in the browser.`,
+            tags: ["music", "choir", "musicxml", "singing-synthesis", "rehearsal"],
+            representativeQueries: [
+                "hear my alto part of this MusicXML score sung",
+                "make rehearsal tracks for each voice part of a choir piece",
+                "sing a choir score's Hebrew lyrics",
+            ],
+        },
+        {
+            identifier: ardId("app"),
+            displayName: APP_NAME,
+            type: "text/html",
+            url: SITE_URL,
+            description: SHORT_DESCRIPTION,
+            tags: ["music", "choir", "musicxml", "web-app"],
+            capabilities: ["browser-only", "no-sign-in"],
+            representativeQueries: [
+                "web app that sings a MusicXML file",
+                "free choir part practice tool in the browser",
+            ],
+        },
+        {
+            identifier: ardId("docs"),
+            displayName: `${APP_NAME} for agents`,
+            type: "text/markdown",
+            url: `${SITE_URL}agents.md`,
+            description: `How an AI agent can use ${APP_NAME}, and the tools its page offers.`,
+            tags: ["docs", "agents"],
+            representativeQueries: [
+                "how can an agent use MusicXML Singer",
+                "MusicXML Singer tools for AI agents",
+            ],
+        },
+    ],
+});
+
 /** Every generated file in `public/`, by its path there. */
 export const renderPublicFiles = (tools: readonly ToolDoc[] = []): Record<string, string> => ({
+    [skillPath()]: renderSkillMd(tools),
+    "ai-catalog.json": JSON.stringify(catalog(), null, 4) + "\n",
+    "ard.json": JSON.stringify(catalog(), null, 4) + "\n",
     "llms.txt": renderLlmsTxt(),
     "about.md": renderAboutMd(),
     "use.md": renderUseMd(),
