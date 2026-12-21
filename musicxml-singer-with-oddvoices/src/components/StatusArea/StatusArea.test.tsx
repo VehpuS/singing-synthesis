@@ -24,6 +24,14 @@ describe("appStatus", () => {
         ["one part", { partsTotal: 1, partsReady: 0 }, "Generating audio · 0 of 1 part ready", true],
         ["all ready", { partsTotal: 4, partsReady: 4 }, "4 parts ready", false],
         ["one part ready", { partsTotal: 1, partsReady: 1 }, "1 part ready", false],
+        ["reading a score", { readingScore: "satb.musicxml" }, "Reading “satb.musicxml”…", true],
+        ["reading while the singer loads", { readingScore: "a.xml", isLoadingApp: true }, "Reading “a.xml”…", true],
+        [
+            "reading a new score outranks the old one's progress",
+            { readingScore: "b.xml", partsTotal: 4, partsReady: 1 },
+            "Reading “b.xml”…",
+            true,
+        ],
         [
             "generation outranks voice loading",
             { partsTotal: 2, partsReady: 1, isLoadingVoice: true },

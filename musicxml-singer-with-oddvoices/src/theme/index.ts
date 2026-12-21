@@ -116,6 +116,10 @@ export const createAppTheme = (scheme: ColorScheme, { reducedMotion = false } = 
             MuiOutlinedInput: {
                 styleOverrides: { notchedOutline: { borderColor: c.border } },
             },
+            MuiSkeleton: {
+                // The loading skeletons stay still when the system asks for reduced motion (score-loading-skeleton).
+                defaultProps: { animation: reducedMotion ? false : "pulse" },
+            },
             MuiPaper: {
                 // MUI lightens dark-mode paper with a white overlay; the surface token is already the intended colour.
                 styleOverrides: { root: { backgroundImage: "none" } },
