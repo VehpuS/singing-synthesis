@@ -4,7 +4,8 @@ Checkpoint with the user after each numbered subtask (openspec/changes/CLAUDE.md
 
 ## 1. One source for agent-facing text
 
-- [ ] 1.1 `src/agentDocs/content.ts`: the app's facts once (name, descriptions, features, steps, limits, privacy, links, the site's absolute URL as one constant), the language count from `src/sinsy/languages.json`, the samples from `src/samples/index.ts`. Unit test that the counts and samples match their sources.
+- [x] 1.1 `src/agentDocs/content.ts`: the app's facts once (name, descriptions, features, steps, limits, privacy, links, the site's absolute URL as one constant), the language count from `src/sinsy/languages.json`, the samples from `src/samples/index.ts`. Unit test that the counts and samples match their sources.
+  - The language count is `SINSY_LANGUAGE_COUNT` (119: languages.json's 141 voices less accents and writings), as the Voice menu and About say. Samples get an id from their file name (`satb-short`, `language-he`). Tests also tie the name to `.env.production`, the description to the meta tag, and the address to `og:url` and the Pages build's `--base`.
 - [ ] 1.2 `scripts/agent-docs/generate.mjs` writes `public/llms.txt`, `public/about.md`, `public/use.md`, `public/agents.md` (empty tool list until 3.x) and `public/sitemap.xml`; `npm run agent-docs` runs it. Check llms.txt's format against the current llmstxt.org page before writing it. Unit test: the files regenerated in memory equal the checked-in ones (`UPDATE_AGENT_DOCS=1` rewrites them), and every link in `llms.txt` and the sitemap resolves to a file in `public/` or the page.
 
 ## 2. The page without JavaScript
