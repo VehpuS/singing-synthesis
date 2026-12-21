@@ -20,12 +20,43 @@ import {
     STEPS,
 } from "./content";
 import { SAMPLES } from "./samples";
+import { TOOLS } from "../agentTools/definitions";
 
-/** A tool the page offers through WebMCP, as `agents.md` lists it (filled in by the tools, tasks 3.x). */
+/** A tool the page offers through WebMCP, as `agents.md` and the skill list it (task 3.6). */
 export interface ToolDoc {
     name: string;
     description: string;
+    /** Its inputs in a few words, e.g. "`sample` (one of …)"; empty when it takes none. */
+    inputs?: string;
 }
+
+interface SchemaProperty {
+    type?: string;
+    enum?: readonly string[];
+    items?: { properties?: Record<string, SchemaProperty> };
+}
+
+const describeInput = (name: string, property: SchemaProperty, required: boolean): string => {
+    const choices = property.enum ? `: ${property.enum.join(", ")}` : "";
+    const nested = property.items?.properties
+        ? ` (a list of: ${Object.keys(property.items.properties)
+              .map((key) => `\`${key}\``)
+              .join(", ")})`
+        : "";
+    return `\`${name}\`${required ? "" : " (optional)"}${choices}${nested}`;
+};
+
+/** The tools as the docs list them, from their definitions so the two can't drift apart. */
+export const TOOL_DOCS: readonly ToolDoc[] = Object.values(TOOLS).map(({ name, description, inputSchema }) => {
+    const schema = inputSchema as { properties?: Record<string, SchemaProperty>; required?: readonly string[] };
+    const inputs = Object.entries(schema.properties ?? {})
+        .map(([key, property]) => describeInput(key, property, !!schema.required?.includes(key)))
+        .join("; ");
+    return { name, description, ...(inputs ? { inputs } : {}) };
+});
+
+const toolLine = (tool: ToolDoc) =>
+    `\`${tool.name}\`: ${tool.description}${tool.inputs ? ` Inputs: ${tool.inputs}.` : ""}`;
 
 const list = (items: readonly string[]) => items.map((item) => `- ${item}`).join("\n");
 const numbered = (items: readonly string[]) => items.map((item, i) => `${i + 1}. ${item}`).join("\n");
@@ -114,7 +145,7 @@ ${LIMITS[1]}
 `;
 
 /** `agents.md`: how an AI agent can use the app, and the tools the page offers. */
-export const renderAgentsMd = (tools: readonly ToolDoc[] = []) =>
+export const renderAgentsMd = (tools: readonly ToolDoc[] = TOOL_DOCS) =>
     `# ${page("agents.md").title}
 
 ${APP_NAME} has no server, account or API. An agent uses it the way a person does: in a browser tab at ${SITE_URL}.
@@ -127,7 +158,7 @@ ${numbered(STEPS)}
 
 ${
     tools.length
-        ? `In a browser that offers WebMCP, the page registers these tools. Each acts through the same controls a person uses, so the page shows what the agent did.\n\n${list(tools.map((t) => `\`${t.name}\`: ${t.description}`))}`
+        ? `In a browser that offers WebMCP (\`document.modelContext\`, in Chrome behind a flag or an origin trial, or added by an extension), the page registers these tools. Each acts through the same controls a person uses and answers once the page shows the result, so the user sees what the agent did. Parts are named as \`get_score\` names them; languages are accepted by code or name. A failed call says why and what to pass instead.\n\n${list(tools.map(toolLine))}\n\nThe tools that need a score are offered once one is loaded, and \`download_part\` once a part is sung. Changing a voice or language waits until the part is sung again. Browsers start sound only after the user has pressed something on the page, so \`control_playback\` may ask for the user to press Play once.`
         : "The page doesn't offer WebMCP tools yet."
 }
 
@@ -168,7 +199,7 @@ export const SKILL_DESCRIPTION_LINES = [
 /** The skill's description as one line, as YAML folds it and as the skills index lists it. */
 export const SKILL_DESCRIPTION = SKILL_DESCRIPTION_LINES.join(" ");
 
-export const renderSkillMd = (tools: readonly ToolDoc[] = []) =>
+export const renderSkillMd = (tools: readonly ToolDoc[] = TOOL_DOCS) =>
     `---
 name: ${SKILL.name}
 description: >-
@@ -213,9 +244,10 @@ ${
         ? `## With WebMCP tools
 
 In a browser that offers WebMCP, the page registers tools that act through its own controls, so the user sees each
-step happen. Prefer them to clicking when they are available:
+step happen. Prefer them to clicking when they are available, and start with \`get_score\` once a score is loaded,
+since its part names are what the other tools take:
 
-${list(tools.map((t) => `\`${t.name}\`: ${t.description}`))}
+${list(tools.map(toolLine))}
 
 `
         : ""
@@ -277,10 +309,7 @@ export const catalog = () => ({
             url: `${SITE_URL}agents.md`,
             description: `How an AI agent can use ${APP_NAME}, and the tools its page offers.`,
             tags: ["docs", "agents"],
-            representativeQueries: [
-                "how can an agent use MusicXML Singer",
-                "MusicXML Singer tools for AI agents",
-            ],
+            representativeQueries: ["how can an agent use MusicXML Singer", "MusicXML Singer tools for AI agents"],
         },
     ],
 });
@@ -299,7 +328,7 @@ export const ROOT_FRAGMENTS_DIR = "agent-root";
  * block, its nested entry for the root AI catalog, and its entry for the root skills index. The root repo joins the
  * pieces of every site it serves.
  */
-export const renderRootFragments = async (tools: readonly ToolDoc[] = []): Promise<Record<string, string>> => {
+export const renderRootFragments = async (tools: readonly ToolDoc[] = TOOL_DOCS): Promise<Record<string, string>> => {
     const site = SKILL.name;
     const robots = [
         `# begin ${site}`,
@@ -333,7 +362,7 @@ export const renderRootFragments = async (tools: readonly ToolDoc[] = []): Promi
 };
 
 /** Every generated file in `public/`, by its path there. */
-export const renderPublicFiles = (tools: readonly ToolDoc[] = []): Record<string, string> => ({
+export const renderPublicFiles = (tools: readonly ToolDoc[] = TOOL_DOCS): Record<string, string> => ({
     [skillPath()]: renderSkillMd(tools),
     "ai-catalog.json": JSON.stringify(catalog(), null, 4) + "\n",
     "ard.json": JSON.stringify(catalog(), null, 4) + "\n",
@@ -349,7 +378,7 @@ export const renderPublicFiles = (tools: readonly ToolDoc[] = []): Record<string
  * The plugin folder (`agent-plugin/` at the repository root), one bundle for Anthropic's directory and ChatGPT's
  * (whose portal converts the Claude manifest), skills only (task 4.5). Files by their path in the folder.
  */
-export const renderPluginFiles = (tools: readonly ToolDoc[] = []): Record<string, string> => ({
+export const renderPluginFiles = (tools: readonly ToolDoc[] = TOOL_DOCS): Record<string, string> => ({
     ".claude-plugin/plugin.json":
         JSON.stringify(
             {

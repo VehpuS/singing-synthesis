@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { SKILL } from "./content";
 import { renderSkillMd, skillPath } from "./generate";
+import { TOOLS } from "../agentTools/definitions";
 
 // The Agent Skill (openspec/changes/agent-access, tasks 4.1 and 4.4, design Decision 11). It lives at the repo root in
 // skills/singing-synthesis/, the layout `npx skills add VehpuS/singing-synthesis` reads. `versions.json` records each
@@ -24,7 +25,9 @@ if (process.env.UPDATE_AGENT_DOCS) {
     const versions = readVersions();
     const released = versions[SKILL.version];
     if (released && released !== sha256(skill)) {
-        throw new Error(`The skill's text changed but version ${SKILL.version} is already released: raise SKILL.version`);
+        throw new Error(
+            `The skill's text changed but version ${SKILL.version} is already released: raise SKILL.version`
+        );
     }
     writeFileSync(skillFile, skill);
     writeFileSync(versionsPath, JSON.stringify({ ...versions, [SKILL.version]: sha256(skill) }, null, 4) + "\n");
@@ -78,10 +81,9 @@ describe("the Agent Skill", () => {
         expect(description!.length).toBeLessThanOrEqual(1024);
     });
 
-    it("lists the tools when the page offers some", () => {
-        expect(skill).not.toContain("## With WebMCP tools");
-        expect(renderSkillMd([{ name: "load_sample", description: "Loads a sample." }])).toContain(
-            "`load_sample`: Loads a sample."
-        );
+    it("lists the tools the page offers, from their definitions", () => {
+        expect(renderSkillMd([])).not.toContain("## With WebMCP tools");
+        expect(skill).toContain("## With WebMCP tools");
+        for (const name of Object.keys(TOOLS)) expect(skill).toContain(`- \`${name}\`: `);
     });
 });

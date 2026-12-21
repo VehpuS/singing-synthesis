@@ -7,7 +7,7 @@ description: >-
   or hear lyrics sung in a language other than English, even if they don't name the app.
 license: GPL-3.0
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   homepage: https://vehpus.github.io/singing-synthesis/
   source: https://github.com/VehpuS/singing-synthesis
 ---
@@ -45,6 +45,20 @@ let the user hear their line against the rest.
 
 Choose the voice by the lyrics: OddVoices (air, cicada, quake) sings American English; Sinsy (sinsy) sings 119 languages, chosen for the whole score, a part or a single word.
 Sinsy guesses the language from the score; if it guessed wrong, change it for the score or for one part.
+
+## With WebMCP tools
+
+In a browser that offers WebMCP, the page registers tools that act through its own controls, so the user sees each
+step happen. Prefer them to clicking when they are available, and start with `get_score` once a score is loaded,
+since its part names are what the other tools take:
+
+- `load_sample`: Loads one of the app's own scores, replacing any open score: a four-part choir piece in English, or a short melody that shows Sinsy singing another language. Use when the user wants to try the app without a score of their own, or to hear a language demo. Inputs: `sample`: satb-short, language-de, language-he, language-ja, language-cmn, language-ru, language-es.
+- `load_musicxml`: Opens a MusicXML score the user gave you, replacing any open score, and starts singing every part. Use when the user shares an uncompressed MusicXML file or its text. Inputs: `file_name`; `musicxml`.
+- `get_score`: Reports the open score's parts with their voices, languages, readiness and mixer settings, and where playback is. Use before changing or downloading parts, or to check whether parts have finished singing.
+- `update_parts`: Changes one or more parts at once: the voice that sings each, the language a Sinsy part sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'. Inputs: `parts` (a list of: `part`, `voice`, `lyrics_language`, `muted`, `solo`, `volume`).
+- `set_score_language`: Sets the language Sinsy sings the whole score's lyrics in, for every Sinsy part without a language of its own, and waits until they are sung again. Use when the app guessed the score's language wrong. Inputs: `language`.
+- `control_playback`: Plays, pauses or stops all parts together, or moves to a time in the score. Use when the user wants to hear the score or a part, or to start from a later point. Inputs: `action`: play, pause, stop, seek; `seconds` (optional).
+- `download_part`: Saves a part to the user's downloads, as its sung audio or as the input the singer used. Use when the user wants a rehearsal track or the data behind a part. Inputs: `part`; `format`: wav, json.
 
 ## Limits
 
