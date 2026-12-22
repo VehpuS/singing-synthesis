@@ -90,7 +90,7 @@ An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you
 
 - In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts and their lyrics, play and download. [For agents](agents.md) lists them.
 - In Claude Code, add the plugin with `/plugin marketplace add VehpuS/singing-synthesis`, then `/plugin install musicxml-singer@vehpus`.
-- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.5.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
+- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.6.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
 
 For agents: [agents.md](agents.md) explains how to use the app and its tools, and [llms.txt](llms.txt) sums up the site with links to the rest.
 

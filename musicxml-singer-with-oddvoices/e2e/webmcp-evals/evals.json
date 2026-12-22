@@ -77,6 +77,24 @@
         ]
     },
     {
+        "name": "Open a compressed score from a link",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Our choir library only has this as an .mxl file: https://example.org/scores/ave-verum.mxl. Can you sing it?"
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "load_score_from_url",
+                "arguments": {
+                    "url": "https://example.org/scores/ave-verum.mxl"
+                }
+            }
+        ]
+    },
+    {
         "name": "Ask what the score holds",
         "messages": [
             {

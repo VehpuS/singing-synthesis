@@ -10,7 +10,7 @@ The voices are meant for learning notes and words, not for a finished recording.
 
 ## Features
 
-- Reads a MusicXML score (uncompressed .musicxml or .xml) chosen from the device or dropped on the page.
+- Reads a MusicXML score (.musicxml, .xml or compressed .mxl) chosen from the device or dropped on the page.
 - Sings each part with its own voice: OddVoices (air, cicada or quake, American English) or Sinsy.
 - Sinsy sings lyrics in 119 languages, guessed from the score and changeable for the score, a part or a word.
 - Plays all parts together in sync with the score, with mute, solo and volume for each part.
@@ -25,7 +25,7 @@ The voices are meant for learning notes and words, not for a finished recording.
 ## Limits
 
 - There is no server, account or API: everything happens in the browser tab.
-- It reads uncompressed MusicXML only; compressed .mxl files and PDFs or images of sheet music aren't read.
+- It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.
 - The voices are synthetic and sound robotic; they are for learning, not for a recording.
 - OddVoices sings American English only; other languages need the Sinsy voice.
 

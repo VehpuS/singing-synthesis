@@ -9,6 +9,7 @@ import { partFileName } from "../components/Part/partFileName";
 import { Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
 import { usePlayback } from "../playback/usePlayback";
 import { SAMPLES_BY_ID, type SampleScore } from "../samples";
+import { scoreTextFromBytes } from "../scoreFiles";
 import type { ScoreParts } from "../components/App/readScore";
 import { barStartSeconds } from "./bars";
 import { TOOLS } from "./definitions";
@@ -33,7 +34,7 @@ type SingerState = Omit<ScoreState, "playback"> & {
 
 export interface AgentToolsProps {
     singer: SingerState & {
-        loadScore: (fileName: string, text: string) => Promise<LoadOutcome>;
+        loadScore: (fileName: string, text: string | Promise<string>) => Promise<LoadOutcome>;
         setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
         setScoreLanguage: (language: string) => void;
         setPartLanguage: (splitIndex: number, language: string | undefined) => void;
@@ -183,14 +184,8 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
             if (Number(response.headers.get("content-length")) > MAX_MUSICXML_BYTES) {
                 throw new Error("The score is over 5 MB. Ask the user to upload it in the page instead.");
             }
-            const text = await response.text();
-            if (text.startsWith("PK")) {
-                throw new Error(
-                    "That's a compressed MusicXML file (.mxl), which this app can't read yet. " +
-                        "Ask the user to export it as uncompressed MusicXML (.musicxml)."
-                );
-            }
-            if (new Blob([text]).size > MAX_MUSICXML_BYTES) {
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            if (bytes.byteLength > MAX_MUSICXML_BYTES) {
                 throw new Error("The score is over 5 MB. Ask the user to upload it in the page instead.");
             }
             const last = address.pathname.split("/").pop() || "";
@@ -201,7 +196,8 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
                 // A malformed escape: keep the name as it's written.
             }
             name ||= "score.musicxml";
-            return loadAndWait(() => singer.loadScore(name, text), signal);
+            // An .mxl is opened as an upload opens it (open-compressed-mxl, Decision 5), with the upload's messages.
+            return loadAndWait(() => singer.loadScore(name, scoreTextFromBytes(bytes, name)), signal);
         },
     });
 
