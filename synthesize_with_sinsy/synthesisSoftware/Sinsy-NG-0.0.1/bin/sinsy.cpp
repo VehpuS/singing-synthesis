@@ -279,6 +279,8 @@ public:
             }
         }
         if(tmp.length()) argv.push_back(tmp);
+        // An empty or blank line has no command; the reader always gets one at the end of the file.
+        if(argv.empty()) return;
         string cmd = argv[0];
         if(cmd=="note") note();
         if(cmd=="rest") rest();

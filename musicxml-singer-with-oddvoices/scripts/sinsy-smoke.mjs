@@ -90,6 +90,16 @@ check(
     "two fresh instances gave different audio"
 );
 
+// Empty and blank lines carry no command (sinsy-wasm-engine F.6): the reader skips them, so the same score with blank
+// lines between its commands and several at the end sings the same bytes.
+const withBlankLines = ["", ...USCORE.split("\n").flatMap((line) => [line, "   "]), "", ""].join("\n");
+const blankLines = await sing({ uscore: withBlankLines });
+check(blankLines.rc === 0, `blank lines: sinsy_sing_uscore returned ${blankLines.rc}`);
+check(
+    blankLines.wav.byteLength === first.wav.byteLength && blankLines.wav.every((byte, i) => byte === first.wav[i]),
+    "blank lines in the uscore changed the audio"
+);
+
 console.log(
     JSON.stringify({
         seconds: Number(seconds.toFixed(3)),
