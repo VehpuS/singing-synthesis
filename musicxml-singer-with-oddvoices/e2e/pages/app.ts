@@ -47,6 +47,15 @@ export class AppPage {
     });
   }
 
+  /** Upload a file made in the test from its bytes, such as a compressed .mxl score. */
+  async uploadBytes(fileName: string, bytes: Uint8Array) {
+    await this.uploadInput.setInputFiles({
+      name: fileName,
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from(bytes),
+    });
+  }
+
   /** The skeletons shown while a score is read (a busy region), until its parts are listed. */
   get loadingRegion(): Locator {
     return this.page.getByRole("region", { name: "Loading the score" });

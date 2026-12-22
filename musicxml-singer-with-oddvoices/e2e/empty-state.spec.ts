@@ -99,7 +99,7 @@ test("desktop: a MusicXML file dropped anywhere on the page loads like an upload
     const errors = collectPageErrors(page);
     const app = new AppPage(page);
     await app.open();
-    await expect(page.getByText("or drop a .musicxml file anywhere on this window")).toBeVisible();
+    await expect(page.getByText("or drop a MusicXML file (.musicxml or .mxl) anywhere on this window")).toBeVisible();
 
     const text = await readFile(FIXTURES.twoVoices, "utf8");
     const transfer = await page.evaluateHandle((content) => {

@@ -23,7 +23,7 @@ describe("EmptyState", () => {
         expect(screen.getByRole("button", { name: "Upload MusicXML" })).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Try a sample score" }));
         expect(onTrySample).toHaveBeenCalledOnce();
-        expect(screen.queryByText(/drop a .musicxml file/)).toBeNull();
+        expect(screen.queryByText(/drop a MusicXML file/)).toBeNull();
     });
 
     it("says a file can be dropped on desktop", () => {
@@ -36,7 +36,7 @@ describe("EmptyState", () => {
                 onOpenHelp={vi.fn()}
             />
         );
-        expect(screen.getByText("or drop a .musicxml file anywhere on this window")).toBeInTheDocument();
+        expect(screen.getByText("or drop a MusicXML file (.musicxml or .mxl) anywhere on this window")).toBeInTheDocument();
     });
 
     it("waits with the sample while the app loads", () => {

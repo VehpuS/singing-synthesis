@@ -13,9 +13,11 @@ The user chose on Dec 22 (10:25 UTC) the built-in unzip (design Decision 2, opti
 
 ## 2. Docs and browser tests
 
-- [ ] 2.1 The guide and the page (Decision 7): `src/help/guide.ts` (Getting started, Free scores to try, When something goes wrong), the empty state's drop line, `npm run agent-docs` for `use.md`. `guide.test.ts` and the user-guide tests still pass. Tick the user guide's U.4 with a pointer to this change.
-- [ ] 2.2 README: a "How a score is read" section in `musicxml-singer-with-oddvoices/README.md` (the zip signature, the container, the limit, the built-in inflater).
-- [ ] 2.3 Browser scenarios (fast lane): a checked-in `e2e/fixtures/satb-short.mxl` made from `public/samples/satb-short.musicxml` by `scripts/make-mxl-fixture.mjs` (a test checks it still matches the sample); upload it at the three viewports and see the four parts; drop it on desktop; upload a damaged copy and see the message with the loaded score kept (beside `invalid-upload.spec.ts`). Page object and `e2e/README.md`.
+- [x] 2.1 The guide and the page (Decision 7): `src/help/guide.ts` (Getting started, Free scores to try, When something goes wrong), the empty state's drop line, `npm run agent-docs` for `use.md`. `guide.test.ts` and the user-guide tests still pass. Tick the user guide's U.4 with a pointer to this change.
+  - The troubleshooting line now says the app's error message says why a file doesn't open. The skill is unchanged by this task (it uses `STEPS`, not the guide).
+- [x] 2.2 README: a "How a score is read" section in `musicxml-singer-with-oddvoices/README.md` (the zip signature, the container, the limit, the built-in inflater).
+- [x] 2.3 Browser scenarios (fast lane): a checked-in `e2e/fixtures/satb-short.mxl` made from `public/samples/satb-short.musicxml` by `scripts/make-mxl-fixture.mjs` (a test checks it still matches the sample); upload it at the three viewports and see the four parts; drop it on desktop; upload a damaged copy and see the message with the loaded score kept (beside `invalid-upload.spec.ts`). Page object and `e2e/README.md`.
+  - Changed from the plan: no checked-in .mxl or script. `e2e/compressed-upload.spec.ts` builds the archive in the test from `FIXTURES.satbShort` with `makeZip` (MusicXML 4.0 layout), so it can't drift from the sample; `AppPage.uploadBytes` uploads it. The empty-state scenario's drop line is updated. Playwright browsers can't be downloaded in this workspace, so the scenarios run in CI only.
 
 ## 3. Manual checks (the user)
 
