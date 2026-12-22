@@ -43,5 +43,11 @@ export interface SinsyEngineClient {
     /** Resolves once the engine is downloaded and compiled. */
     init(): Promise<void>;
     sing(uscore: string): Promise<Uint8Array>;
+    /**
+     * eSpeak's pronunciation of each syllable in the language `voice` (a uscore `voice` name), in IPA with "|" between
+     * phonemes, for the oddvoices voices (openspec/changes/oddvoices-other-scripts). Downloads the engine and the
+     * language's dictionary as singing does.
+     */
+    phonemes(voice: string, syllables: readonly string[]): Promise<string[]>;
     terminate(): void;
 }

@@ -9,7 +9,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 ## 2. Phonemes from the Sinsy module
 
 - [x] 2.1 `sinsy_phonemes(voice, text)` in `src/sinsy/cpp/singer/uscore.c`, exported; the smoke test checks Hebrew, Russian, Japanese, Mandarin, Greek and Spanish syllables give one stressed syllable each
-- [ ] 2.2 The Sinsy worker's `phonemes` request (language, syllables), loading the dictionary once as singing does; `SinsyEngineClient.phonemes`; unit tests with a stubbed module; the fake Sinsy client answers it
+- [x] 2.2 The Sinsy worker's `phonemes` request (language, syllables), loading the dictionary once as singing does; `SinsyEngineClient.phonemes`; unit tests with a stubbed module; the fake Sinsy client answers it
 
 ## 3. IPA onto oddvoices
 

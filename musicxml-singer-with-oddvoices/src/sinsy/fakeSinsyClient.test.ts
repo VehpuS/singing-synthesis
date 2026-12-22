@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { FAKE_SAMPLE_RATE, createToneWav } from "../oddvoices/fakeOddvoicesClient";
-import { SinsyClient, fakeToneForUscore, SINSY_CALLS } from "./fakeSinsyClient";
+import { FAKE_PHONEMES, SinsyClient, fakeToneForUscore, SINSY_CALLS } from "./fakeSinsyClient";
 
 const SOPRANO = "voice en\nrest 480\nnote 960 la 72 0 0 0 0 0\nnote 1440 lo 74 0 0 0 0 0";
 
@@ -47,5 +47,14 @@ describe("fake Sinsy client", () => {
         const oddvoices = createToneWav(440, 1);
         expect(sinsy.length).toBe(oddvoices.length);
         expect(sinsy).not.toEqual(oddvoices);
+    });
+
+    it("answers one fake pronunciation per syllable and logs the request", async () => {
+        const holder = globalThis as { [SINSY_CALLS]?: string[] };
+        delete holder[SINSY_CALLS];
+        const client = new SinsyClient();
+        expect(await client.phonemes("en", ["la", "lo"])).toEqual([FAKE_PHONEMES, FAKE_PHONEMES]);
+        expect(holder[SINSY_CALLS]).toEqual(["start", "phonemes"]);
+        delete holder[SINSY_CALLS];
     });
 });

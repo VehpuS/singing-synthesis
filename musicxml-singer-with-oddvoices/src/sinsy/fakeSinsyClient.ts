@@ -23,12 +23,12 @@ const DEFAULT_MIDI = 69;
 export const FAKE_SINSY_AMPLITUDE = 0.2;
 
 /**
- * Every fake Sinsy client logs what it is asked to do ("start", "init", "sing") to `globalThis[SINSY_CALLS]`, so browser
- * tests can check that Sinsy is not started before a part chooses it.
+ * Every fake Sinsy client logs what it is asked to do ("start", "init", "sing", "phonemes") to `globalThis[SINSY_CALLS]`,
+ * so browser tests can check that Sinsy is not started before a part needs it.
  */
 export const SINSY_CALLS = "__fakeSinsyCalls";
 
-const logCall = (call: "start" | "init" | "sing") => {
+const logCall = (call: "start" | "init" | "sing" | "phonemes") => {
     const holder = globalThis as { [SINSY_CALLS]?: string[] };
     (holder[SINSY_CALLS] ??= []).push(call);
 };
@@ -45,6 +45,9 @@ export const fakeToneForUscore = (uscore: string): { frequency: number; seconds:
     }
     return { frequency: 440 * 2 ** (((midi ?? DEFAULT_MIDI) - 69) / 12), seconds: ticks / TICKS_PER_SECOND };
 };
+
+/** What the fake answers for every syllable's pronunciation: "la", one vowel, as the real engine's answers have. */
+export const FAKE_PHONEMES = "l|ˈa";
 
 /** Drop-in replacement for the real `SinsyClient` (same export name, so the build alias can swap it). */
 export class SinsyClient implements SinsyEngineClient {
@@ -87,6 +90,14 @@ export class SinsyClient implements SinsyEngineClient {
             const { frequency, seconds } = fakeToneForUscore(uscore);
             return createToneWav(frequency, seconds, FAKE_SAMPLE_RATE, FAKE_SINSY_AMPLITUDE);
         });
+    }
+
+    async phonemes(voice: string, syllables: readonly string[]): Promise<string[]> {
+        logCall("phonemes");
+        // Downloads the dictionary as the real worker does (see sing).
+        const { loadDictionary } = await import("./sinsyDictionaryAssets");
+        await loadDictionary(voice);
+        return this.settle(() => syllables.map(() => FAKE_PHONEMES));
     }
 
     terminate() {

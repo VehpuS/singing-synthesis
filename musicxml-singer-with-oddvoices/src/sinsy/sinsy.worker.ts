@@ -34,6 +34,9 @@ self.onmessage = async (event: MessageEvent<SinsyWorkerRequest>) => {
                 reply({ id: request.id, ok: true, wav: wav.buffer as ArrayBuffer }, [wav.buffer]);
                 break;
             }
+            case "phonemes":
+                reply({ id: request.id, ok: true, phonemes: await engine.phonemes(request.voice, request.syllables) });
+                break;
         }
     } catch (e) {
         reply({ id: request.id, ok: false, error: e instanceof Error ? e.message : String(e) });
