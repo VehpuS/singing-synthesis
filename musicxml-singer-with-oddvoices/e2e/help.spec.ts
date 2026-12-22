@@ -29,8 +29,8 @@ test("Help in the top bar opens the guide, and Close gives focus back", async ({
     const dialog = page.getByRole("dialog", { name: "Help", exact: true });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("heading", { level: 2, name: "Help", exact: true })).toBeFocused();
-    await expect(dialog.getByRole("navigation", { name: "Help sections" }).getByRole("link")).toHaveCount(8);
-    // The section list sits in columns where there is room: on desktop its eight links take at most three rows.
+    await expect(dialog.getByRole("navigation", { name: "Help sections" }).getByRole("link")).toHaveCount(9);
+    // The section list sits in columns where there is room: on desktop its nine links take at most three rows.
     const links = dialog.getByRole("navigation", { name: "Help sections" }).getByRole("link");
     const tops = new Set(
         await links.evaluateAll((elements) =>

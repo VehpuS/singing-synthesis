@@ -51,7 +51,7 @@ export const HelpContent: React.FC<HelpContentProps> = ({ sections = GUIDE, onGo
                 <Typography
                     component="ul"
                     variant="body1"
-                    // Columns where there is room, so eight links take three rows in the desktop dialog, not eight;
+                    // Columns where there is room, so the links take three rows in the desktop dialog, not one each;
                     // one column on a phone. Each row keeps its 44 px target.
                     sx={{
                         margin: 0,
