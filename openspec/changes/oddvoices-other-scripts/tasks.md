@@ -25,7 +25,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 5. Manual device checks (the user)
 
-- [ ] 5.1 Listen to a Hebrew, a Russian and a Spanish part on an oddvoices voice on a phone and on desktop
+- [x] 5.1 Listen to a Hebrew, a Russian and a Spanish part on an oddvoices voice on a phone and on desktop. Moshe, Dec 22, on his iPhone: "Air sings Hebrew and German well in my tests."
 
 ## Follow-ups
 

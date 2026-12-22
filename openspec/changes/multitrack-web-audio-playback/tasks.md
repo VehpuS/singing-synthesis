@@ -65,6 +65,8 @@ Deferred: see Follow-ups (D.1). The engine plays directly to `context.destinatio
 
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
 
+- [ ] F.7 The position slider doesn't move while the score plays, only when it is paused (Moshe, Dec 22, in the app on his iPhone: "the seeker doesn't advance during playback, only on pause"). Find whether the transport's position updates stop while playing on iOS Safari, and check on desktop too.
+
 - [ ] D.1 Deferred to a later stage (user, 2026-12-11): real-device checks and background playback.
   - Former 1.1: the real-device spike comparing direct output with `audioSession.type = "playback"` against `MediaStreamAudioDestinationNode` → `<audio>` with Media Session, on an iPhone (silent switch on, screen lock for 2 min) and an Android phone, recording sound, output route, latency and lock-screen controls. A spike page was built in PR 14 (closed unmerged): `public/spikes/audio-route.html` on branch `claude/multitrack-spike-1797003963`.
   - The real-device silent-switch check (the "Silent mode on" scenario) from 6.1.
