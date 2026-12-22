@@ -13,6 +13,8 @@ import { PlaybackEngine } from "../playback/engine";
 import { PlaybackProvider } from "../playback/PlaybackProvider";
 import { fakeContextFactory, manualTimer } from "../playback/testing/fakeAudioContext";
 import type { SampleScore } from "../samples";
+import { SCORE_FILE_MESSAGES } from "../scoreFiles/errors";
+import { containerXml, makeZip } from "../scoreFiles/testZip";
 import { AgentTools, MAX_MUSICXML_BYTES } from "./AgentTools";
 import { SAMPLE_IDS, TOOLS } from "./definitions";
 import { installFakeModelContext } from "./testing/fakeModelContext";
@@ -226,8 +228,20 @@ describe("AgentTools", () => {
         expect(missing).toMatchObject({ isError: true, text: expect.stringContaining("404") });
 
         fetchMock.mockResolvedValueOnce(new Response("PK\u0003\u0004zip", { status: 200 }));
-        const zipped = await app.call("load_score_from_url", { url: "https://example.com/a.mxl" });
-        expect(zipped).toMatchObject({ isError: true, text: expect.stringContaining("compressed") });
+        const damaged = await app.call("load_score_from_url", { url: "https://example.com/Ave.mxl" });
+        expect(damaged).toMatchObject({ isError: true, text: SCORE_FILE_MESSAGES.damaged("Ave.mxl") });
+
+        fetchMock.mockResolvedValueOnce(new Response(new Uint8Array(MAX_MUSICXML_BYTES + 1), { status: 200 }));
+        const tooBig = await app.call("load_score_from_url", { url: "https://example.com/big.mxl" });
+        expect(tooBig).toMatchObject({ isError: true, text: expect.stringContaining("over 5 MB") });
+
+        const mxl = await makeZip([
+            { name: "satb-short.musicxml", data: sampleText("satb-short.musicxml") },
+            { name: "META-INF/container.xml", data: containerXml({ path: "satb-short.musicxml" }) },
+        ]);
+        fetchMock.mockResolvedValueOnce(new Response(mxl, { status: 200 }));
+        const compressed = summaryOf(await app.call("load_score_from_url", { url: "https://example.com/satb.mxl" }));
+        expect(compressed.parts).toHaveLength(4);
 
         fetchMock.mockResolvedValueOnce(new Response(sampleText("satb-short.musicxml"), { status: 200 }));
         const good = summaryOf(

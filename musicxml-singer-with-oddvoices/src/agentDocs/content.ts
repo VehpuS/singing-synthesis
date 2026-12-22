@@ -62,7 +62,7 @@ export const ENGINES: readonly Engine[] = [
 ];
 
 export const FEATURES: readonly string[] = [
-    "Reads a MusicXML score (uncompressed .musicxml or .xml) chosen from the device or dropped on the page.",
+    "Reads a MusicXML score (.musicxml, .xml or compressed .mxl) chosen from the device or dropped on the page.",
     "Sings each part with its own voice: OddVoices (air, cicada or quake, American English) or Sinsy.",
     `Sinsy sings lyrics in ${SINSY_LANGUAGE_COUNT} languages, guessed from the score and changeable for the score, a part or a word.`,
     "Plays all parts together in sync with the score, with mute, solo and volume for each part.",
@@ -84,7 +84,7 @@ export const STEPS: readonly string[] = [
 /** What the app can't do, so an agent doesn't promise it. */
 export const LIMITS: readonly string[] = [
     "There is no server, account or API: everything happens in the browser tab.",
-    "It reads uncompressed MusicXML only; compressed .mxl files and PDFs or images of sheet music aren't read.",
+    "It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.",
     "The voices are synthetic and sound robotic; they are for learning, not for a recording.",
     "OddVoices sings American English only; other languages need the Sinsy voice.",
 ];
@@ -129,7 +129,7 @@ export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.j
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
  */
-export const SKILL = { name: "singing-synthesis", version: "1.5.0" } as const;
+export const SKILL = { name: "singing-synthesis", version: "1.6.0" } as const;
 
 /** The skill's file on the site, at its current version (released versions stay served unchanged). */
 export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;
