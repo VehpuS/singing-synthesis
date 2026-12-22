@@ -89,12 +89,22 @@ test("the one row keeps More on it in the narrowest desktop column", async ({ pa
     await app.waitAllReady();
 
     for (const size of [
+        { width: 1440, height: 900 },
         { width: 900, height: 600 },
         { width: 1024, height: 768 },
         { width: 1280, height: 800 },
     ]) {
         await page.setViewportSize(size);
-        for (const part of PARTS) {
+        for (const [i, part] of PARTS.entries()) {
+            // The mixer spans its card (a size container has no content width of its own to fall back on).
+            const [card, mixer] = await page.evaluate(
+                (index) =>
+                    [`#part-${index}`, `#part-${index} [data-part-mixer]`].map(
+                        (selector) => document.querySelector(selector)!.getBoundingClientRect().width
+                    ),
+                i
+            );
+            expect(mixer, `${part} mixer spans its card at ${size.width} px`).toBeGreaterThanOrEqual(card - 32);
             expect(await moreOffRow(page, part), `${part} at ${size.width} px`).toBeLessThan(4);
             const slider = (await app
                 .volumeSlider(part)

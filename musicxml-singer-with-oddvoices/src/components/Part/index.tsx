@@ -205,8 +205,16 @@ export const Part: React.FC<PartProps> = ({
             <PartHeader labels={labels} status={status} headingId={headingId} />
             <Box
                 data-part-mixer
-                // The one row adapts to the card's own width (container queries), not the viewport's.
-                sx={{ display: "grid", gap: 0.75, containerType: "inline-size", containerName: PART_MIXER_CONTAINER }}
+                // The one row adapts to the card's own width (container queries), not the viewport's. A size container
+                // has no content width of its own, so it takes the card's width outright: in the card's wrapping column
+                // Chromium would otherwise size it from the header and lyric alone.
+                sx={{
+                    display: "grid",
+                    gap: 0.75,
+                    width: "100%",
+                    containerType: "inline-size",
+                    containerName: PART_MIXER_CONTAINER,
+                }}
             >
                 {portrait ? (
                     <>
