@@ -60,6 +60,12 @@ export class SinsyClient implements SinsyEngineClient {
         return new Uint8Array(response.wav);
     }
 
+    /** eSpeak's pronunciation of each syllable in the language `voice`, in IPA (sinsyEngine.ts, `phonemes`). */
+    async phonemes(voice: string, syllables: readonly string[]): Promise<string[]> {
+        const response = await this.request({ type: "phonemes", voice, syllables: [...syllables] });
+        return response.phonemes ?? [];
+    }
+
     terminate() {
         this.rejectAll(new Error("Sinsy worker terminated"));
         this.worker.terminate();
