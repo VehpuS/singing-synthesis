@@ -414,8 +414,9 @@ describe("AgentTools", () => {
             const calls = sing.mock.calls.length;
             const score = summaryOf(await app.call("set_score_language", { language: "es" }));
             expect(score.lyrics_language).toEqual({ code: "es", name: "Spanish (Spain)", guessed: false });
-            // Only the alto follows the score in Sinsy: the soprano has its own language, the others sing oddvoices.
-            expect(sing.mock.calls.length).toBe(calls + 1);
+            // The soprano has its own language. The alto follows the score in Sinsy, and the tenor and bass, on oddvoices,
+            // now pronounce their words in it too (oddvoices-other-scripts 4.1).
+            expect(sing.mock.calls.length).toBe(calls + 3);
         });
 
         it("reads and edits a part's lyrics, answers once it is sung again, and puts back the score's", async () => {
