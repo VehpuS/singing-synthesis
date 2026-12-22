@@ -13,12 +13,8 @@ export function usePlayback() {
 }
 
 /**
- * How long the engine's position may stay put while playing before the display moves on by the page's own clock.
- * Some browsers (seen on iPhone, multitrack-web-audio-playback F.7) play the audio while the audio clock the page
- * reads stays put between taps, so the slider stood still until Pause read it again.
+ * How often the position is also read on a timer, in case animation frames don't come while audio plays.
  */
-export const STALLED_CLOCK_MS = 500;
-/** A second, slower way to read the position, in case animation frames don't come while audio plays. */
 export const POSITION_POLL_MS = 250;
 
 export interface PlaybackPositionOptions {
@@ -27,37 +23,46 @@ export interface PlaybackPositionOptions {
 }
 
 /**
- * The shared position in seconds. Updated every animation frame (and every {@link POSITION_POLL_MS}) while playing,
- * and on any engine change (a seek while paused, a stop) otherwise, so only components that show the position
- * re-render with it. While playing, a position that stays put for {@link STALLED_CLOCK_MS} with the audio running
- * moves on by the page's clock until the engine's own reading changes again.
+ * The shared position in seconds, for the slider, the time and the current lyric. Updated every animation frame (and
+ * every {@link POSITION_POLL_MS}) while playing, and on any engine change (a play, a seek, a pause, a stop).
+ *
+ * While playing it runs on the page's own clock from the engine's last new reading, and takes each new reading of the
+ * engine as it comes (multitrack-web-audio-playback F.7). On Moshe's iPhone the audio clock the page reads stayed put
+ * between taps while the sound played, so a slider that only showed the engine's reading stood still until Pause read
+ * it again; the first fix waited for the audio to report itself running, which that phone didn't. Where the audio clock
+ * moves (every desktop browser), each frame brings a new reading and the page's clock only fills the gaps.
  */
 export function usePlaybackPosition({ now = () => performance.now() }: PlaybackPositionOptions = {}) {
     const { engine, state } = usePlayback();
     const [position, setPosition] = React.useState(() => engine.getPosition());
     const nowRef = React.useRef(now);
     nowRef.current = now;
+    // The engine's last new reading, and when on the page's clock it came.
+    const anchor = React.useRef({ position: engine.getPosition(), at: 0 });
 
-    React.useEffect(() => engine.subscribe(() => setPosition(engine.getPosition())), [engine]);
+    React.useEffect(
+        () =>
+            engine.subscribe(() => {
+                const read = engine.getPosition();
+                anchor.current = { position: read, at: nowRef.current() };
+                setPosition(read);
+            }),
+        [engine]
+    );
 
     React.useEffect(() => {
-        setPosition(engine.getPosition());
+        anchor.current = { position: engine.getPosition(), at: nowRef.current() };
+        setPosition(anchor.current.position);
         if (state !== "playing") return;
-        let last = { position: engine.getPosition(), at: nowRef.current() };
         const update = () => {
             const read = engine.getPosition();
             const at = nowRef.current();
-            if (read !== last.position) {
-                last = { position: read, at };
+            if (read !== anchor.current.position) {
+                anchor.current = { position: read, at };
                 setPosition(read);
                 return;
             }
-            const stalledFor = at - last.at;
-            setPosition(
-                stalledFor >= STALLED_CLOCK_MS && engine.contextState === "running"
-                    ? Math.min(read + stalledFor / 1000, engine.duration)
-                    : read
-            );
+            setPosition(Math.min(read + Math.max(0, at - anchor.current.at) / 1000, engine.duration));
         };
         let frame = requestAnimationFrame(function loop() {
             update();

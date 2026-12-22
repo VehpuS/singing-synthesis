@@ -6,7 +6,7 @@ import { createToneWav } from "../oddvoices/fakeOddvoicesClient";
 import { PlaybackEngine } from "./engine";
 import { PlaybackProvider } from "./PlaybackProvider";
 import { fakeContextFactory, manualTimer } from "./testing/fakeAudioContext";
-import { POSITION_POLL_MS, STALLED_CLOCK_MS, usePlayback, usePlaybackPosition } from "./usePlayback";
+import { POSITION_POLL_MS, usePlayback, usePlaybackPosition } from "./usePlayback";
 
 const wav = (seconds: number) => createToneWav(440, seconds, 1000);
 const SOPRANO = wav(10);
@@ -168,20 +168,20 @@ describe("usePlaybackPosition", () => {
             ),
         });
         await act(async () => engine.play());
-        expect(engine.contextState).toBe("running");
+        // That phone didn't report its audio as running either; the position moves all the same.
+        factory.contexts[0].state = "suspended";
 
         // The audio clock moves: the position follows it.
+        now = 1000;
         act(() => factory.contexts[0].advanceTo(1.05));
         await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS));
         expect(result.current).toBeCloseTo(1, 5);
 
-        // It stays put for less than the limit: so does the position.
-        now = STALLED_CLOCK_MS - 100;
+        // It stays put: the position moves on by the page's clock from the last reading.
+        now = 1300;
         await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS));
-        expect(result.current).toBeCloseTo(1, 5);
-
-        // Past the limit, the position moves on by the page's clock.
-        now = 2000;
+        expect(result.current).toBeCloseTo(1.3, 5);
+        now = 3000;
         await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS));
         expect(result.current).toBeCloseTo(3, 5);
 
@@ -190,10 +190,17 @@ describe("usePlaybackPosition", () => {
         await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS));
         expect(result.current).toBeCloseTo(3.5, 5);
 
+        // A seek while playing starts from the new place, not from the page's clock.
+        now = 3500;
+        act(() => engine.seek(8));
+        await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS));
+        expect(result.current).toBeCloseTo(8, 1);
+
         // Paused, it shows the engine's position, not the page's clock.
-        now = 9000;
         act(() => engine.pause());
+        const paused = engine.getPosition();
+        now = 9000;
         await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS * 4));
-        expect(result.current).toBeCloseTo(3.5, 5);
+        expect(result.current).toBeCloseTo(paused, 5);
     });
 });
