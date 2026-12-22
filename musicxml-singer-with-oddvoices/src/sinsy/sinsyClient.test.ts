@@ -86,4 +86,20 @@ describe("SinsyClient", () => {
         await expect(stopped).rejects.toThrow("Sinsy worker terminated");
         expect(worker.terminated).toBe(true);
     });
+
+    it("asks the worker for pronunciations and resolves with them", async () => {
+        const client = new SinsyClient();
+        const worker = FakeWorker.last;
+        const answer = client.phonemes("he", ["שָׁ", "לוֹם"]);
+        expect(worker.posted).toEqual([{ id: 0, type: "phonemes", voice: "he", syllables: ["שָׁ", "לוֹם"] }]);
+        worker.respond({ id: 0, ok: true, phonemes: ["ʃ|ˈa", "l|ˈo|m"] });
+        await expect(answer).resolves.toEqual(["ʃ|ˈa", "l|ˈo|m"]);
+    });
+
+    it("rejects pronunciations with the worker's error", async () => {
+        const client = new SinsyClient();
+        const answer = client.phonemes("xx", ["la"]);
+        FakeWorker.last.respond({ id: 0, ok: false, error: "Sinsy can't sing the language “xx”" });
+        await expect(answer).rejects.toThrow("Sinsy can't sing the language");
+    });
 });

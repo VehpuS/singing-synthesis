@@ -12,7 +12,8 @@ export interface SinsyModule {
         writeFile: (path: string, data: string | Uint8Array) => void;
         readFile: (path: string) => Uint8Array;
     };
-    ccall: (name: string, returnType: "number", argTypes: string[], args: unknown[]) => number;
+    /** `sinsy_sing_uscore` returns a number, `sinsy_phonemes` a string. */
+    ccall: (name: string, returnType: "number" | "string", argTypes: string[], args: unknown[]) => unknown;
 }
 
 /** The options the engine passes to Emscripten's module factory. */
@@ -47,6 +48,12 @@ export interface SinsyEngine {
     init(): Promise<void>;
     /** Sings uscore text (src/sinsyInput) in a fresh instance. Resolves with WAV file bytes. */
     sing(uscore: string): Promise<Uint8Array>;
+    /**
+     * eSpeak's pronunciation of each syllable in the language `voice` (a uscore `voice` name), in IPA with "|" between
+     * phonemes, for the oddvoices voices (openspec/changes/oddvoices-other-scripts, design Decision 1). "" for a
+     * syllable eSpeak can't read. Rejects for a language Sinsy doesn't have or a failed download.
+     */
+    phonemes(voice: string, syllables: readonly string[]): Promise<string[]>;
 }
 
 const INPUT_PATH = "/part.uscore";
@@ -80,6 +87,33 @@ export const createSinsyEngine = ({
         return ready;
     };
 
+    const instantiate = (wasmModule: WebAssembly.Module, data: ArrayBuffer, printErr: (text: string) => void) =>
+        createModule({
+            locateFile: (path) => (path.endsWith(".wasm") ? wasmUrl : path.endsWith(".data") ? dataUrl : path),
+            // A copy for each instance: its file system may keep the buffer.
+            getPreloadedPackage: () => data.slice(0),
+            instantiateWasm: (imports, done) => {
+                WebAssembly.instantiate(wasmModule, imports).then((instance) => done(instance, wasmModule));
+                return {};
+            },
+            print: () => {},
+            printErr,
+        });
+
+    // One instance answers every pronunciation for the session: sinsy_phonemes, unlike singing, can be called again
+    // and again in one instance. Dictionaries are written into it once each.
+    let pronouncer: Promise<{ module: SinsyModule; written: Set<string> }> | undefined;
+    const getPronouncer = () => {
+        if (!pronouncer) {
+            pronouncer = prepare().then(async ({ wasmModule, data }) => ({
+                module: await instantiate(wasmModule, data, () => {}),
+                written: new Set<string>(),
+            }));
+            pronouncer.catch(() => (pronouncer = undefined));
+        }
+        return pronouncer;
+    };
+
     return {
         init: async () => {
             await prepare();
@@ -91,18 +125,8 @@ export const createSinsyEngine = ({
             ]);
             // Sinsy-NG writes a lot of progress to stderr; the last line is kept for the error message.
             let lastError = "";
-            const module = await createModule({
-                locateFile: (path) => (path.endsWith(".wasm") ? wasmUrl : path.endsWith(".data") ? dataUrl : path),
-                // A copy for each instance: its file system may keep the buffer.
-                getPreloadedPackage: () => data.slice(0),
-                instantiateWasm: (imports, done) => {
-                    WebAssembly.instantiate(wasmModule, imports).then((instance) => done(instance, wasmModule));
-                    return {};
-                },
-                print: () => {},
-                printErr: (text) => {
-                    if (text.trim()) lastError = text.trim();
-                },
+            const module = await instantiate(wasmModule, data, (text) => {
+                if (text.trim()) lastError = text.trim();
             });
             // Each instance has its own file system, so a fetched dictionary is written into every one that needs it.
             // Two languages can share a dictionary; writing it again is harmless.
@@ -120,6 +144,16 @@ export const createSinsyEngine = ({
             }
             // A copy that does not share the instance's memory, so the instance can be dropped.
             return new Uint8Array(module.FS.readFile(OUTPUT_PATH));
+        },
+        phonemes: async (voice, syllables) => {
+            const [{ module, written }, dictionary] = await Promise.all([getPronouncer(), loadDictionary?.(voice)]);
+            if (dictionary && !written.has(dictionary.path)) {
+                module.FS.writeFile(dictionary.path, dictionary.bytes);
+                written.add(dictionary.path);
+            }
+            return syllables.map((syllable) =>
+                String(module.ccall("sinsy_phonemes", "string", ["string", "string"], [voice, syllable]) ?? "")
+            );
         },
     };
 };

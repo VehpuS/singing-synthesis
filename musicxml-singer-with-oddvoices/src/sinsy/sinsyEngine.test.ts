@@ -30,6 +30,7 @@ const setup = ({ result = 0, failFetch = false }: { result?: number; failFetch?:
             },
             ccall: (...args) => {
                 instance.calls.push(args);
+                if (args[0] === "sinsy_phonemes") return `ipa of ${(args[3] as string[]).join(" ")}`;
                 options.printErr("NOTE SILLABLES1");
                 return result;
             },
@@ -155,6 +156,46 @@ describe("createSinsyEngine", () => {
             "/espeak-ng-data/ja_dict",
             "/part.uscore",
         ]);
+    });
+
+    it("answers pronunciations from one instance for the session, writing each dictionary into it once", async () => {
+        const { instances, createModule } = setup();
+        const loadDictionary = vi.fn(async (voice: string) =>
+            voice === "en" ? undefined : { path: `/espeak-ng-data/${voice}_dict`, bytes: new Uint8Array([1]) }
+        );
+        const engine = createSinsyEngine({
+            createModule,
+            wasmUrl: "/sinsy.wasm",
+            dataUrl: "/sinsy.data",
+            fetch: (async (url: string) =>
+                new Response(url.endsWith(".data") ? DATA : new Uint8Array([0]))) as typeof fetch,
+            compile: async () => ({}) as WebAssembly.Module,
+            loadDictionary,
+        });
+        expect(await engine.phonemes("he", ["שָׁ", "לוֹם"])).toEqual(["ipa of he שָׁ", "ipa of he לוֹם"]);
+        expect(await engine.phonemes("he", ["לָה"])).toEqual(["ipa of he לָה"]);
+        expect(await engine.phonemes("es", ["can"])).toEqual(["ipa of es can"]);
+        expect(await engine.phonemes("en", ["la"])).toEqual(["ipa of en la"]);
+        expect(instances).toHaveLength(1);
+        expect([...instances[0].files.keys()]).toEqual(["/espeak-ng-data/he_dict", "/espeak-ng-data/es_dict"]);
+        expect(instances[0].calls[0]).toEqual(["sinsy_phonemes", "string", ["string", "string"], ["he", "שָׁ"]]);
+        expect(loadDictionary.mock.calls).toEqual([["he"], ["he"], ["es"], ["en"]]);
+    });
+
+    it("rejects pronunciations in a language whose dictionary can't be loaded", async () => {
+        const { createModule } = setup();
+        const engine = createSinsyEngine({
+            createModule,
+            wasmUrl: "/sinsy.wasm",
+            dataUrl: "/sinsy.data",
+            fetch: (async (url: string) =>
+                new Response(url.endsWith(".data") ? DATA : new Uint8Array([0]))) as typeof fetch,
+            compile: async () => ({}) as WebAssembly.Module,
+            loadDictionary: async () => {
+                throw new Error("Failed to fetch /assets/he_dict.gz: 503 Service Unavailable");
+            },
+        });
+        await expect(engine.phonemes("he", ["שָׁ"])).rejects.toThrow("Failed to fetch");
     });
 
     it("fails a part whose language can't be loaded, without starting an instance", async () => {

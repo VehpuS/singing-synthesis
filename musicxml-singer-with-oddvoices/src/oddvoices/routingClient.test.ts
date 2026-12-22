@@ -23,6 +23,7 @@ const sinsyEngines = () => {
         const engine: SinsyEngineClient = {
             init: vi.fn(() => (state.failing ? Promise.reject(new Error("Failed to fetch sinsy_wasm.wasm")) : Promise.resolve())),
             sing: vi.fn(() => Promise.resolve(SINSY_WAV)),
+            phonemes: vi.fn(() => Promise.resolve([])),
             terminate: vi.fn(),
         };
         made.push(engine);
