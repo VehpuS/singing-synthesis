@@ -8,7 +8,7 @@ When a part is sung by an oddvoices voice, the system SHALL send each syllable w
 
 - **GIVEN** the Hebrew satb-short score
 - **WHEN** the alto's voice is "air"
-- **THEN** the alto's lyrics sent to oddvoices have one X-SAMPA word per syllable (the first "/lA/" for "לָה"), the Hebrew dictionary is downloaded once, and the alto sings with sound on each note
+- **THEN** the alto's lyrics sent to oddvoices have one X-SAMPA word per syllable (the first, for "לָה", made from eSpeak's `lˈah`), the Hebrew dictionary is downloaded once, and the alto sings with sound on each note
 
 #### Scenario: An English score is unchanged
 
