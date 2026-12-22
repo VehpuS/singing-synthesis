@@ -2,6 +2,6 @@
     "name": "singing-synthesis",
     "type": "skill-md",
     "description": "Use MusicXML Singer (https://vehpus.github.io/singing-synthesis/) to hear the parts of a MusicXML choir score sung by synthetic voices, or to get one WAV file per part for rehearsal. Use this skill whenever someone wants to learn or practise their line in a choir piece, hear a MusicXML or .musicxml file sung, make rehearsal tracks per voice part (soprano, alto, tenor, bass), or hear lyrics sung in a language other than English, even if they don't name the app.",
-    "url": "https://vehpus.github.io/singing-synthesis/skills/singing-synthesis/1.8.0/SKILL.md",
-    "digest": "sha256:e3239060071cd92a1a9e6fa9fb65761f2a996f0886cc621051f1b7d14be8f00e"
+    "url": "https://vehpus.github.io/singing-synthesis/skills/singing-synthesis/1.7.0/SKILL.md",
+    "digest": "sha256:7a0c3cd341802de869b2f222abec15f732d80c30a389742174dd8e8999ff0fba"
 }

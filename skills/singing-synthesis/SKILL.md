@@ -7,7 +7,7 @@ description: >-
   or hear lyrics sung in a language other than English, even if they don't name the app.
 license: GPL-3.0
 metadata:
-  version: "1.8.0"
+  version: "1.7.0"
   homepage: https://vehpus.github.io/singing-synthesis/
   source: https://github.com/VehpuS/singing-synthesis
 ---
