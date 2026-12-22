@@ -466,13 +466,19 @@ int PeaksToHarmspect(wavegen_peaks_t *peaks, int pitch, int *htab, int control)
 	for (h = 0; h <= hmax; h++)
 		htab[h] = 0;
 
+	const int raise_low_peaks = const_f0 && peaks[1].freq > 0 && peaks[1].freq < pitch;
 	for (pk = 0; pk <= wvoice->n_harmonic_peaks; pk++) {
 		p = &peaks[pk];
 		if ((p->height == 0) || (fp = p->freq) == 0)
 			continue;
+		// Local change for singing (see SOURCE.md): with a constant pitch above the first formant (near 300 Hz in
+		// "u", "i" and "m"), no harmonic falls inside it or the peak below it, and the sound all but vanishes.
+		// Sopranos raise the first formant to the note instead; do the same for both peaks, but only on such a note.
+		if (raise_low_peaks && pk <= 1 && fp < pitch)
+			fp = pitch;
 
-		fhi = p->freq + p->right;
-		h = ((p->freq - p->left) / pitch) + 1;
+		fhi = fp + p->right;
+		h = ((fp - p->left) / pitch) + 1;
 		if (h <= 0) h = 1;
 
 		for (f = pitch*h; f < fp; f += pitch)

@@ -310,7 +310,10 @@ const checkLine = async (name, voice, syllables, pitches) => {
             levels.push(Math.sqrt(sum / frame));
         }
         const median = [...levels].sort((a, b) => a - b)[levels.length >> 1];
-        return levels.filter((level) => level < median * 10 ** (-30 / 20)).length;
+        // A frame 30 dB under the note's median and under -50 dBFS. Since L.11 the vowel of "luz" on E5 is 13 dB louder,
+        // and its "z" (a quiet "th" in Spanish, about -40 dBFS) sits 31 dB under it while still sounding; the holes these
+        // checks are for were silent.
+        return levels.filter((level) => level < median * 10 ** (-30 / 20) && level < 10 ** (-50 / 20)).length;
     });
     const silenceMs = syllables.map((_, i) => {
         let longest = 0;
@@ -327,6 +330,57 @@ const checkLine = async (name, voice, syllables, pitches) => {
     });
     console.log(JSON.stringify({ [name]: { quietFrames, silenceMs } }));
 };
+
+// Closed vowels and nasals on high notes (L.11): "u", "i" and a final "m" have their first formant near 300 Hz, below
+// a soprano's note, and were sung 15 to 25 dB under "a". Each note's middle (and the last fifth, where a final "m" is)
+// must be within MAX_CLOSED_VOWEL_DROP_DB of the line's loudest note.
+const MAX_CLOSED_VOWEL_DROP_DB = 6;
+const checkClosedVowels = async (name, voice, syllables, pitches) => {
+    const files =
+        voice === "en"
+            ? []
+            : [
+                  [
+                      `/espeak-ng-data/${languages[voice].dictionary}_dict`,
+                      zlib.gunzipSync(fs.readFileSync(new URL(`${languages[voice].dictionary}_dict.gz`, dictsDir))),
+                  ],
+              ];
+    const uscore = [
+        `voice ${voice}`,
+        ...syllables.map((syllable, i) => `note 960 ${syllable} ${pitches[i]} 0 0 0 0 0`),
+        "rest 480",
+    ].join("\n");
+    const run = await sing({ uscore, files });
+    check(run.rc === 0 && run.wav.byteLength > 44, `${name}: sinsy_sing_uscore returned ${run.rc}`);
+    if (run.rc !== 0 || run.wav.byteLength <= 44) return;
+    const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
+    const rate = v.getUint32(24, true);
+    const levelDb = (from, to) => {
+        let sum = 0;
+        const [start, end] = [Math.round(from * rate), Math.round(to * rate)];
+        for (let n = start; n < end; n++) sum += (v.getInt16(44 + 2 * n, true) / 32768) ** 2;
+        return 10 * Math.log10(sum / (end - start) + 1e-12);
+    };
+    const middle = syllables.map((_, i) => Math.round(levelDb(i + 0.2, i + 0.8)));
+    const end = syllables.map((_, i) => Math.round(levelDb(i + 0.8, i + 0.97)));
+    const loudest = Math.max(...middle);
+    syllables.forEach((syllable, i) => {
+        check(
+            loudest - middle[i] <= MAX_CLOSED_VOWEL_DROP_DB && loudest - end[i] <= MAX_CLOSED_VOWEL_DROP_DB,
+            `${name}: "${syllable}" is ${loudest - Math.min(middle[i], end[i])} dB under the loudest note ` +
+                `(limit ${MAX_CLOSED_VOWEL_DROP_DB} dB)`
+        );
+    });
+    console.log(JSON.stringify({ [name]: { middleDb: middle, endDb: end } }));
+};
+const CLOSED_VOWEL_PITCHES = [76, 72, 74, 79, 77, 76]; // E5 C5 D5 G5 F5 E5
+await checkClosedVowels("closed vowels on high notes", "en", ["moon", "see", "home", "la", "who", "me"], CLOSED_VOWEL_PITCHES);
+await checkClosedVowels(
+    "closed vowels on high notes, Hebrew",
+    "he",
+    ["נוּ", "שִׁיר", "יּוֹם", "לָה", "מִי", "שׁוּב"],
+    CLOSED_VOWEL_PITCHES
+);
 
 // High notes (L.4): sung from E5 to G5, "m" and "n" used to be stretched with the vowel into a long near-silence, and
 // each note ended with eSpeak's closing silence.
