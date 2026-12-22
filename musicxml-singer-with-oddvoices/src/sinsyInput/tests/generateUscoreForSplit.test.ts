@@ -149,7 +149,7 @@ describe("generateUscoreForSplit", () => {
     });
 
     describe("melismas (a syllable over several notes)", () => {
-        it("holds the syllable on the later notes, at their own pitches, marked for the engine to sing its vowel", () => {
+        it("carries the syllable on every note, at its own pitch, marked as the melisma's start, held notes and end", () => {
             const uscore = generateUscoreForSplit({
                 splitParams: SPLIT,
                 noteEvents: [
@@ -159,9 +159,9 @@ describe("generateUscoreForSplit", () => {
                 ],
             });
             expect(linesOf(uscore).slice(1)).toEqual([
-                "note 960 night 69 0 0 0 0 0",
+                "note 960 night 69 0 0 0 1 0",
                 "note 960 night 71 0 0 0 2 0",
-                "note 960 night 60 0 0 0 2 0",
+                "note 960 night 60 0 0 0 3 0",
             ]);
         });
 
@@ -206,12 +206,12 @@ describe("generateUscoreForSplit", () => {
         const { splitParams, unparsedPartEvents } = first;
         const uscore = generateUscoreForSplit({ splitParams, noteEvents: unparsedPartEvents.noteEvents });
         for (const line of linesOf(uscore).slice(1)) {
-            expect(line).toMatch(/^(rest \d+|note \d+ [a-z']+ \d+ 0 [01] 0 [02] 0)$/);
+            expect(line).toMatch(/^(rest \d+|note \d+ [a-z']+ \d+ 0 [01] 0 [0-3] 0)$/);
         }
-        // The notes that start a syllable: a held note (slur 2) repeats the syllable before it.
+        // The notes that start a syllable: a held note (slur 2 or 3) repeats the syllable before it.
         const sung = linesOf(uscore)
             .slice(1)
-            .filter((l) => l.startsWith("note") && l.split(" ")[7] === "0")
+            .filter((l) => l.startsWith("note") && ["0", "1"].includes(l.split(" ")[7]))
             .map((l) => l.split(" ")[2]);
         const syllables = unparsedPartEvents.noteEvents
             .filter((e) => e.partIdx === splitParams.partIdx && e.voice === splitParams.voice)
@@ -222,7 +222,13 @@ describe("generateUscoreForSplit", () => {
         let next = 0;
         for (const s of sung) if (s === syllables[next]) next++;
         expect(next).toBe(syllables.length);
-        expect(linesOf(uscore).some((l) => l.split(" ")[7] === "2")).toBe(true);
+        // Each melisma starts with slur 1 and ends with slur 3.
+        const slurs = linesOf(uscore)
+            .filter((l) => l.startsWith("note"))
+            .map((l) => l.split(" ")[7])
+            .join("");
+        expect(slurs).toMatch(/12*3/);
+        expect(slurs).not.toMatch(/1(?!2*3)|(?<!12*)[23]/);
     });
 });
 
@@ -286,8 +292,8 @@ describe("edited lyrics", () => {
         });
         expect(linesOf(uscore)).toEqual([
             "voice en",
-            "note 960 glo 69 0 0 0 0 0",
-            "note 960 glo 71 0 0 0 2 0",
+            "note 960 glo 69 0 0 0 1 0",
+            "note 960 glo 71 0 0 0 3 0",
             "rest 960",
             "note 960 ri 69 0 0 0 0 0",
             "note 960 a 60 0 0 0 0 0",
@@ -297,7 +303,13 @@ describe("edited lyrics", () => {
     it("holds the last syllable when the lyrics are short", () => {
         const uscore = generateUscoreForSplit({ splitParams: SPLIT, noteEvents: events, syllables: ["day"] });
         expect(syllablesOf(uscore)).toEqual(["day", "day", "day", "day"]);
-        expect(linesOf(uscore).filter((l) => l.endsWith(" 2 0"))).toHaveLength(3);
+        // "day" starts a melisma that a rest ends; after the rest the last two notes hold it.
+        expect(linesOf(uscore).filter((l) => l.startsWith("note")).map((l) => l.split(" ")[7])).toEqual([
+            "1",
+            "3",
+            "2",
+            "3",
+        ]);
         expect(ticksOf(uscore)).toBe(5 * TICKS_PER_SECOND);
     });
 
@@ -384,20 +396,20 @@ describe("lyrics in other languages", () => {
         expect(cleanSyllableForSinsy(" cio\u0301n", "es")).toBe("ción");
     });
 
-    it("holds a melisma on the syllable itself in every language, marked for the engine to sing its vowel", () => {
+    it("holds a melisma on the syllable itself in every language, its last note marked to close it", () => {
         const held = (language: string, syllable: string) =>
             linesOf(sung(language, [syllable, ""], [{}, { lyricsChanged: false, frequency: B4 }]))[2]
                 .split(" ")
                 .filter((_, i) => i === 2 || i === 7)
                 .join(" ");
-        expect(held("es", " can")).toBe("can 2");
-        expect(held("vi", " bạn")).toBe("bạn 2");
-        expect(held("ru", " сня")).toBe("сня 2");
-        expect(held("de", " Grün")).toBe("grün 2");
-        expect(held("ja", " さ")).toBe("さ 2");
-        expect(held("cmn", " 好")).toBe("好 2");
-        expect(held("he", " לוֹם")).toBe("לוֹם 2");
-        expect(held("en", " night")).toBe("night 2");
+        expect(held("es", " can")).toBe("can 3");
+        expect(held("vi", " bạn")).toBe("bạn 3");
+        expect(held("ru", " сня")).toBe("сня 3");
+        expect(held("de", " Grün")).toBe("grün 3");
+        expect(held("ja", " さ")).toBe("さ 3");
+        expect(held("cmn", " 好")).toBe("好 3");
+        expect(held("he", " לוֹם")).toBe("לוֹם 3");
+        expect(held("en", " night")).toBe("night 3");
     });
 });
 
@@ -459,8 +471,8 @@ describe("words in another language (sinsy-languages 5.4)", () => {
         );
         expect(linesOf(uscore).slice(2)).toEqual([
             "voice he",
-            "note 960 לוֹם 69 0 0 0 0 0",
-            "note 960 לוֹם 71 0 0 0 2 0",
+            "note 960 לוֹם 69 0 0 0 1 0",
+            "note 960 לוֹם 71 0 0 0 3 0",
         ]);
     });
 

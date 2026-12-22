@@ -26,8 +26,11 @@ extern ESPEAK_NG_API void strncpy0(char *to, const char *from, int size);
 #define LEAD_PAUSE_MS 20
 #define VOICED_GAIN 1.0 // the resynthesised voiced part, against eSpeak's own output
 #define NUCLEUS_DB 12.0 // the loud part of a voiced stretch, the vowel, is within this many dB of its loudest pulse
-#define SLUR_HOLD 2 // a note's slur field (Sinsy's SLURTYPE_END): it holds the syllable before it on a new pitch
-#define HOLD_FADE_MS 5 // fade-in at the start of a held vowel, which begins in the middle of a sound
+// A note's slur field, as the app's uscore writes it for a melisma (one syllable over several notes):
+#define SLUR_BEGIN 1      // Sinsy's SLURTYPE_BEGIN: the syllable's first note; it ends on the vowel
+#define SLUR_HOLD 2       // Sinsy's SLURTYPE_END: it holds the syllable before it on a new pitch, on the vowel alone
+#define SLUR_HOLD_CLOSE 3 // the app's own: the melisma's last note, the vowel and then the end of the syllable
+#define HOLD_FADE_MS 5 // fade at a cut in the middle of a sound: the start of a held vowel, the end of a first note
 
 
 static double sinsy_notepos = 0;
@@ -118,22 +121,34 @@ static void sync_ecantorix_Note(ecantorix_note_t* note)
 
 #pragma GCC visibility push(default)
 
-// A note that holds the syllable before it on a new pitch (a melisma; the app's uscore gives it the held syllable and
-// slur SLUR_HOLD): keep only the vowel eSpeak made for the syllable, without its consonants, so the note sounds like
-// the syllable held across the notes in any language (sinsy-languages 4.3). Without a vowel to find (a devoiced one),
-// the whole syllable is sung again.
-static void hold_vowel(ecantorix_note_t* note)
+// The notes of a melisma share one syllable, as a singer sings it: the first note starts it and holds its vowel, the
+// held notes hold the vowel alone, and the last one holds it and then closes the syllable ("love" over three notes is
+// "luh-uh-uhv", not "luhv-uh-uh"). Every note sings the whole syllable at its own pitch and keeps its part of it: the
+// onset (the consonants before the vowel) only on the first note, the end (what comes after the vowel, voiced like "v"
+// or "n" or not like "s") only on the last. The vowel is the loudest voiced stretch (`tn_fnds_find_nucleus`), so it is
+// eSpeak's own in every language (sinsy-languages 4.3, L.13). Without a vowel to find (a devoiced one), the whole
+// syllable is sung, as on any other note.
+static void keep_part_of_syllable(ecantorix_note_t* note,bool keep_onset,bool keep_end)
 {
 	int start, end;
 	if(!tn_fnds_find_nucleus(note,NUCLEUS_DB,&start,&end)) return;
-	int length = end-start;
-	memmove(note->samples, note->samples+note->preutter+start, sizeof(float)*length);
+	int onset = keep_onset ? note->preutter : 0;
+	int v0 = keep_onset ? 0 : start;
+	int v1 = keep_end ? note->voiced : end;
+	int coda = keep_end ? note->samples_count-(note->preutter+note->voiced) : 0;
+	int length = onset+(v1-v0)+coda;
+	float* samples = malloc(sizeof(float)*(length > 0 ? length : 1));
+	memcpy(samples, note->samples, sizeof(float)*onset);
+	memcpy(samples+onset, note->samples+note->preutter+v0, sizeof(float)*(v1-v0));
+	memcpy(samples+onset+(v1-v0), note->samples+note->preutter+note->voiced, sizeof(float)*coda);
 	int fade = samplerate*HOLD_FADE_MS/1000;
-	for(int i=0;i<fade && i<length;i++) note->samples[i] *= (float)i/fade;
-	note->samples = realloc(note->samples, sizeof(float)*length);
+	if(!keep_onset) for(int i=0;i<fade && i<v1-v0;i++) samples[onset+i] *= (float)i/fade;
+	if(!keep_end) for(int i=0;i<fade && i<v1-v0;i++) samples[onset+(v1-v0)-1-i] *= (float)i/fade;
+	free(note->samples);
+	note->samples = samples;
 	note->samples_count = length;
-	note->preutter = 0;
-	note->voiced = length;
+	note->preutter = onset;
+	note->voiced = v1-v0;
 	note->syllables = 1;
 	free(note->pulseLocations);
 	note->pulseLocations = 0;
@@ -219,7 +234,9 @@ ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_addNote(size_t duration,
 
 
     if(note->syllables>=1) tn_fnds_find_pulse_locations(note,0);
-    if(note->syllables>=1 && slurType==SLUR_HOLD) hold_vowel(note);
+    if(note->syllables>=1 && slurType==SLUR_BEGIN) keep_part_of_syllable(note,true,false);
+    if(note->syllables>=1 && slurType==SLUR_HOLD) keep_part_of_syllable(note,false,false);
+    if(note->syllables>=1 && slurType==SLUR_HOLD_CLOSE) keep_part_of_syllable(note,false,true);
     current_note = 0;
     CArrayAdd(notes,(void*)note);
     return 0;

@@ -15,20 +15,26 @@ export const isEnglish = (language: string) => SINSY_LANGUAGES[language]?.dictio
  *                             another language, which Sinsy-NG sings from then on)
  *   note <ticks> <syllable> <midi pitch> <accent> <staccato> <tie> <slur> <syllabic>
  *   rest <ticks>
- * A note that holds the syllable before it on a new pitch (a melisma) repeats that syllable with slur
- * {@link SLUR_HOLD}; the engine sings only the vowel eSpeak makes for it (ecantorix.c, sinsy-languages 4.3).
+ * In a melisma (one syllable over several notes) every note carries the syllable, and the slur field says which part
+ * of it the note sings (ecantorix.c, sinsy-languages 4.3 and L.13): {@link SLUR_BEGIN} on the first note (the start
+ * and the vowel), {@link SLUR_HOLD} on the notes that hold it (the vowel alone, as eSpeak makes it), and
+ * {@link SLUR_HOLD_CLOSE} on the last (the vowel and the end, so "love" closes on its "v" at the melisma's end).
  * The song is sung at {@link SINSY_TEMPO} bpm, so {@link TICKS_PER_SECOND} ticks are one second and the app's
  * own clock (seconds, with every tempo change already applied) maps straight onto ticks.
  */
 
 export { SINSY_TEMPO, TICKS_PER_SECOND } from "./constants";
 
-/** The slur field of a note that holds the syllable before it (Sinsy's SLURTYPE_END; `SLUR_HOLD` in ecantorix.c). */
+/** Slur fields of a melisma's notes (the same names in ecantorix.c). The first note: Sinsy's SLURTYPE_BEGIN. */
+export const SLUR_BEGIN = 1;
+/** A note that holds the syllable before it, on its vowel: Sinsy's SLURTYPE_END. */
 export const SLUR_HOLD = 2;
+/** The melisma's last note, which holds the vowel and closes the syllable: the app's own value. */
+export const SLUR_HOLD_CLOSE = 3;
 
 // The syllable as eSpeak reads it: a Hebrew letter's shin or sin dot and dagesh before its vowel point (`syllableForEspeak`).
-const NOTE_LINE = (ticks: number, syllable: string, midi: number, isStaccato: boolean, holds: boolean) =>
-    `note ${ticks} ${syllableForEspeak(syllable)} ${midi} 0 ${isStaccato ? 1 : 0} 0 ${holds ? SLUR_HOLD : 0} 0`;
+const NOTE_LINE = (ticks: number, syllable: string, midi: number, isStaccato: boolean, slur: number) =>
+    `note ${ticks} ${syllableForEspeak(syllable)} ${midi} 0 ${isStaccato ? 1 : 0} 0 ${slur} 0`;
 
 /** MIDI note number for a frequency, or undefined when there is no usable pitch. */
 export const frequencyToMidi = (frequency: number | undefined): number | undefined => {
@@ -268,15 +274,19 @@ const buildUscore = ({
     const out = [`voice ${language}`];
     const languages = new Set<string>();
     let voice = language;
-    for (const l of lines) {
+    const holds = (l: Line | undefined) => l?.kind === "note" && Boolean(l.holds);
+    lines.forEach((l, i) => {
         if (l.kind === "rest") {
             out.push(`rest ${l.ticks}`);
-            continue;
+            return;
         }
         languages.add(l.language);
         if (l.language !== voice) out.push(`voice ${(voice = l.language)}`);
-        out.push(NOTE_LINE(l.ticks, l.syllable, l.midi, l.isStaccato, Boolean(l.holds)));
-    }
+        // A note followed by held notes starts a melisma; the last held note closes it.
+        const next = holds(lines[i + 1]);
+        const slur = l.holds ? (next ? SLUR_HOLD : SLUR_HOLD_CLOSE) : next ? SLUR_BEGIN : 0;
+        out.push(NOTE_LINE(l.ticks, l.syllable, l.midi, l.isStaccato, slur));
+    });
     return { text: out.join("\n"), syllableStarts, scoreSyllables, languages, sung };
 };
 
