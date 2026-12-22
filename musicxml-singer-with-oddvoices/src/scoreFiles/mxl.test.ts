@@ -4,7 +4,8 @@ import SATB_SHORT from "../../e2e/fixtures/satb-short.musicxml?raw";
 import { MAX_INFLATED_SCORE_BYTES, SCORE_FILE_MESSAGES, ScoreFileError } from "./errors";
 import { readMxl } from "./mxl";
 import { containerXml, makeZip } from "./testZip";
-import { isZip, readZipEntries } from "./zip";
+import { isZip } from "./signature";
+import { readZipEntries } from "./zip";
 
 const MUSICXML = "application/vnd.recordare.musicxml+xml";
 const NAME = "Ave.mxl";
