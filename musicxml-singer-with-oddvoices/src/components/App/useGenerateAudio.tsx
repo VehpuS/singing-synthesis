@@ -4,6 +4,7 @@ import { isEqual } from "lodash";
 import { DEFAULT_VOICE, useOddVoicesApp } from "../../oddvoices";
 import { Voice, voiceEngine } from "../../oddvoices/oddvoicesUtils";
 import type { SynthesisInput } from "../../oddvoices/synthesisClient";
+import { pronunciationKey } from "../../oddvoices/pronouncedLyrics";
 
 interface PartRequest {
     input: SynthesisInput;
@@ -11,11 +12,15 @@ interface PartRequest {
 }
 
 /**
- * Whether two inputs sing the same in a voice: each engine reads only its own input, so a new uscore (another lyrics
- * language) leaves an oddvoices part as it is, and new oddvoices events leave a Sinsy part.
+ * Whether two inputs sing the same in a voice: each engine reads only its own input, so new oddvoices events leave a
+ * Sinsy part as it is. oddvoices also reads the uscore's syllables and languages when its words aren't English
+ * (oddvoices-other-scripts), so another lyrics language sings an oddvoices part again, but another uscore with the
+ * same syllables does not.
  */
 const isSameInput = (a: SynthesisInput, b: SynthesisInput, voice: Voice) =>
-    voiceEngine(voice) === "sinsy" ? a.uscore === b.uscore : isEqual(a.oddVoiceJson, b.oddVoiceJson);
+    voiceEngine(voice) === "sinsy"
+        ? a.uscore === b.uscore
+        : isEqual(a.oddVoiceJson, b.oddVoiceJson) && pronunciationKey(a.uscore) === pronunciationKey(b.uscore);
 
 /** Why a part's latest generation failed. Its previous audio, if any, is kept. */
 export interface PartGenerationError {

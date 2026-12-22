@@ -36,6 +36,30 @@ export const SLUR_HOLD_CLOSE = 3;
 const NOTE_LINE = (ticks: number, syllable: string, midi: number, isStaccato: boolean, slur: number) =>
     `note ${ticks} ${syllableForEspeak(syllable)} ${midi} 0 ${isStaccato ? 1 : 0} 0 ${slur} 0`;
 
+/** A syllable a uscore starts on a note, and the language it is sung in. */
+export interface UscoreSyllable {
+    syllable: string;
+    language: string;
+}
+
+/**
+ * The syllables a uscore starts, in order, each with the language its `voice` line gives: one for each note that is not
+ * a melisma's held note ({@link SLUR_HOLD}, {@link SLUR_HOLD_CLOSE}). Syllables are as eSpeak reads them (`NOTE_LINE`).
+ */
+export const syllablesOfUscore = (uscore: string): UscoreSyllable[] => {
+    let language = DEFAULT_LYRICS_LANGUAGE;
+    const out: UscoreSyllable[] = [];
+    for (const line of uscore.split("\n")) {
+        const fields = line.trim().split(/\s+/);
+        if (fields[0] === "voice" && fields[1]) language = fields[1];
+        else if (fields[0] === "note" && fields.length > 7) {
+            const slur = Number(fields[7]);
+            if (slur !== SLUR_HOLD && slur !== SLUR_HOLD_CLOSE) out.push({ syllable: fields[2], language });
+        }
+    }
+    return out;
+};
+
 /** MIDI note number for a frequency, or undefined when there is no usable pitch. */
 export const frequencyToMidi = (frequency: number | undefined): number | undefined => {
     if (!frequency || !Number.isFinite(frequency) || frequency <= 0) return undefined;

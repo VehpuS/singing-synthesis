@@ -17,10 +17,11 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 4. Lyrics for oddvoices
 
-- [ ] 4.1 The routing client fetches and caches phonemes for an oddvoices part's non-English syllables (Decision 3), builds the lyrics with X-SAMPA words, and falls back to today's lyrics (as written, or "ah" outside a to z) when loading fails; unit tests
+- [x] 4.1 The routing client fetches and caches phonemes for an oddvoices part's non-English syllables (Decision 3), builds the lyrics with X-SAMPA words, and falls back to today's lyrics (as written, or "ah" outside a to z) when loading fails; unit tests
 - [ ] 4.2 The card note (Decision 5) and the failure note with Retry; component tests; axe and `layout-*` scenarios at the three viewports
 - [ ] 4.3 Fast-lane scenario: a Hebrew part on an oddvoices voice asks for phonemes once and sings; a Spanish part asks for phonemes too; an English score asks for none. Full-lane scenario: it sings with sound on its notes
 - [ ] 4.4 Help guide, README ("How synthesis works") and agent docs
+- [ ] 4.5 The lyrics-language row shows whenever a part's words aren't English, not only while a part is sung by Sinsy, and its words say it sets how both engines pronounce them ("Sinsy sings the lyrics in" is no longer the whole story); component tests and the language-choice browser scenario
 
 ## 5. Manual device checks (the user)
 

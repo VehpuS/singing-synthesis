@@ -56,21 +56,32 @@ describe("useGenerateAudio", () => {
         expect(sing).toHaveBeenCalledTimes(3);
     });
 
-    it("sings a part again only when its own engine's input changes (sinsy-languages 5.2)", async () => {
+    it("sings a part again only when what its own engine reads changes (sinsy-languages 5.2)", async () => {
         sing.mockResolvedValue(AIR_AUDIO);
         const { result } = renderHook(() => useGenerateAudio());
         const spanish: SynthesisInput = { ...INPUT_A, uscore: INPUT_A.uscore.replace("voice en", "voice es") };
 
+        const higher: SynthesisInput = { ...INPUT_A, uscore: INPUT_A.uscore.replace(" 69 ", " 71 ") };
+        const american: SynthesisInput = { ...INPUT_A, uscore: INPUT_A.uscore.replace("voice en", "voice en-US") };
+
         await act(() => result.current.generateAudioForPart(INPUT_A, 0, Voice.air));
-        let outcome;
-        await act(async () => {
-            outcome = await result.current.generateAudioForPart(spanish, 0, Voice.air);
-        });
-        expect(outcome, "another lyrics language leaves an oddvoices part as it is").toEqual({ ok: "skipped" });
+        for (const [input, why] of [
+            [higher, "another uscore with the same syllables"],
+            [american, "another English"],
+        ] as const) {
+            let outcome;
+            await act(async () => {
+                outcome = await result.current.generateAudioForPart(input, 0, Voice.air);
+            });
+            expect(outcome, `${why} leaves an oddvoices part as it is`).toEqual({ ok: "skipped" });
+        }
+        // oddvoices pronounces words in another language as that language does (oddvoices-other-scripts 4.1).
+        await act(() => result.current.generateAudioForPart(spanish, 0, Voice.air));
+        expect(sing).toHaveBeenCalledTimes(2);
 
         await act(() => result.current.generateAudioForPart(INPUT_A, 1, Voice.sinsy));
         await act(() => result.current.generateAudioForPart(spanish, 1, Voice.sinsy));
-        expect(sing).toHaveBeenCalledTimes(3);
+        expect(sing).toHaveBeenCalledTimes(4);
         expect(sing).toHaveBeenLastCalledWith(spanish, Voice.sinsy);
     });
 
