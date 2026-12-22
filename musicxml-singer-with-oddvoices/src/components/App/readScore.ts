@@ -1,4 +1,6 @@
 import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
+import { Voice, voiceEngine } from "../../oddvoices/oddvoicesUtils";
+import { needsPronunciation } from "../../oddvoices/pronouncedLyrics";
 import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
 import {
     generateUscoreForSplit,
@@ -63,6 +65,21 @@ export interface LyricsWord {
     /** Set when the user chose a language for any of its syllables. */
     chosen: boolean;
 }
+
+/**
+ * Whether the lyrics language matters to how a part is sung in a voice: always for Sinsy; for oddvoices, while any of
+ * its words isn't English, which it then pronounces in their language (oddvoices-other-scripts), or once the user chose
+ * a language for it or its words, so the choice can be changed back. Where it matters, the part's menu offers "Lyrics
+ * language" and "Edit lyrics" shows its syllables as written, each word with its language.
+ */
+export const wordsFollowLanguage = (
+    part: Pick<ScorePart, "uscore" | "lyricsLanguageOverride" | "wordLanguageOverrides">,
+    voice: Voice
+): boolean =>
+    voiceEngine(voice) === "sinsy" ||
+    needsPronunciation(part.uscore) ||
+    part.lyricsLanguageOverride !== undefined ||
+    Object.keys(part.wordLanguageOverrides ?? {}).length > 0;
 
 /** The one value all of a list has, or undefined. */
 const shared = (values: string[]) => (values.every((value) => value === values[0]) ? values[0] : undefined);

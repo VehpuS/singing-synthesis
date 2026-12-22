@@ -29,7 +29,7 @@ export const SCORE_OUTPUT_SCHEMA = {
     properties: {
         lyrics_language: {
             type: "object",
-            description: "The language Sinsy sings the score's lyrics in",
+            description: "The language the score's lyrics are sung in: by Sinsy, and by oddvoices with English sounds",
             properties: {
                 code: { type: "string" },
                 name: { type: "string" },
@@ -89,11 +89,13 @@ export const LYRICS_OUTPUT_SCHEMA = {
         edited: { type: "boolean", description: "True when they differ from the score's own" },
         syllables_sung: {
             type: "integer",
-            description: "For a Sinsy part: how many syllables it sings, one per note that starts one",
+            description:
+                "For a part sung in a language (Sinsy, or oddvoices on words that aren't English): how many syllables it sings, one per note that starts one",
         },
         words: {
             type: "array",
-            description: "For a Sinsy part: the words it sings, each with the language it's sung in",
+            description:
+                "For a part sung in a language (Sinsy, or oddvoices on words that aren't English): the words it sings, each with its language",
             items: {
                 type: "object",
                 properties: {
@@ -178,7 +180,7 @@ export const TOOLS = {
     update_parts: {
         name: "update_parts",
         description:
-            "Changes one or more parts at once: the voice that sings each, the language a Sinsy part sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'.",
+            "Changes one or more parts at once: the voice that sings each, the language each sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'.",
         inputSchema: {
             type: "object",
             properties: {
@@ -193,11 +195,12 @@ export const TOOLS = {
                             voice: {
                                 type: "string",
                                 enum: Object.values(Voice),
-                                description: "air, cicada and quake sing English; sinsy sings 119 languages",
+                                description:
+                                    "air, cicada and quake sing other languages with English sounds; sinsy sings 119 languages as they sound",
                             },
                             lyrics_language: {
                                 ...LANGUAGE,
-                                description: "For a Sinsy part: its own language, or 'score' to follow the score's",
+                                description: "The part's own language, or 'score' to follow the score's",
                             },
                             muted: { type: "boolean" },
                             solo: { type: "boolean" },
@@ -219,7 +222,7 @@ export const TOOLS = {
     set_score_language: {
         name: "set_score_language",
         description:
-            "Sets the language Sinsy sings the whole score's lyrics in, for every Sinsy part without a language of its own, and waits until they are sung again. Use when the app guessed the score's language wrong.",
+            "Sets the language the whole score's lyrics are sung in, for every part without a language of its own (Sinsy sings in it; oddvoices pronounces the words in it with English sounds), and waits until they are sung again. Use when the app guessed the score's language wrong.",
         inputSchema: {
             type: "object",
             properties: { language: LANGUAGE },
@@ -230,7 +233,7 @@ export const TOOLS = {
     get_lyrics: {
         name: "get_lyrics",
         description:
-            "Reads a part's lyrics as the user would edit them, with how many syllables a Sinsy part sings and the language of each word. Use before edit_lyrics, or when the user asks what a part sings.",
+            "Reads a part's lyrics as the user would edit them, with how many syllables it sings and the language of each word when it is sung in a language. Use before edit_lyrics, or when the user asks what a part sings.",
         inputSchema: {
             type: "object",
             properties: { part: PART },
@@ -242,7 +245,7 @@ export const TOOLS = {
     edit_lyrics: {
         name: "edit_lyrics",
         description:
-            "Changes the words a part sings, puts back the score's own, or sets the language a Sinsy part sings single words in, then waits until the part is sung again. Use for requests like 'make the alto sing la' or 'sing this word in Spanish'.",
+            "Changes the words a part sings, puts back the score's own, or sets the language single words are sung in, then waits until the part is sung again. Use for requests like 'make the alto sing la' or 'sing this word in Spanish'.",
         inputSchema: {
             type: "object",
             properties: {
@@ -257,7 +260,7 @@ export const TOOLS = {
                 },
                 word_languages: {
                     type: "array",
-                    description: "For a Sinsy part: languages for single words, numbered as get_lyrics lists them",
+                    description: "Languages for single words, numbered as get_lyrics lists them",
                     items: {
                         type: "object",
                         properties: {

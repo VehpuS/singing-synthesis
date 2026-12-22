@@ -62,13 +62,13 @@ test("the score's language and a part's own language choose what Sinsy sings in"
     await app.upload(FIXTURES.satbShort);
     await app.waitAllReady();
 
-    const row = page.getByText("Sinsy sings the lyrics in");
+    const row = page.getByText("The lyrics are sung in");
     await expect(row, "no language row while no part is sung by Sinsy").toHaveCount(0);
 
     await app.setVoice("Bass", "sinsy");
     await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(1);
     await app.waitReady("Bass");
-    await expect(row).toHaveText("Sinsy sings the lyrics in English (Great Britain) (guessed from the lyrics)");
+    await expect(row).toHaveText("The lyrics are sung in English (Great Britain) (guessed from the lyrics)");
 
     const change = await page.getByRole("button", { name: "Change lyrics language", exact: true }).boundingBox();
     expect(change?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET);
@@ -79,11 +79,13 @@ test("the score's language and a part's own language choose what Sinsy sings in"
     expect(await scanDialog(page), "the language picker").toEqual([]);
     expect(await targetProblems(page, { within: 'ul[aria-label="Languages"]' })).toEqual([]);
     await pickLanguage(page, "Lyrics language", "spanish", "Spanish (Spain)");
-    await expect(row).toHaveText("Sinsy sings the lyrics in Spanish (Spain)");
+    await expect(row).toHaveText("The lyrics are sung in Spanish (Spain)");
     await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(2);
     await app.waitAllReady();
     expect(dictionaries).toEqual(["es_dict"]);
-    expect(await app.playedAudioSha256("Soprano"), "an oddvoices part is not sung again").toBe(soprano);
+    // The oddvoices parts now sing their words in Spanish too (oddvoices-other-scripts), but the fake oddvoices sings
+    // a tone that doesn't depend on the words.
+    expect(await app.playedAudioSha256("Soprano"), "an oddvoices part keeps its notes").toBe(soprano);
     await expect(page.getByRole("button", { name: "Change lyrics language", exact: true })).toBeFocused();
 
     // A second Sinsy part follows the score, then gets its own language from its menu.

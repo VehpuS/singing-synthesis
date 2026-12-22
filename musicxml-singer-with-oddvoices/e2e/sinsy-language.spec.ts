@@ -36,8 +36,9 @@ test("a Hebrew score's Sinsy parts download the Hebrew dictionary once", async (
     await app.open();
     await app.uploadScoreText("hebrew.musicxml", HEBREW_SCORE);
     await app.waitAllReady();
-    expect(dictionaries, "no dictionary before a part chooses Sinsy").toEqual([]);
-    await expect(app.nonLatinLyricsNote("Bass"), "an oddvoices voice sings Hebrew on ah").toBeVisible();
+    // The oddvoices parts already need it, for their words' pronunciation (oddvoices-other-scripts 4.1).
+    expect(dictionaries, "the Hebrew dictionary, once for the oddvoices parts").toEqual(["he_dict"]);
+    await expect(app.nonLatinLyricsNote("Bass"), "the note on an oddvoices part's Hebrew words").toBeVisible();
 
     for (const part of ["Bass", "Tenor"]) {
         const before = await app.playedAudioSha256(part);
@@ -47,7 +48,7 @@ test("a Hebrew score's Sinsy parts download the Hebrew dictionary once", async (
         await app.waitReady(part);
     }
 
-    expect(dictionaries, "the Hebrew dictionary, once for both parts").toEqual(["he_dict"]);
+    expect(dictionaries, "the Hebrew dictionary, still once").toEqual(["he_dict"]);
     await expect(app.nonLatinLyricsNote("Bass"), "Sinsy sings the Hebrew words").toHaveCount(0);
     await expect(app.nonLatinLyricsNote("Soprano")).toBeVisible();
     expect((await app.lyrics("Bass")).split(" ")[0]).toBe("לָה");
@@ -91,7 +92,7 @@ test("a Hebrew word in an English score downloads the Hebrew dictionary for that
     await expect.poll(() => app.playedAudioSha256("Soprano"), { timeout: 60_000 }).not.toBe(before);
     await app.waitReady("Soprano");
 
-    await expect(page.getByText("Sinsy sings the lyrics in")).toContainText("English (Great Britain)");
+    await expect(page.getByText("The lyrics are sung in")).toContainText("English (Great Britain)");
     expect(dictionaries).toEqual(["he_dict"]);
     expect((await app.lyrics("Soprano")).split(" ")).toContain("שִׁיר");
     expect(errors).toEqual([]);

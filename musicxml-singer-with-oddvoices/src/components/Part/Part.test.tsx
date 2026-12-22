@@ -105,6 +105,92 @@ describe("Part", () => {
         expect(screen.queryByText(/This voice reads only English letters/)).toBeNull();
     });
 
+    // openspec/changes/oddvoices-other-scripts task 4.2.
+    const HEBREW_USCORE = "voice he\nnote 960 לָה 69 0 0 0 0 0";
+    const SOPRANO = { partIdx: 0, partName: "Soprano", voice: 1, chordLevel: 1, largestChordLvl: 1, numVoices: 1 };
+
+    it("says an oddvoices voice sings non-English words with English sounds", () => {
+        render(
+            <Part
+                splitIndex={0}
+                output={{ lyrics: "ah", events: [] }}
+                splitParams={SOPRANO}
+                hasNonLatinLyrics
+                uscore={HEBREW_USCORE}
+                lyricsEvents={[]}
+                setOddVoiceOutputs={vi.fn()}
+                setCustomVoicePerPart={vi.fn()}
+            />
+        );
+        expect(screen.getByText(/This voice sings this part’s words with English sounds/)).toBeTruthy();
+        expect(screen.queryByText(/This voice reads only English letters/)).toBeNull();
+    });
+
+    it("says the same of Spanish words, in Latin letters", () => {
+        render(
+            <Part
+                splitIndex={0}
+                output={{ lyrics: "can", events: [] }}
+                splitParams={SOPRANO}
+                uscore={"voice es\nnote 960 can 69 0 0 0 0 0"}
+                lyricsEvents={[]}
+                setOddVoiceOutputs={vi.fn()}
+                setCustomVoicePerPart={vi.fn()}
+            />
+        );
+        expect(screen.getByText(/This voice sings this part’s words with English sounds/)).toBeTruthy();
+    });
+
+    it("says nothing about sounds for English words, or when Sinsy sings the part", () => {
+        const { unmount } = render(
+            <Part
+                splitIndex={0}
+                output={{ lyrics: "la", events: [] }}
+                splitParams={SOPRANO}
+                uscore={"voice en\nnote 960 la 69 0 0 0 0 0"}
+                lyricsEvents={[]}
+                setOddVoiceOutputs={vi.fn()}
+                setCustomVoicePerPart={vi.fn()}
+            />
+        );
+        expect(screen.queryByText(/English sounds/)).toBeNull();
+        unmount();
+        render(
+            <Part
+                splitIndex={0}
+                output={{ lyrics: "ah", events: [] }}
+                splitParams={SOPRANO}
+                uscore={HEBREW_USCORE}
+                customVoiceForPart={Voice.sinsy}
+                lyricsEvents={[]}
+                setOddVoiceOutputs={vi.fn()}
+                setCustomVoicePerPart={vi.fn()}
+            />
+        );
+        expect(screen.queryByText(/English sounds/)).toBeNull();
+    });
+
+    it("says when the words' pronunciation couldn't be loaded, with Retry", async () => {
+        const onRetryPronunciation = vi.fn();
+        render(
+            <Part
+                splitIndex={0}
+                output={{ lyrics: "ah", events: [] }}
+                splitParams={SOPRANO}
+                uscore={HEBREW_USCORE}
+                pronunciationFailed
+                onRetryPronunciation={onRetryPronunciation}
+                lyricsEvents={[]}
+                setOddVoiceOutputs={vi.fn()}
+                setCustomVoicePerPart={vi.fn()}
+            />
+        );
+        expect(screen.getByText(/couldn’t load how to pronounce this part’s words/)).toBeTruthy();
+        expect(screen.queryByText(/English sounds/)).toBeNull();
+        await userEvent.click(screen.getByRole("button", { name: "Retry pronunciation for Soprano" }));
+        expect(onRetryPronunciation).toHaveBeenCalled();
+    });
+
     it("shows why the part's audio could not be generated", () => {
         render(
             <Part

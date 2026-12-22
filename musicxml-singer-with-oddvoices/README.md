@@ -50,6 +50,7 @@ Each part is read from the score into two inputs (`src/oddVoiceJSON/`, `src/sins
 - The module runs in a web worker (`src/oddvoices/oddvoices.worker.ts`), so synthesis never blocks the UI. `src/oddvoices/oddvoicesClient.ts` is the promise-based API used by the app.
 - Each voice file (60-95 MB) is downloaded and parsed once per page load and cached inside the module. Only the default voice (`air`) is fetched on startup; other voices are fetched the first time a part uses them.
 - The pronunciation dictionary is parsed once, when the worker starts.
+- OddVoices reads only English spelling, so a syllable in another language (any writing system, by its Sinsy language) is sent as a pronunciation instead (`src/oddvoices/pronouncedLyrics.ts`): the Sinsy worker's eSpeak NG gives its IPA (`sinsy_phonemes` in `singer/uscore.c`), `src/oddvoices/ipaToXsampa.ts` maps that onto OddVoices' 39 English phonemes with one vowel per syllable, and OddVoices sings the X-SAMPA between slashes (`/SA/`). The syllables and languages come from the part's uscore, so the lyrics language row, a part's own language, a word's language and edited lyrics all apply. English parts are sent as before and never start the Sinsy worker. Pronunciations are fetched once per session; if the worker or a dictionary can't be fetched, the part is sung as written and its card offers Retry.
 
 ### Sinsy
 

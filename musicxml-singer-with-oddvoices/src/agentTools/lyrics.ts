@@ -1,10 +1,16 @@
 // What get_lyrics returns and how edit_lyrics changes a part (openspec/changes/agent-access, task A.4): the same
 // lyrics, word languages and restore as the part's "Edit lyrics" dialog, so an agent's edit is one a person could make.
 
-import { type ScorePart, lyricsWords, shownLyrics, withEditedLyrics } from "../components/App/readScore";
+import {
+    type ScorePart,
+    lyricsWords,
+    shownLyrics,
+    withEditedLyrics,
+    wordsFollowLanguage,
+} from "../components/App/readScore";
 import { syllableHint } from "../components/Part/syllableHint";
 import { type WordLanguages, sameWordLanguages } from "../components/Part/wordLanguages";
-import { Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
+import { Voice } from "../oddvoices/oddvoicesUtils";
 import { lyricsToSyllables } from "../sinsyInput";
 import { resolveLanguage } from "./resolve";
 import type { ToolPartStatus } from "./scoreSummary";
@@ -31,10 +37,11 @@ const isEdited = (part: ScorePart) =>
 
 /** A part's lyrics as its "Edit lyrics" dialog shows them, with the hint the dialog gives when the count is off. */
 export const partLyrics = (part: ScorePart, name: string, voice: Voice, status: ToolPartStatus): PartLyrics => {
-    const sungBySinsy = voiceEngine(voice) === "sinsy";
-    const { lyrics } = shownLyrics(part, sungBySinsy);
+    // As the dialog: the syllables as written, each word with its language, where the language matters to the voice.
+    const followsLanguage = wordsFollowLanguage(part, voice);
+    const { lyrics } = shownLyrics(part, followsLanguage);
     const edited = isEdited(part);
-    if (!sungBySinsy) return { part: name, voice, lyrics, edited, status };
+    if (!followsLanguage) return { part: name, voice, lyrics, edited, status };
     const words = lyricsWords(part, lyrics, part.wordLanguageOverrides ?? {}).map((word, i) => ({
         word: i + 1,
         text: word.text,
@@ -67,14 +74,8 @@ export const editedPart = (part: ScorePart, name: string, voice: Voice, edit: Ly
     if (lyrics !== undefined && (typeof lyrics !== "string" || !lyrics.trim())) {
         throw new Error("The lyrics are empty. To put back the score's lyrics, pass restore: true.");
     }
-    const sungBySinsy = voiceEngine(voice) === "sinsy";
-    if (word_languages !== undefined && !sungBySinsy) {
-        throw new Error(
-            `${name} is sung by "${voice}", which sings English letters only. ` +
-                'Set its voice to "sinsy" with update_parts to choose languages for words.'
-        );
-    }
-    const shown = shownLyrics(part, sungBySinsy);
+    // Word languages count for every voice: Sinsy sings each word in its language, oddvoices pronounces it in it.
+    const shown = shownLyrics(part, wordsFollowLanguage(part, voice) || word_languages !== undefined);
     const target = restore ? (shown.scoreLyrics ?? part.generatedLyrics) : (lyrics ?? shown.lyrics);
     const choices: Record<number, string> = restore ? {} : { ...part.wordLanguageOverrides };
     if (word_languages !== undefined) {

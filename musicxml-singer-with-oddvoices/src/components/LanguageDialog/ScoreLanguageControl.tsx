@@ -6,7 +6,7 @@ import { LanguageDialog } from ".";
 import { languageName } from "./languageNames";
 
 export interface ScoreLanguageControlProps {
-    /** The language Sinsy sings the score's lyrics in. */
+    /** The language the score's lyrics are sung in, by Sinsy and by oddvoices' pronunciation. */
     language: string;
     /** Whether it is the app's guess from the lyrics, not the user's choice. */
     guessed: boolean;
@@ -14,9 +14,9 @@ export interface ScoreLanguageControlProps {
 }
 
 /**
- * The score's lyrics language for Sinsy (sinsy-languages 5.2), above the parts while any part is sung by Sinsy: the
- * language, whether it was guessed, and a button that opens the language picker. A part can still have its own
- * language, from its "More actions" menu.
+ * The score's lyrics language (sinsy-languages 5.2), above the parts while it matters to any part (sung by Sinsy, or by
+ * oddvoices on words that aren't English; oddvoices-other-scripts 4.5): the language, whether it was guessed, and a
+ * button that opens the language picker. A part can still have its own language, from its "More actions" menu.
  */
 export const ScoreLanguageControl: React.FC<ScoreLanguageControlProps> = ({ language, guessed, onChange }) => {
     const [open, setOpen] = React.useState(false);
@@ -24,7 +24,7 @@ export const ScoreLanguageControl: React.FC<ScoreLanguageControlProps> = ({ lang
     return (
         <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 2, rowGap: 0.5 }}>
             <Typography variant="body2" color="text.secondary">
-                Sinsy sings the lyrics in{" "}
+                The lyrics are sung in{" "}
                 <Typography component="strong" variant="body2" color="text.primary" fontWeight={500}>
                     {languageName(language)}
                 </Typography>

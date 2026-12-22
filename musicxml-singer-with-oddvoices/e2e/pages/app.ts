@@ -356,8 +356,9 @@ export class AppPage {
   }
 
   /** The note a part shows when its voice cannot read the score's letters and sings the words on "ah". */
+  /** The note on a part whose non-English words an oddvoices voice sings with English sounds (oddvoices-other-scripts). */
   nonLatinLyricsNote(name: string): Locator {
-    return this.part(name).getByText(/reads only English letters/);
+    return this.part(name).getByText(/sings this part.s words with English sounds/);
   }
 
   /** A part's lyrics, read from its lyrics dialog, which is then cancelled. */

@@ -48,7 +48,7 @@ export const ENGINES: readonly Engine[] = [
     {
         name: "OddVoices",
         voices: ["air", "cicada", "quake"],
-        languages: "American English",
+        languages: "American English; words in other languages are sung with English sounds",
         sound: "three sampled voices",
         url: "https://oddvoices.org/",
     },
@@ -75,8 +75,8 @@ export const STEPS: readonly string[] = [
     `Open ${SITE_URL}.`,
     'Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".',
     "Wait while each part is sung; each part's card shows its progress.",
-    "Pick a part's voice with its Voice control. Choose Sinsy for lyrics that aren't English.",
-    'For Sinsy parts, use "Change lyrics language" for the whole score, or "Lyrics language" in a part\'s menu.',
+    "Pick a part's voice with its Voice control. Choose Sinsy to sing lyrics that aren't English as the language does.",
+    'For lyrics that aren\'t English, use "Change lyrics language" for the whole score, or "Lyrics language" in a part\'s menu.',
     "Press Play to hear the parts together; mute, solo or turn down a part with its controls.",
     'Save a part with "Download audio (.wav)" in its menu.',
 ];
@@ -86,7 +86,7 @@ export const LIMITS: readonly string[] = [
     "There is no server, account or API: everything happens in the browser tab.",
     "It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.",
     "The voices are synthetic and sound robotic; they are for learning, not for a recording.",
-    "OddVoices sings American English only; other languages need the Sinsy voice.",
+    "OddVoices sings other languages with American English sounds, so some words come out approximate; the Sinsy voice sings them as the language does.",
 ];
 
 export const PRIVACY =
@@ -129,7 +129,7 @@ export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.j
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
  */
-export const SKILL = { name: "singing-synthesis", version: "1.6.0" } as const;
+export const SKILL = { name: "singing-synthesis", version: "1.7.0" } as const;
 
 /** The skill's file on the site, at its current version (released versions stay served unchanged). */
 export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;

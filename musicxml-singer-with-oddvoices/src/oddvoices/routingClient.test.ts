@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createRoutingClient } from "./routingClient";
 import { Voice, allVoices, voiceEngine, voiceGroups } from "./oddvoicesUtils";
 import type { OddVoicesEngineClient, SinsyEngineClient, SynthesisInput } from "./synthesisClient";
+import { EventType } from "../oddVoiceJSON/oddVoiceHelpers";
 
 const INPUT: SynthesisInput = { oddVoiceJson: { lyrics: "la", events: [] }, uscore: "voice en\nnote 960 la 69 0 0 0 0 0" };
 const ODDVOICES_WAV = new Uint8Array([1]);
@@ -23,7 +24,9 @@ const sinsyEngines = () => {
         const engine: SinsyEngineClient = {
             init: vi.fn(() => (state.failing ? Promise.reject(new Error("Failed to fetch sinsy_wasm.wasm")) : Promise.resolve())),
             sing: vi.fn(() => Promise.resolve(SINSY_WAV)),
-            phonemes: vi.fn(() => Promise.resolve([])),
+            phonemes: vi.fn((_: string, syllables: readonly string[]) =>
+                state.failing ? Promise.reject(new Error("Failed to fetch he_dict.gz")) : Promise.resolve(syllables.map(() => "l|ˈa"))
+            ),
             terminate: vi.fn(),
         };
         made.push(engine);
@@ -118,5 +121,45 @@ describe("createRoutingClient", () => {
         createRoutingClient({ oddvoices, sinsy: sinsy.create }).terminate();
         expect(oddvoices.terminate).toHaveBeenCalled();
         expect(sinsy.create).not.toHaveBeenCalled();
+    });
+
+    // openspec/changes/oddvoices-other-scripts task 4.1.
+    const NOTE_ON = { type: EventType.NoteOn, time: 0, frequency: 440, formantShift: 1, phonemeSpeed: 1 };
+    const HEBREW: SynthesisInput = {
+        oddVoiceJson: { lyrics: "ah ah", events: [NOTE_ON, { ...NOTE_ON, time: 1 }] },
+        uscore: "voice he\nnote 960 לָה 69 0 0 0 0 0\nnote 960 לוֹ 69 0 0 0 0 0",
+    };
+
+    it("sings an oddvoices part's Hebrew words as Sinsy's engine pronounces them, fetching each once", async () => {
+        const oddvoices = oddvoicesEngine();
+        const sinsy = sinsyEngines();
+        const client = createRoutingClient({ oddvoices, sinsy: sinsy.create });
+        expect(await client.sing(HEBREW, Voice.air)).toBe(ODDVOICES_WAV);
+        await client.sing(HEBREW, Voice.cicada);
+
+        expect(sinsy.made).toHaveLength(1);
+        expect(sinsy.made[0].phonemes).toHaveBeenCalledTimes(1);
+        expect(sinsy.made[0].phonemes).toHaveBeenCalledWith("he", ["לָה", "לוֹ"]);
+        expect(sinsy.made[0].sing).not.toHaveBeenCalled();
+        expect(oddvoices.sing).toHaveBeenCalledWith({ ...HEBREW.oddVoiceJson, lyrics: "/lA/ /lA/" }, Voice.air);
+    });
+
+    it("sings the words as before, and says so, when their pronunciation can't be fetched", async () => {
+        const oddvoices = oddvoicesEngine();
+        const sinsy = sinsyEngines();
+        sinsy.state.failing = true;
+        const onPronunciationFailed = vi.fn();
+        const client = createRoutingClient({ oddvoices, sinsy: sinsy.create, onPronunciationFailed });
+        expect(await client.sing(HEBREW, Voice.air)).toBe(ODDVOICES_WAV);
+        expect(oddvoices.sing).toHaveBeenCalledWith(HEBREW.oddVoiceJson, Voice.air);
+        expect(onPronunciationFailed).toHaveBeenCalledWith(HEBREW, expect.any(Error));
+        expect(client.pronunciationFailed(HEBREW)).toBe(true);
+        expect(client.pronunciationFailed(INPUT)).toBe(false);
+
+        // Retry asks again.
+        sinsy.state.failing = false;
+        await client.sing(HEBREW, Voice.air);
+        expect(oddvoices.sing).toHaveBeenLastCalledWith({ ...HEBREW.oddVoiceJson, lyrics: "/lA/ /lA/" }, Voice.air);
+        expect(client.pronunciationFailed(HEBREW)).toBe(false);
     });
 });

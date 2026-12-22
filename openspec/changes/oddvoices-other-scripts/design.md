@@ -33,7 +33,9 @@ The user chose (Dec 22, "Every non-English word") between A, syllables in anothe
 
 ### 4. When the phonemes are fetched
 
-The routing client asks for phonemes just before an oddvoices part sings, only when the part has such syllables, and caches them per language and syllable for the session. The score reader stays synchronous and eSpeak-free. If the Sinsy module or dictionary fails to load, the part sings on "ah" as today and the card's note says the words couldn't be pronounced, with Retry.
+The routing client asks for phonemes just before an oddvoices part sings (`pronouncedLyrics.ts`), only when the part has non-English syllables, and caches them per language and syllable for the session. The syllables and their languages come from the part's uscore (`syllablesOfUscore`: one per note that is not a melisma's held note), since the uscore already follows the score's language, the part's own, the user's choice for single words and edited lyrics; the lyrics are rebuilt one word per syllable, which lines up with the notes oddvoices starts (a mismatch keeps today's lyrics and is logged). The score reader stays synchronous and eSpeak-free. If the Sinsy module or dictionary fails to load, the part sings its words as today and `onPronunciationFailed` tells the app, for the card's note with Retry (task 4.2).
+
+Because oddvoices now reads the uscore's syllables and languages, a new lyrics language sings an oddvoices part again when its words aren't English (`useGenerateAudio`, `pronunciationKey`); another uscore with the same syllables does not. A Hebrew score on oddvoices voices downloads the Sinsy module and the Hebrew dictionary when it is read.
 
 ### 5. What the card says
 

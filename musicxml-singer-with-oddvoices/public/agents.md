@@ -9,8 +9,8 @@ The person you're helping can read how to use it in the app's Help (the Help but
 1. Open https://vehpus.github.io/singing-synthesis/.
 2. Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".
 3. Wait while each part is sung; each part's card shows its progress.
-4. Pick a part's voice with its Voice control. Choose Sinsy for lyrics that aren't English.
-5. For Sinsy parts, use "Change lyrics language" for the whole score, or "Lyrics language" in a part's menu.
+4. Pick a part's voice with its Voice control. Choose Sinsy to sing lyrics that aren't English as the language does.
+5. For lyrics that aren't English, use "Change lyrics language" for the whole score, or "Lyrics language" in a part's menu.
 6. Press Play to hear the parts together; mute, solo or turn down a part with its controls.
 7. Save a part with "Download audio (.wav)" in its menu.
 
@@ -24,10 +24,10 @@ In a browser that offers WebMCP (`document.modelContext`, in Chrome behind a fla
 - `load_musicxml`: Opens a MusicXML score the user gave you, replacing any open score, and starts singing every part. Use when the user shares the text of an uncompressed MusicXML file (.musicxml or .xml). For a compressed .mxl file, use its web address with load_score_from_url, or ask the user to upload it in the page. Inputs: `file_name`; `musicxml`; `discard_edits` (optional).
 - `load_score_from_url`: Opens a MusicXML score from a web address, replacing any open score, and starts singing every part. Use when the user gives a link to a MusicXML file (.musicxml, .xml or compressed .mxl). Many sites don't let other pages read their files; then ask the user to download it and upload it. Inputs: `url`; `discard_edits` (optional).
 - `get_score`: Reports the open score's parts with their voices, languages, readiness and mixer settings, and where playback is. Use before changing or downloading parts, or to check whether parts have finished singing.
-- `update_parts`: Changes one or more parts at once: the voice that sings each, the language a Sinsy part sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'. Inputs: `parts` (a list of: `part`, `voice`, `lyrics_language`, `muted`, `solo`, `volume`).
-- `set_score_language`: Sets the language Sinsy sings the whole score's lyrics in, for every Sinsy part without a language of its own, and waits until they are sung again. Use when the app guessed the score's language wrong. Inputs: `language`.
-- `get_lyrics`: Reads a part's lyrics as the user would edit them, with how many syllables a Sinsy part sings and the language of each word. Use before edit_lyrics, or when the user asks what a part sings. Inputs: `part`.
-- `edit_lyrics`: Changes the words a part sings, puts back the score's own, or sets the language a Sinsy part sings single words in, then waits until the part is sung again. Use for requests like 'make the alto sing la' or 'sing this word in Spanish'. Inputs: `part`; `lyrics` (optional); `restore` (optional); `word_languages` (optional) (a list of: `word`, `language`).
+- `update_parts`: Changes one or more parts at once: the voice that sings each, the language each sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'. Inputs: `parts` (a list of: `part`, `voice`, `lyrics_language`, `muted`, `solo`, `volume`).
+- `set_score_language`: Sets the language the whole score's lyrics are sung in, for every part without a language of its own (Sinsy sings in it; oddvoices pronounces the words in it with English sounds), and waits until they are sung again. Use when the app guessed the score's language wrong. Inputs: `language`.
+- `get_lyrics`: Reads a part's lyrics as the user would edit them, with how many syllables it sings and the language of each word when it is sung in a language. Use before edit_lyrics, or when the user asks what a part sings. Inputs: `part`.
+- `edit_lyrics`: Changes the words a part sings, puts back the score's own, or sets the language single words are sung in, then waits until the part is sung again. Use for requests like 'make the alto sing la' or 'sing this word in Spanish'. Inputs: `part`; `lyrics` (optional); `restore` (optional); `word_languages` (optional) (a list of: `word`, `language`).
 - `control_playback`: Plays, pauses or stops all parts together, or moves to a time or a bar in the score. Use when the user wants to hear the score or a part, or to start from a later point. Inputs: `action`: play, pause, stop, seek; `seconds` (optional); `bar` (optional).
 - `download_part`: Saves a part to the user's downloads, as its sung audio or as the input the singer used. Use when the user wants a rehearsal track or the data behind a part. Inputs: `part`; `format`: wav, json.
 
@@ -38,4 +38,4 @@ The tools that need a score are offered once one is loaded, and `download_part` 
 - There is no server, account or API: everything happens in the browser tab.
 - It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.
 - The voices are synthetic and sound robotic; they are for learning, not for a recording.
-- OddVoices sings American English only; other languages need the Sinsy voice.
+- OddVoices sings other languages with American English sounds, so some words come out approximate; the Sinsy voice sings them as the language does.

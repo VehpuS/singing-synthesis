@@ -5,7 +5,7 @@ import { useGenerateAudio } from "./useGenerateAudio";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import type { SynthesisInput } from "../../oddvoices/synthesisClient";
 
-const { sing } = vi.hoisted(() => ({ sing: vi.fn() }));
+const { sing, pronunciationFailed } = vi.hoisted(() => ({ sing: vi.fn(), pronunciationFailed: vi.fn() }));
 
 vi.mock("../../oddvoices", () => ({
     DEFAULT_VOICE: "air",
@@ -14,6 +14,7 @@ vi.mock("../../oddvoices", () => ({
         isLoadingVoice: false,
         voiceLoadingFailed: false,
         generateVoice: sing,
+        pronunciationFailed,
     }),
 }));
 
@@ -23,6 +24,7 @@ const AIR_AUDIO = new Uint8Array([1]);
 describe("useGenerateAudio", () => {
     beforeEach(() => {
         sing.mockReset();
+        pronunciationFailed.mockReset();
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
     });
 
@@ -56,21 +58,32 @@ describe("useGenerateAudio", () => {
         expect(sing).toHaveBeenCalledTimes(3);
     });
 
-    it("sings a part again only when its own engine's input changes (sinsy-languages 5.2)", async () => {
+    it("sings a part again only when what its own engine reads changes (sinsy-languages 5.2)", async () => {
         sing.mockResolvedValue(AIR_AUDIO);
         const { result } = renderHook(() => useGenerateAudio());
         const spanish: SynthesisInput = { ...INPUT_A, uscore: INPUT_A.uscore.replace("voice en", "voice es") };
 
+        const higher: SynthesisInput = { ...INPUT_A, uscore: INPUT_A.uscore.replace(" 69 ", " 71 ") };
+        const american: SynthesisInput = { ...INPUT_A, uscore: INPUT_A.uscore.replace("voice en", "voice en-US") };
+
         await act(() => result.current.generateAudioForPart(INPUT_A, 0, Voice.air));
-        let outcome;
-        await act(async () => {
-            outcome = await result.current.generateAudioForPart(spanish, 0, Voice.air);
-        });
-        expect(outcome, "another lyrics language leaves an oddvoices part as it is").toEqual({ ok: "skipped" });
+        for (const [input, why] of [
+            [higher, "another uscore with the same syllables"],
+            [american, "another English"],
+        ] as const) {
+            let outcome;
+            await act(async () => {
+                outcome = await result.current.generateAudioForPart(input, 0, Voice.air);
+            });
+            expect(outcome, `${why} leaves an oddvoices part as it is`).toEqual({ ok: "skipped" });
+        }
+        // oddvoices pronounces words in another language as that language does (oddvoices-other-scripts 4.1).
+        await act(() => result.current.generateAudioForPart(spanish, 0, Voice.air));
+        expect(sing).toHaveBeenCalledTimes(2);
 
         await act(() => result.current.generateAudioForPart(INPUT_A, 1, Voice.sinsy));
         await act(() => result.current.generateAudioForPart(spanish, 1, Voice.sinsy));
-        expect(sing).toHaveBeenCalledTimes(3);
+        expect(sing).toHaveBeenCalledTimes(4);
         expect(sing).toHaveBeenLastCalledWith(spanish, Voice.sinsy);
     });
 
@@ -232,5 +245,25 @@ describe("useGenerateAudio", () => {
         await act(() => result.current.generateAudioForPart(higher, 0, Voice.sinsy));
         expect(sing).toHaveBeenCalledTimes(2);
         expect(sing).toHaveBeenLastCalledWith(higher, Voice.sinsy);
+    });
+
+    it("reports a part sung without its words' pronunciation, and sings it again on Retry (oddvoices-other-scripts 4.2)", async () => {
+        sing.mockResolvedValue(AIR_AUDIO);
+        pronunciationFailed.mockReturnValue(true);
+        const { result } = renderHook(() => useGenerateAudio());
+        await act(() => result.current.generateAudioForPart(INPUT_A, 0, Voice.air));
+        expect(result.current.pronunciationFailures[0]).toBe(true);
+
+        pronunciationFailed.mockReturnValue(false);
+        await act(() => result.current.retryPronunciation(0));
+        expect(sing).toHaveBeenCalledTimes(2);
+        expect(sing).toHaveBeenLastCalledWith(INPUT_A, Voice.air);
+        expect(result.current.pronunciationFailures[0]).toBe(false);
+
+        let outcome;
+        await act(async () => {
+            outcome = await result.current.retryPronunciation(0);
+        });
+        expect(outcome, "nothing to retry once the words are pronounced").toEqual({ ok: "skipped" });
     });
 });
