@@ -252,10 +252,10 @@ describe("useSinger closeScore", () => {
       result.current.loadScore(
         "language-he.musicxml",
         sample("language-he.musicxml"),
-        { voice: Voice.sinsy },
       );
     });
     await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(1));
+    act(() => result.current.setCustomVoicePerPart([Voice.sinsy]));
     const version = result.current.scoreVersion;
 
     act(() => result.current.closeScore());
