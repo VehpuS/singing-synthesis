@@ -47,7 +47,7 @@ export const GUIDE: readonly GuideSection[] = [
                 "MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files and compressed .mxl files. It can't read PDFs or pictures of sheet music."
             ),
             p(
-                "To hear another sample or start on another score, choose **Close score** below the parts. The page goes back to the start, where the samples and Upload are."
+                "To hear another sample or start on another score, choose **Choose another score** below the parts. The page goes back to the start, where the samples and Upload are."
             ),
             p(
                 "Each sample has a link that opens the app with it already loaded, for example [the choir sample](./?sample=satb-short), which is handy to send to someone."

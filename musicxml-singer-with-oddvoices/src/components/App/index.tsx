@@ -350,7 +350,7 @@ function App() {
                 onClick={startOver}
                 sx={{ alignSelf: "center" }}
               >
-                Close score
+                Choose another score
               </Button>
             </Box>
           )}

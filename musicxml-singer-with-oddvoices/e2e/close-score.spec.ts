@@ -3,10 +3,10 @@ import { expect, test } from "@playwright/test";
 import { collectPageErrors } from "./helpers/page-errors";
 import { AppPage } from "./pages/app";
 
-// language-demo-samples F.2: in an app added to an iPhone's Home Screen there is no reload, so "Close score" below the
+// language-demo-samples F.2: in an app added to an iPhone's Home Screen there is no reload, so "Choose another score" below the
 // parts is the way back to the samples. It also drops a ?sample= link's sample, so a reload doesn't bring it back.
 
-test("Close score goes back to the start, where another sample can be loaded", async ({ page }) => {
+test("Choose another score goes back to the start, where another sample can be loaded", async ({ page }) => {
     const errors = collectPageErrors(page);
     const app = new AppPage(page);
     await page.goto("./?sample=satb-short");
