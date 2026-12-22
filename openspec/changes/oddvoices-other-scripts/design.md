@@ -20,10 +20,14 @@ A table in `src/oddvoices/` maps each IPA symbol eSpeak can give (stress, length
 
 - *Alternative: send IPA and let oddvoices fall back.* oddvoices reads only its own X-SAMPA set.
 
-### 3. Which syllables (the user's choice)
+### 3. Which syllables: every non-English syllable (the user's choice, Dec 22)
 
-- **A (default in this plan):** syllables in another writing system only, as L.3 asks. English letters keep oddvoices' own English reading, so an English score sings exactly as today.
-- **B:** every syllable whose language (`wordLanguage`) is not English, Latin letters included, so a Spanish score on an oddvoices voice sings "can-ta-mos" with Spanish vowels instead of English spelling ("kan-tuh-mohs"). Better Spanish, Italian and German, but it changes how every non-English Latin-script score sounds on oddvoices today.
+The user chose (Dec 22, "Every non-English word") between A, syllables in another writing system only, and B, every syllable whose language (`wordLanguage`) is not English. B it is: a Spanish score on an oddvoices voice sings "can-ta-mos" with Spanish vowels instead of English spelling ("kan-tuh-mohs"), and Hebrew, Russian or Japanese words get their own sounds instead of "ah".
+
+- English syllables (language `en` or any `en-*`) are sent as written, so an English score sings exactly as today and asks for no phonemes.
+- A non-English syllable whose mapping has no vowel, or every syllable when the pronunciation can't be loaded, falls back to what it gets today: as written if it has letters a to z, "ah" otherwise.
+- This changes how every non-English Latin-script score sounds on oddvoices voices today; that is the point of the choice.
+- *Alternative A (other writing systems only):* what L.3 asked, and leaves Latin-script scores untouched, but Spanish, Italian and German keep English spelling rules.
 
 ### 4. When the phonemes are fetched
 
@@ -31,7 +35,7 @@ The routing client asks for phonemes just before an oddvoices part sings, only w
 
 ### 5. What the card says
 
-The note on a part whose voice is an oddvoices voice and whose words are in another writing system becomes: "This voice sings this part's words with English sounds, so some come out approximate. The Sinsy voice sings them as the language does." It keeps today's place and style at all three layouts.
+The note on a part whose voice is an oddvoices voice and whose words are not English (in any writing system) becomes: "This voice sings this part's words with English sounds, so some come out approximate. The Sinsy voice sings them as the language does." It keeps today's place and style at all three layouts.
 
 ## Risks / Trade-offs
 
@@ -41,5 +45,5 @@ The note on a part whose voice is an oddvoices voice and whose words are in anot
 
 ## Manual device checks
 
-- Listen on a phone and on desktop to a Hebrew and a Russian part on an oddvoices voice: words recognisable, on their notes.
+- Listen on a phone and on desktop to a Hebrew, a Russian and a Spanish part on an oddvoices voice: words recognisable, on their notes.
 - Card note readable in phone portrait, phone landscape and desktop, and with the largest text size.

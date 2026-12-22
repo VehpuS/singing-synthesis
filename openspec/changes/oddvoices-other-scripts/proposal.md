@@ -12,13 +12,12 @@ oddvoices already takes pronunciations directly: a word written in X-SAMPA betwe
 
 - The Sinsy module exports a second function that gives eSpeak's IPA for a syllable in a language, and the Sinsy worker answers a new `phonemes` request with it (the same module and dictionary download as singing).
 - A table maps eSpeak's IPA onto oddvoices' phonemes (nearest sound: `χ` and `ħ` to `h`, `x` to `h`, `ʁ` to `r`, `y` to `i`, palatalisation and tone marks dropped...), so each syllable becomes one X-SAMPA word between slashes with one vowel.
-- When an oddvoices voice sings a part whose syllables are in another writing system, the app first asks the Sinsy worker for those syllables' phonemes, then sends oddvoices the lyrics with each such syllable as its X-SAMPA word instead of "ah". English syllables in the same part are sent as today.
+- When an oddvoices voice sings a part whose syllables are not English (in any writing system, design Decision 3, chosen by the user Dec 22), the app first asks the Sinsy worker for those syllables' phonemes, then sends oddvoices the lyrics with each such syllable as its X-SAMPA word, instead of "ah" (other writing systems) or English spelling (Spanish, German...). English syllables are sent as today.
 - The part card's note changes to say the voice sings the words with English sounds, and the Help guide says so too.
 - Tests: unit tests for the IPA map (every symbol eSpeak gives for the app's sample languages maps, each result has exactly one vowel), the lyrics builder, the worker request; the smoke test checks the export; a fast-lane scenario that a Hebrew part on an oddvoices voice asks for phonemes and sings; a full-lane one that it sings with sound.
 
 Out of scope:
 
-- Languages written in Latin letters (Spanish, German, Italian...): oddvoices reads them with English spelling today. The same path could send their phonemes too; that is design Decision 3, the user's choice.
 - Changing oddvoices itself or its voices (no new phonemes).
 - Showing the X-SAMPA in "Edit lyrics" (it keeps showing the score's own syllables).
 - A hand-written transliteration per writing system (design Decision 1 explains why not).
