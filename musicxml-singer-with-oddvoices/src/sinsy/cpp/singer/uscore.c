@@ -8,7 +8,8 @@
  *   note <ticks> <lyric> <midi pitch> <accent> <staccato> <tie> <slur> <syllabic> [breath]
  *   rest <ticks>
  * Ticks are 960 per beat at the tempo given. Tied notes (tie 1 to tie 2) are joined into one note at the last pitch,
- * their lyrics run together. The CLI's "resample" command is not read: the app never sends it. */
+ * their lyrics run together. The CLI's "resample" command is not read: the app never sends it.
+ * It also exports sinsy_phonemes, eSpeak's pronunciation of a syllable, for the oddvoices voices (end of file). */
 #include "config.h"
 
 #include <emscripten.h>
@@ -162,4 +163,48 @@ EMSCRIPTEN_KEEPALIVE int sinsy_sing_uscore(char *uscorePath, char *wavPath, char
 	bool written = write_wav(wavPath, data, frames, rate);
 	free(data);
 	return written ? 0 : 1;
+}
+
+static bool phonemes_ready;
+static char phonemes_out[MAX_WORD];
+
+// eSpeak's pronunciation of `text` in the eSpeak voice `voice`, in IPA with "|" between phonemes (stress marks stay
+// on the phoneme they come before), for the oddvoices voices (openspec/changes/oddvoices-other-scripts, design
+// Decision 1). Words come out separated by spaces. Returns "" if the voice is unknown. The string is the module's
+// own and is overwritten by the next call. Unlike sinsy_sing_uscore, it can be called again and again in one instance.
+EMSCRIPTEN_KEEPALIVE const char *sinsy_phonemes(char *voice, char *text)
+{
+	phonemes_out[0] = 0;
+	if(!phonemes_ready)
+	{
+		espeak_ng_InitializePath(NULL);
+		espeak_ng_ERROR_CONTEXT context = NULL;
+		espeak_ng_STATUS result = espeak_ng_Initialize(&context);
+		if(result != ENS_OK)
+		{
+			espeak_ng_PrintStatusCodeMessage(result, stderr, context);
+			espeak_ng_ClearErrorContext(&context);
+			return phonemes_out;
+		}
+		espeak_ng_InitializeOutput(ENOUTPUT_MODE_SYNCHRONOUS, 0, NULL);
+		phonemes_ready = true;
+	}
+	if(espeak_ng_SetVoiceByName(voice) != ENS_OK) { fprintf(stderr, "ESPEAK_ERROR voice %s not found\n", voice); return phonemes_out; }
+	const void *next = text;
+	// Bit 1: IPA. Bits 8 to 23: the character between phoneme names.
+	const int mode = 0x02 | ('|' << 8);
+	while(next)
+	{
+		const char *clause = espeak_TextToPhonemes(&next, espeakCHARS_UTF8, mode);
+		if(!clause) break;
+		while(*clause == ' ') clause++;
+		if(!*clause) continue;
+		size_t used = strlen(phonemes_out);
+		if(used && used < sizeof(phonemes_out)-1) { phonemes_out[used++] = ' '; phonemes_out[used] = 0; }
+		strncat(phonemes_out, clause, sizeof(phonemes_out)-used-1);
+	}
+	// eSpeak ends a clause with a space or a newline; drop them.
+	size_t n = strlen(phonemes_out);
+	while(n && (phonemes_out[n-1] == ' ' || phonemes_out[n-1] == '\n')) phonemes_out[--n] = 0;
+	return phonemes_out;
 }
