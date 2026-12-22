@@ -44,7 +44,7 @@ export const GUIDE: readonly GuideSection[] = [
                 ],
             },
             p(
-                "MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files. It can't read compressed .mxl files, PDFs or pictures of sheet music."
+                "MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files and compressed .mxl files. It can't read PDFs or pictures of sheet music."
             ),
             p(
                 "Each sample has a link that opens the app with it already loaded, for example [the choir sample](./?sample=satb-short), which is handy to send to someone."
@@ -68,7 +68,7 @@ export const GUIDE: readonly GuideSection[] = [
                 ],
             },
             p(
-                "Download the score's MusicXML file, then choose **Upload MusicXML** or drop it on the window. If a library offers only a compressed .mxl file, open it in MuseScore and export it as uncompressed MusicXML (.musicxml) first."
+                "Download the score's MusicXML file (.musicxml or .mxl), then choose **Upload MusicXML** or drop it on the window."
             ),
         ],
     },
@@ -169,7 +169,7 @@ export const GUIDE: readonly GuideSection[] = [
                 items: [
                     'No sound on a phone: browsers start sound only after you press something on the page. If the bar says "Tap play to start audio", press **Play** again, and check the phone\'s volume.',
                     "A part failed: choose **Retry** on its card. A language Sinsy hasn't used yet downloads first, so a weak connection can fail it once.",
-                    "The file doesn't open: export it again as uncompressed MusicXML (.musicxml) rather than .mxl.",
+                    "The file doesn't open: the error message the app shows says why. Download it again, or export it from your notation program as MusicXML (.musicxml or .mxl).",
                     "A word sounds wrong: change it in **Edit lyrics**, spell it in X-SAMPA for OddVoices, or give it its own language for Sinsy.",
                     `Still stuck, or a score that doesn't sing right: [open an issue](${SOURCE_URL}/issues) with the score attached, and add what **Show conversion details** shows.`,
                 ],

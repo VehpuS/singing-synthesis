@@ -128,7 +128,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         </Box>
         {layout === "desktop" && (
             <Typography color="text.secondary" variant="body2">
-                or drop a .musicxml file anywhere on this window
+                or drop a MusicXML file (.musicxml or .mxl) anywhere on this window
             </Typography>
         )}
         <Button variant="text" onClick={onOpenHelp}>

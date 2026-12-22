@@ -6,7 +6,7 @@ This app allows arrangers of choir music to generate synthesized voices based on
 
 The app has its own guide for people: **Help** in the top bar (or [the app with `#help`](https://vehpus.github.io/singing-synthesis/#help); `#help-<section>` opens a section, for example `#help-languages`). Its text lives in `src/help/guide.ts` and is also written into `public/use.md`. In short:
 
-1. **Upload** a MusicXML file with singing voices (notes and lyrics) using "Upload MusicXML" in the top bar. Each part gets a card in the part list, and the score is shown beside it on desktop (the "Score" toggle opens it on phones).
+1. **Upload** a MusicXML file (.musicxml, .xml or compressed .mxl) with singing voices (notes and lyrics) using "Upload MusicXML" in the top bar. Each part gets a card in the part list, and the score is shown beside it on desktop (the "Score" toggle opens it on phones).
 2. **Wait for the voices.** A card says "Generating…" until its audio is ready. If a part fails, its card shows why, with a "Retry" button for that part alone.
 3. **Play** with the transport bar at the bottom: play and pause, stop, skip 5 s back or ahead, or drag the position slider. Space and the arrow keys work too, except while typing. All parts play together from one position.
 4. **Mix** on each card: **Mute** silences the part, **Solo** plays only the soloed parts (for example, your own part), and the volume slider sets the part's level. The card's status says "Muted", "Solo" or "Silenced by solo"; on desktop and phone landscape, Mute and Solo are icon buttons, and their names are read out by screen readers. The card also shows the syllable the part sings at the current position.
@@ -28,6 +28,17 @@ Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-sy
 - `npm run build-oddvoices` builds the oddvoices module into `src/oddvoices/js/`; `npm run build-sinsy` builds the Sinsy module into `src/sinsy/js/` from eSpeak NG 1.52 (vendored in `src/sinsy/espeak-ng/`), Sinsy-NG's singer (`src/sinsy/cpp/singer/`) and Sinsy-NG's score reader in `synthesize_with_sinsy/synthesisSoftware/` (Emscripten only, no autotools). `dev`, `build` and `build-github-pages` run both.
 - `npm run test:sinsy-smoke` builds a Node copy of the Sinsy module and checks that it sings a short score with the right length and identical bytes twice.
 - The compiled eSpeak NG data is committed: `src/sinsy/espeak-ng-data/` (phonemes, every language's settings and the English dictionary, packed into the module), `src/sinsy/espeak-ng-dicts/` (the other 116 dictionaries, gzipped) and `src/sinsy/languages.json` (each eSpeak voice's name and the dictionary it reads). `src/sinsy/scripts/build-espeak-data.sh` rebuilds all three from the vendored eSpeak NG release; the dictionaries are gzipped with `-n`, so a rebuild gives the same bytes.
+
+## How a score is read
+
+Every way of opening a score (Upload, drop on desktop, the samples, `?sample=` links and the agent tools) goes through `useSinger().loadScore`, which shows the loading skeleton, then reads the score with `readScore`. Files from Upload and drop are first turned into text by `readScoreFile` (`src/scoreFiles/`):
+
+- A file that starts with the zip signature (`PK\x03\x04`) is a compressed .mxl, whatever its name. Its `META-INF/container.xml` names the score (the first `rootfile` with a MusicXML media type, or none); with no usable container, the archive's only `.musicxml` or `.xml` file is the score. The .mxl code is a separate chunk, loaded only when a zip arrives.
+- The zip's central directory is read by `src/scoreFiles/zip.ts`, and deflated entries are inflated with the browser's `DecompressionStream("deflate-raw")` (Chrome and Edge 103, Firefox 113, Safari 16.4 and later); older browsers get a message asking for an uncompressed export. No zip library is used.
+- Inflating stops at 25 MB, whatever sizes the archive states. A damaged or unusable archive throws a `ScoreFileError`, whose message the page shows while keeping the current score.
+- Anything else is decoded as UTF-8 text, as `File.text()` does. The file chooser has no `accept` filter, because iOS greys out .mxl files when one is set.
+
+`load_score_from_url` reads the downloaded bytes the same way (with its 5 MB download limit); `load_musicxml` takes uncompressed text only. See the `open-compressed-mxl` OpenSpec change.
 
 ## How synthesis works (performance notes)
 
