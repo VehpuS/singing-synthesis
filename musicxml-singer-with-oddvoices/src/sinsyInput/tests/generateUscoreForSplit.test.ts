@@ -9,7 +9,6 @@ import {
     lyricsToSyllables,
     scoreSyllablesForSplit,
     sungSyllablesForSplit,
-    sustainedVowelFor,
     syllableCountForSplit,
     syllableForEspeak,
 } from "..";
@@ -150,7 +149,7 @@ describe("generateUscoreForSplit", () => {
     });
 
     describe("melismas (a syllable over several notes)", () => {
-        it("sings the later notes on the held syllable's vowel, at their own pitches", () => {
+        it("holds the syllable on the later notes, at their own pitches, marked for the engine to sing its vowel", () => {
             const uscore = generateUscoreForSplit({
                 splitParams: SPLIT,
                 noteEvents: [
@@ -161,8 +160,8 @@ describe("generateUscoreForSplit", () => {
             });
             expect(linesOf(uscore).slice(1)).toEqual([
                 "note 960 night 69 0 0 0 0 0",
-                "note 960 eye 71 0 0 0 0 0",
-                "note 960 eye 60 0 0 0 0 0",
+                "note 960 night 71 0 0 0 2 0",
+                "note 960 night 60 0 0 0 2 0",
             ]);
         });
 
@@ -207,21 +206,23 @@ describe("generateUscoreForSplit", () => {
         const { splitParams, unparsedPartEvents } = first;
         const uscore = generateUscoreForSplit({ splitParams, noteEvents: unparsedPartEvents.noteEvents });
         for (const line of linesOf(uscore).slice(1)) {
-            expect(line).toMatch(/^(rest \d+|note \d+ [a-z']+ \d+ 0 [01] 0 0 0)$/);
+            expect(line).toMatch(/^(rest \d+|note \d+ [a-z']+ \d+ 0 [01] 0 [02] 0)$/);
         }
+        // The notes that start a syllable: a held note (slur 2) repeats the syllable before it.
         const sung = linesOf(uscore)
             .slice(1)
-            .filter((l) => l.startsWith("note"))
+            .filter((l) => l.startsWith("note") && l.split(" ")[7] === "0")
             .map((l) => l.split(" ")[2]);
         const syllables = unparsedPartEvents.noteEvents
             .filter((e) => e.partIdx === splitParams.partIdx && e.voice === splitParams.voice)
             .filter((e) => e.chordLevel === splitParams.chordLevel && !e.isRest && e.lyricsChanged)
             .map((e) => cleanSyllableForSinsy(e.lyrics) || "ah");
         expect(syllables.length).toBeGreaterThan(5);
-        // Every syllable is sung, in order; the notes between them are melisma vowels.
+        // Every syllable is sung, in order, and the score has melismas.
         let next = 0;
         for (const s of sung) if (s === syllables[next]) next++;
         expect(next).toBe(syllables.length);
+        expect(linesOf(uscore).some((l) => l.split(" ")[7] === "2")).toBe(true);
     });
 });
 
@@ -244,22 +245,6 @@ describe("Sinsy input helpers", () => {
         ["...", ""],
     ])("cleanSyllableForSinsy(%j) is %j", (lyric, syllable) => {
         expect(cleanSyllableForSinsy(lyric)).toBe(syllable);
-    });
-
-    it.each([
-        ["la", "ah"],
-        ["night", "eye"],
-        ["my", "eye"],
-        ["sea", "ee"],
-        ["say", "ay"],
-        ["you'll", "oo"],
-        ["true", "oo"],
-        ["go", "oh"],
-        ["love", "oh"],
-        ["bed", "eh"],
-        ["hmm", "ah"],
-    ])("sustainedVowelFor(%j) is %j", (syllable, vowel) => {
-        expect(sustainedVowelFor(syllable)).toBe(vowel);
     });
 });
 
@@ -302,7 +287,7 @@ describe("edited lyrics", () => {
         expect(linesOf(uscore)).toEqual([
             "voice en",
             "note 960 glo 69 0 0 0 0 0",
-            "note 960 oh 71 0 0 0 0 0",
+            "note 960 glo 71 0 0 0 2 0",
             "rest 960",
             "note 960 ri 69 0 0 0 0 0",
             "note 960 a 60 0 0 0 0 0",
@@ -311,7 +296,8 @@ describe("edited lyrics", () => {
 
     it("holds the last syllable when the lyrics are short", () => {
         const uscore = generateUscoreForSplit({ splitParams: SPLIT, noteEvents: events, syllables: ["day"] });
-        expect(syllablesOf(uscore)).toEqual(["day", "ay", "ay", "ay"]);
+        expect(syllablesOf(uscore)).toEqual(["day", "day", "day", "day"]);
+        expect(linesOf(uscore).filter((l) => l.endsWith(" 2 0"))).toHaveLength(3);
         expect(ticksOf(uscore)).toBe(5 * TICKS_PER_SECOND);
     });
 
@@ -321,7 +307,7 @@ describe("edited lyrics", () => {
             noteEvents: events,
             syllables: ["one", "two", "three", "four"],
         });
-        expect(syllablesOf(uscore)).toEqual(["one", "oh", "two", "three"]);
+        expect(syllablesOf(uscore)).toEqual(["one", "one", "two", "three"]);
     });
 
     it("gives a wordless part one syllable per note", () => {
@@ -398,17 +384,20 @@ describe("lyrics in other languages", () => {
         expect(cleanSyllableForSinsy(" cio\u0301n", "es")).toBe("ción");
     });
 
-    it("holds a melisma on the syllable's last vowel letters in alphabets, and repeats the syllable otherwise", () => {
+    it("holds a melisma on the syllable itself in every language, marked for the engine to sing its vowel", () => {
         const held = (language: string, syllable: string) =>
-            linesOf(sung(language, [syllable, ""], [{}, { lyricsChanged: false, frequency: B4 }]))[2].split(" ")[2];
-        expect(held("es", " can")).toBe("a");
-        expect(held("vi", " bạn")).toBe("ạ");
-        expect(held("ru", " сня")).toBe("я");
-        expect(held("de", " Grün")).toBe("ü");
-        expect(held("ja", " さ")).toBe("さ");
-        expect(held("cmn", " 好")).toBe("好");
-        expect(held("he", " לוֹם")).toBe("לוֹם");
-        expect(held("en", " night")).toBe("eye");
+            linesOf(sung(language, [syllable, ""], [{}, { lyricsChanged: false, frequency: B4 }]))[2]
+                .split(" ")
+                .filter((_, i) => i === 2 || i === 7)
+                .join(" ");
+        expect(held("es", " can")).toBe("can 2");
+        expect(held("vi", " bạn")).toBe("bạn 2");
+        expect(held("ru", " сня")).toBe("сня 2");
+        expect(held("de", " Grün")).toBe("grün 2");
+        expect(held("ja", " さ")).toBe("さ 2");
+        expect(held("cmn", " 好")).toBe("好 2");
+        expect(held("he", " לוֹם")).toBe("לוֹם 2");
+        expect(held("en", " night")).toBe("night 2");
     });
 });
 
@@ -471,7 +460,7 @@ describe("words in another language (sinsy-languages 5.4)", () => {
         expect(linesOf(uscore).slice(2)).toEqual([
             "voice he",
             "note 960 לוֹם 69 0 0 0 0 0",
-            "note 960 לוֹם 71 0 0 0 0 0",
+            "note 960 לוֹם 71 0 0 0 2 0",
         ]);
     });
 
@@ -514,7 +503,7 @@ describe("a word's language chosen by hand (sinsy-languages 5.5)", () => {
             syllables: ["hi", "can"],
             wordLanguages: { 1: "es" },
         });
-        expect(heads(uscore)).toEqual(["voice en", "note 960 hi", "voice es", "note 960 can", "note 960 a"]);
+        expect(heads(uscore)).toEqual(["voice en", "note 960 hi", "voice es", "note 960 can", "note 960 can"]);
     });
 
     it("lists each syllable sung, as written, with its language and the one it gets by itself", () => {

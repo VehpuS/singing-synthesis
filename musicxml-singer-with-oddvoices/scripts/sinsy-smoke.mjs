@@ -382,6 +382,50 @@ await checkClosedVowels(
     CLOSED_VOWEL_PITCHES
 );
 
+// Melismas (sinsy-languages 4.3): a held note repeats the syllable with slur 2 and the engine sings only its vowel.
+// "שָׁ" and "さ" start with a fricative ("sh", "s"); sung again on each held note, it put 80 to 90 ms of hiss before
+// every note (a note's lead-in consonant is moved before its start). Around each held note's start, from 120 ms
+// before to 30 ms after, at most MAX_HELD_HISS_FRAMES 10 ms frames may cross zero more than 40 times (above about 2 kHz).
+const MAX_HELD_HISS_FRAMES = 3;
+const checkHeld = async (voice, syllable) => {
+    const { dictionary } = languages[voice];
+    const files = [
+        [`/espeak-ng-data/${dictionary}_dict`, zlib.gunzipSync(fs.readFileSync(new URL(`${dictionary}_dict.gz`, dictsDir)))],
+    ];
+    const pitches = [67, 69, 71, 72];
+    const uscore = [
+        `voice ${voice}`,
+        ...pitches.map((pitch, i) => `note 480 ${syllable} ${pitch} 0 0 0 ${i === 0 ? 0 : 2} 0`),
+        "rest 480",
+    ].join("\n");
+    const run = await sing({ uscore, files });
+    check(run.rc === 0 && run.wav.byteLength > 44, `held ${voice}: sinsy_sing_uscore returned ${run.rc}`);
+    if (run.rc !== 0 || run.wav.byteLength <= 44) return;
+    const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
+    const rate = v.getUint32(24, true);
+    const frame = Math.round(0.01 * rate);
+    const hissFrames = [1, 2, 3].map((i) => {
+        let count = 0;
+        const boundary = Math.round(i * 0.5 * rate);
+        for (let start = boundary - 12 * frame; start < boundary + 3 * frame; start += frame) {
+            let crossings = 0;
+            for (let n = start + 1; n < start + frame; n++)
+                if (v.getInt16(44 + 2 * n, true) < 0 !== v.getInt16(42 + 2 * n, true) < 0) crossings++;
+            if (crossings > 40) count++;
+        }
+        return count;
+    });
+    hissFrames.forEach((count, i) =>
+        check(
+            count <= MAX_HELD_HISS_FRAMES,
+            `held ${voice}: held note ${i + 1} of "${syllable}" has ${count} frames of hiss at its start (its consonant sung again)`
+        )
+    );
+    console.log(JSON.stringify({ [`held ${voice}`]: { hissFrames } }));
+};
+await checkHeld("he", "שָׁ");
+await checkHeld("ja", "さ");
+
 // High notes (L.4): sung from E5 to G5, "m" and "n" used to be stretched with the vowel into a long near-silence, and
 // each note ended with eSpeak's closing silence.
 await checkLine("high notes", "en", ["ma", "no", "la", "mi", "a", "o"], [76, 79, 77, 76, 79, 77]);

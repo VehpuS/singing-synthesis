@@ -26,6 +26,8 @@ extern ESPEAK_NG_API void strncpy0(char *to, const char *from, int size);
 #define LEAD_PAUSE_MS 20
 #define VOICED_GAIN 1.0 // the resynthesised voiced part, against eSpeak's own output
 #define NUCLEUS_DB 12.0 // the loud part of a voiced stretch, the vowel, is within this many dB of its loudest pulse
+#define SLUR_HOLD 2 // a note's slur field (Sinsy's SLURTYPE_END): it holds the syllable before it on a new pitch
+#define HOLD_FADE_MS 5 // fade-in at the start of a held vowel, which begins in the middle of a sound
 
 
 static double sinsy_notepos = 0;
@@ -116,6 +118,28 @@ static void sync_ecantorix_Note(ecantorix_note_t* note)
 
 #pragma GCC visibility push(default)
 
+// A note that holds the syllable before it on a new pitch (a melisma; the app's uscore gives it the held syllable and
+// slur SLUR_HOLD): keep only the vowel eSpeak made for the syllable, without its consonants, so the note sounds like
+// the syllable held across the notes in any language (sinsy-languages 4.3). Without a vowel to find (a devoiced one),
+// the whole syllable is sung again.
+static void hold_vowel(ecantorix_note_t* note)
+{
+	int start, end;
+	if(!tn_fnds_find_nucleus(note,NUCLEUS_DB,&start,&end)) return;
+	int length = end-start;
+	memmove(note->samples, note->samples+note->preutter+start, sizeof(float)*length);
+	int fade = samplerate*HOLD_FADE_MS/1000;
+	for(int i=0;i<fade && i<length;i++) note->samples[i] *= (float)i/fade;
+	note->samples = realloc(note->samples, sizeof(float)*length);
+	note->samples_count = length;
+	note->preutter = 0;
+	note->voiced = length;
+	note->syllables = 1;
+	free(note->pulseLocations);
+	note->pulseLocations = 0;
+	tn_fnds_find_pulse_locations(note,0);
+}
+
 ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_Init(double tempo)
 {
 	sinsy_tempo = tempo;
@@ -195,6 +219,7 @@ ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_addNote(size_t duration,
 
 
     if(note->syllables>=1) tn_fnds_find_pulse_locations(note,0);
+    if(note->syllables>=1 && slurType==SLUR_HOLD) hold_vowel(note);
     current_note = 0;
     CArrayAdd(notes,(void*)note);
     return 0;

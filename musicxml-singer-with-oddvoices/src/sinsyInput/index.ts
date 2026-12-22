@@ -4,12 +4,8 @@ import { TICKS_PER_SECOND } from "./constants";
 import { DEFAULT_LYRICS_LANGUAGE, type LyricsContext, scriptOf, wordLanguage } from "./lyricsLanguage";
 import { SINSY_LANGUAGES } from "../sinsy/sinsyDictionaries";
 
-/** English in any accent: its syllables are cleaned and its melismas guessed from English spelling. */
-/** Whether a Sinsy language is sung with the English dictionary (`en`, `en-US`, ...). */
+/** Whether a Sinsy language is sung with the English dictionary (`en`, `en-US`, ...): its syllables are cleaned to a-z. */
 export const isEnglish = (language: string) => SINSY_LANGUAGES[language]?.dictionary === "en";
-
-// Vowel letters of alphabets that write every vowel, after NFD (marks follow their letter).
-const ALPHABET_VOWEL_GROUP = /(?:[aeiouyæøœɛɔəаеёиоуыэюяіїєўαεηιουω]\p{M}*)+/giu;
 
 /**
  * Sinsy input for one split, as "uscore" text (openspec/changes/sinsy-wasm-engine, design Decision 1).
@@ -19,15 +15,20 @@ const ALPHABET_VOWEL_GROUP = /(?:[aeiouyæøœɛɔəаеёиоуыэюяіїєў
  *                             another language, which Sinsy-NG sings from then on)
  *   note <ticks> <syllable> <midi pitch> <accent> <staccato> <tie> <slur> <syllabic>
  *   rest <ticks>
+ * A note that holds the syllable before it on a new pitch (a melisma) repeats that syllable with slur
+ * {@link SLUR_HOLD}; the engine sings only the vowel eSpeak makes for it (ecantorix.c, sinsy-languages 4.3).
  * The song is sung at {@link SINSY_TEMPO} bpm, so {@link TICKS_PER_SECOND} ticks are one second and the app's
  * own clock (seconds, with every tempo change already applied) maps straight onto ticks.
  */
 
 export { SINSY_TEMPO, TICKS_PER_SECOND } from "./constants";
 
+/** The slur field of a note that holds the syllable before it (Sinsy's SLURTYPE_END; `SLUR_HOLD` in ecantorix.c). */
+export const SLUR_HOLD = 2;
+
 // The syllable as eSpeak reads it: a Hebrew letter's shin or sin dot and dagesh before its vowel point (`syllableForEspeak`).
-const NOTE_LINE = (ticks: number, syllable: string, midi: number, isStaccato: boolean) =>
-    `note ${ticks} ${syllableForEspeak(syllable)} ${midi} 0 ${isStaccato ? 1 : 0} 0 0 0`;
+const NOTE_LINE = (ticks: number, syllable: string, midi: number, isStaccato: boolean, holds: boolean) =>
+    `note ${ticks} ${syllableForEspeak(syllable)} ${midi} 0 ${isStaccato ? 1 : 0} 0 ${holds ? SLUR_HOLD : 0} 0`;
 
 /** MIDI note number for a frequency, or undefined when there is no usable pitch. */
 export const frequencyToMidi = (frequency: number | undefined): number | undefined => {
@@ -71,45 +72,10 @@ export const cleanSyllableForSinsy = (lyrics: string | undefined, language: stri
     ).replace(/^'+|'+$/g, "");
 
 /**
- * The vowel to sing on the later notes of a melisma, from the syllable being held. It is a guess from the spelling
- * ("love" gives "oh"), since only espeak knows the pronunciation.
- *
- * Sinsy-NG's tie does not help here: it joins the tied notes into one note at the last note's pitch, so a melisma
- * over different pitches would lose its tune. Each later note is sung instead on a vowel with no consonant, which
- * sounds like the syllable held across the notes.
- */
-export const sustainedVowelFor = (syllable: string, language: string = DEFAULT_LYRICS_LANGUAGE): string => {
-    if (!isEnglish(language)) return sustainedSyllableFor(syllable);
-    const letters = syllable.replace(/'/g, "");
-    if (/igh|^[^aeiou]*y$|^i$|ie$/.test(letters)) return "eye";
-    // A silent final "e" ("love", "time") is not the vowel being held.
-    const withoutSilentE = letters.replace(/([^aeiou])e$/, "$1");
-    const vowels = (/[aeiou]/.test(withoutSilentE) ? withoutSilentE : letters).match(/[aeiou]+y?/g);
-    const group = vowels?.[vowels.length - 1];
-    if (!group) return NO_LYRICS_SYLLABLE;
-    if (/^(ai|ay|ei|ey)$/.test(group)) return "ay";
-    if (/^(ee|ea|ie|i|y)$/.test(group)) return "ee";
-    if (/^(oo|ou|u|ue|ew)$/.test(group)) return "oo";
-    if (group.startsWith("o")) return "oh";
-    if (group.startsWith("e")) return "eh";
-    return NO_LYRICS_SYLLABLE;
-};
-
-/**
  * Edited lyrics as the syllables Sinsy sings, one for each note that starts a syllable. Syllables are separated by
  * spaces or hyphens, as in the lyrics the app shows ("ol der" or "ol-der").
  */
 export const lyricsToSyllables = (lyrics: string): string[] => lyrics.split(/[\s-]+/).filter(Boolean);
-
-/**
- * The later notes of a melisma outside English: the last vowel letters of the syllable in alphabets that write every
- * vowel (Spanish "can" gives "a", Russian "сня" gives "я", Vietnamese "bạn" gives "ạ"), and otherwise the syllable
- * itself, sung again. sinsy-languages task 4.3 is to take the vowel from eSpeak's phonemes instead.
- */
-const sustainedSyllableFor = (syllable: string): string => {
-    const groups = syllable.normalize("NFD").match(ALPHABET_VOWEL_GROUP);
-    return groups ? groups[groups.length - 1].normalize("NFC") : syllable || NO_LYRICS_SYLLABLE;
-};
 
 type Line =
     | {
@@ -120,6 +86,8 @@ type Line =
           isStaccato: boolean;
           /** The language the note is sung in (`wordLanguage`). */
           language: string;
+          /** Whether the note holds the syllable before it (a melisma), sung on that syllable's vowel. */
+          holds?: boolean;
       }
     | { kind: "rest"; ticks: number };
 
@@ -257,10 +225,11 @@ const buildUscore = ({
                 lines.push({
                     kind: "note",
                     ticks,
-                    syllable: sustainedVowelFor(heldSyllable, heldLanguage),
+                    syllable: heldSyllable,
                     midi,
                     isStaccato,
                     language: heldLanguage,
+                    holds: true,
                 });
         } else if (noWords) {
             lines.push({ kind: "note", ticks, syllable: NO_LYRICS_SYLLABLE, midi, isStaccato, language });
@@ -284,10 +253,11 @@ const buildUscore = ({
             lines.push({
                 kind: "note",
                 ticks,
-                syllable: sustainedVowelFor(heldSyllable, heldLanguage),
+                syllable: heldSyllable,
                 midi,
                 isStaccato,
                 language: heldLanguage,
+                holds: true,
             });
         }
         ticksSoFar += ticks;
@@ -305,7 +275,7 @@ const buildUscore = ({
         }
         languages.add(l.language);
         if (l.language !== voice) out.push(`voice ${(voice = l.language)}`);
-        out.push(NOTE_LINE(l.ticks, l.syllable, l.midi, l.isStaccato));
+        out.push(NOTE_LINE(l.ticks, l.syllable, l.midi, l.isStaccato, Boolean(l.holds)));
     }
     return { text: out.join("\n"), syllableStarts, scoreSyllables, languages, sung };
 };
