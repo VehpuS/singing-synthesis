@@ -65,7 +65,8 @@ Deferred: see Follow-ups (D.1). The engine plays directly to `context.destinatio
 
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
 
-- [ ] F.7 The position slider doesn't move while the score plays, only when it is paused (Moshe, Dec 22, in the app on his iPhone: "the seeker doesn't advance during playback, only on pause"). Find whether the transport's position updates stop while playing on iOS Safari, and check on desktop too.
+- [x] F.7 The position slider doesn't move while the score plays, only when it is paused (Moshe, Dec 22, in the app on his iPhone: "the seeker doesn't advance during playback, only on pause"). Find whether the transport's position updates stop while playing on iOS Safari, and check on desktop too.
+  - Fixed (Moshe, Dec 22: "Start now") without an iPhone to find which of two causes it is, so both are covered in `usePlaybackPosition`: the position is also read every 250 ms, not only on animation frames, and while playing with the audio running, a position that stays put for 500 ms moves on by the page's clock until the audio clock's next reading. Unit test in `PlaybackProvider.test.tsx`. Needs Moshe's check on his iPhone.
 
 - [ ] D.1 Deferred to a later stage (user, 2026-12-11): real-device checks and background playback.
   - Former 1.1: the real-device spike comparing direct output with `audioSession.type = "playback"` against `MediaStreamAudioDestinationNode` → `<audio>` with Media Session, on an iPhone (silent switch on, screen lock for 2 min) and an Android phone, recording sound, output route, latency and lock-screen controls. A spike page was built in PR 14 (closed unmerged): `public/spikes/audio-route.html` on branch `claude/multitrack-spike-1797003963`.
