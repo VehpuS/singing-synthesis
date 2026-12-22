@@ -1,0 +1,28 @@
+# Tasks: Open compressed .mxl scores
+
+A plan for the user's review: nothing below is built yet. Two choices are the user's: how to unzip (design Decision 2, recommended A, built-in) and whether `load_musicxml` takes base64 (Decision 6, recommended not now). The tasks follow the recommendations; option B or C changes only 1.1.
+
+## 1. Reading .mxl files
+
+- [ ] 1.1 The zip reader and the .mxl reader (Decisions 2 and 3): `src/scoreFiles/zip.ts` (end-of-central-directory record, entries with names, methods, flags, sizes and offsets from the central directory; one entry's bytes, inflated with `DecompressionStream("deflate-raw")` and stopped at a byte limit) and `src/scoreFiles/mxl.ts` (`readMxl(bytes, fileName)`: the container's first MusicXML `rootfile`, else the only MusicXML entry; UTF-8 or UTF-16 by byte order mark). A test helper `src/scoreFiles/testZip.ts` builds archives in the test with `CompressionStream` (stored and deflated entries, a data descriptor, a `mimetype` first, a comment after the end record). Unit tests: a deflated score with a container; a container without `media-type`; MusicXML 4.0 with `mimetype` and a PDF `rootfile` first; no container with one candidate, and with two (error); a score in a folder; UTF-16 LE and BE and a UTF-8 byte order mark; a data-descriptor entry; damaged archives (cut short, bad offset, corrupt deflate data); an encrypted entry and method 12 (errors); an archive inflating past the limit stops at it; no `DecompressionStream` (error). Each error is a `ScoreFileError` with Decision 4's message.
+- [ ] 1.2 Uploads and drops (Decisions 1 and 4): `readScoreFile(file)` in `src/scoreFiles/index.ts` (zip signature → dynamic `import("./mxl")`, else text), `useSinger().loadFile` passes it to `loadScore`, and `loadScore` shows a `ScoreFileError`'s message in the upload alert and keeps the current score. Unit tests in `useSinger.test.ts`: an .mxl file loads the same parts as its .musicxml; an .mxl named .xml loads; a damaged .mxl shows its message, ends the loading state and keeps the loaded score; a plain .musicxml file is read as before. Check that the .mxl code is its own chunk in `vite build`.
+- [ ] 1.3 The agent tools (Decision 5): `load_score_from_url` reads bytes, keeps the 5 MB download limit, opens a zip through `readScoreFile`'s path, and fails with its message; the ".mxl can't be read yet" refusal goes. New descriptions in `definitions.ts`, .mxl in `content.ts` (the "uncompressed only" line goes), `SKILL.version` 1.6.0, `npm run agent-docs`. Unit tests in `AgentTools.test.tsx` (mocked fetch): an .mxl address loads; a damaged one fails with the upload's message; the over-5-MB download still fails. An eval case for an .mxl address in `e2e/webmcp-evals`.
+
+## 2. Docs and browser tests
+
+- [ ] 2.1 The guide and the page (Decision 7): `src/help/guide.ts` (Getting started, Free scores to try, When something goes wrong), the empty state's drop line, `npm run agent-docs` for `use.md`. `guide.test.ts` and the user-guide tests still pass. Tick the user guide's U.4 with a pointer to this change.
+- [ ] 2.2 README: a "How a score is read" section in `musicxml-singer-with-oddvoices/README.md` (the zip signature, the container, the limit, the built-in inflater).
+- [ ] 2.3 Browser scenarios (fast lane): a checked-in `e2e/fixtures/satb-short.mxl` made from `public/samples/satb-short.musicxml` by `scripts/make-mxl-fixture.mjs` (a test checks it still matches the sample); upload it at the three viewports and see the four parts; drop it on desktop; upload a damaged copy and see the message with the loaded score kept (beside `invalid-upload.spec.ts`). Page object and `e2e/README.md`.
+
+## 3. Manual checks (the user)
+
+- [ ] 3.1 iPhone, Safari: Upload MusicXML, pick an .mxl from the Files app (Downloads and iCloud Drive). It isn't greyed out, and the parts appear.
+- [ ] 3.2 Android, Chrome: the same from the file picker (Downloads and Google Drive).
+- [ ] 3.3 Real downloads: an .mxl from CPDL and one from MuseScore.com (OpenScore) open on a phone and on desktop.
+- [ ] 3.4 Desktop: drag an .mxl from Finder or Explorer onto the window.
+
+## Follow-ups
+
+- [ ] F.1 `load_musicxml` takes an .mxl as base64 (design Decision 6), if the user wants agents that hold a file to pass it directly.
+- [ ] F.2 Read UTF-16 uncompressed .musicxml files too (with a byte order mark), sharing the .mxl reader's decoding; `file.text()` assumes UTF-8 today.
+- [ ] F.3 Make the app installable (it has no web app manifest today) and register it as a handler for .musicxml and .mxl files (`file_handlers`), so "Open with" on a computer opens the score in the app.
