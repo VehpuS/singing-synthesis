@@ -76,20 +76,55 @@ export const PartToggles: React.FC<PartMixerProps> = ({ splitIndex, partLabel, c
     );
 };
 
-/** A part's volume, 0–100 % (design Decision 2), named "<part> volume" with the percentage as its value text. */
-export const PartVolume: React.FC<Omit<PartMixerProps, "compact">> = ({ splitIndex, partLabel, disabled }) => {
+/** The container name of a part card's mixer (the one-row layout reads its width with container queries). */
+export const PART_MIXER_CONTAINER = "part-mixer";
+/** Narrower than this, the one row has no room for the slider, which moves to a row of its own (with its percentage). */
+export const ONE_ROW_MIN_WIDTH = 296;
+/** From this width the one row also has room for the visible percentage (the 1440 px desktop column). */
+export const ONE_ROW_PERCENT_MIN_WIDTH = 340;
+
+const narrowerThan = (width: number) => `@container ${PART_MIXER_CONTAINER} (max-width: ${width - 0.02}px)`;
+const atLeast = (width: number) => `@container ${PART_MIXER_CONTAINER} (min-width: ${width}px)`;
+
+/**
+ * A part's volume, 0–100 % (design Decision 2), named "<part> volume" with the percentage as its value text.
+ *
+ * In the one-row layout (`compact`) the slider takes the room that the toggles, Voice and More leave, and the visible
+ * percentage shows only where the row has room for it; elsewhere the slider shows it in a label while it is moved or
+ * focused. On a card too narrow for one row, the slider gets a row of its own, so More never wraps alone.
+ */
+export const PartVolume: React.FC<PartMixerProps> = ({ splitIndex, partLabel, compact, disabled }) => {
     const { mix, set } = useMixControl(splitIndex);
     const percent = Math.round(mix.volume * 100);
     return (
         <Box
-            sx={{
-                flex: "1 1 96px",
-                minWidth: 96,
-                display: "flex",
-                alignItems: "center",
-                gap: 2,
-                paddingInlineStart: 1.25,
-            }}
+            data-part-volume
+            sx={
+                compact
+                    ? {
+                          flex: "1 1 0",
+                          minWidth: 0,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 1,
+                          paddingInline: 0.5,
+                          [narrowerThan(ONE_ROW_MIN_WIDTH)]: {
+                              order: 1,
+                              flexBasis: "100%",
+                              gap: 2,
+                              paddingInline: 0,
+                              paddingInlineStart: 1.25,
+                          },
+                      }
+                    : {
+                          flex: "1 1 96px",
+                          minWidth: 96,
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 2,
+                          paddingInlineStart: 1.25,
+                      }
+            }
         >
             <Slider
                 aria-label={`${partLabel} volume`}
@@ -100,6 +135,8 @@ export const PartVolume: React.FC<Omit<PartMixerProps, "compact">> = ({ splitInd
                 step={5}
                 value={percent}
                 onChange={(_event, value) => set({ volume: (value as number) / 100 })}
+                valueLabelDisplay={compact ? "auto" : "off"}
+                valueLabelFormat={(value) => `${value}%`}
                 sx={{
                     // A 44 px tall hit area instead of MUI's padding around the rail (as in the transport).
                     minHeight: minTarget,
@@ -112,7 +149,17 @@ export const PartVolume: React.FC<Omit<PartMixerProps, "compact">> = ({ splitInd
                 variant="caption"
                 color="text.secondary"
                 aria-hidden
-                sx={{ minWidth: "4ch", textAlign: "end", fontVariantNumeric: "tabular-nums" }}
+                data-volume-percent
+                sx={{
+                    minWidth: "4ch",
+                    textAlign: "end",
+                    fontVariantNumeric: "tabular-nums",
+                    ...(compact && {
+                        display: "none",
+                        [atLeast(ONE_ROW_PERCENT_MIN_WIDTH)]: { display: "block" },
+                        [narrowerThan(ONE_ROW_MIN_WIDTH)]: { display: "block" },
+                    }),
+                }}
             >
                 {percent}%
             </Typography>
