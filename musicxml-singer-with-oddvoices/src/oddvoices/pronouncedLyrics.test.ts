@@ -99,7 +99,7 @@ describe("withPronouncedLyrics", () => {
         const [part] = partsOf("language-he.musicxml", LANGUAGE_HE);
         const input = { oddVoiceJson: part.output, uscore: part.uscore };
         const phonemes = vi.fn(espeak);
-        const cache = new Map<string, string>();
+        const cache = new Map<string, Promise<string>>();
         const first = await withPronouncedLyrics(input, phonemes, cache);
         expect(phonemes).toHaveBeenCalledTimes(1);
         const syllables = phonemes.mock.calls[0][1];
@@ -124,5 +124,21 @@ describe("withPronouncedLyrics", () => {
         await expect(withPronouncedLyrics({ oddVoiceJson: part.output, uscore: part.uscore }, failing)).rejects.toThrow(
             "Failed to fetch"
         );
+    });
+
+    it("shares one request between parts sung at once, and asks again after a failure", async () => {
+        const [part] = partsOf("language-he.musicxml", LANGUAGE_HE);
+        const melody = { oddVoiceJson: part.output, uscore: part.uscore };
+        // The same words in two parts sung at once.
+        const [soprano, alto] = [melody, { ...melody }];
+        const cache = new Map<string, Promise<string>>();
+        const failing = vi.fn(async () => {
+            throw new Error("Failed to fetch he_dict.gz");
+        });
+        await expect(withPronouncedLyrics(soprano, failing, cache)).rejects.toThrow("Failed to fetch");
+        await Promise.resolve();
+        const phonemes = vi.fn(espeak);
+        await Promise.all([withPronouncedLyrics(soprano, phonemes, cache), withPronouncedLyrics(alto, phonemes, cache)]);
+        expect(phonemes).toHaveBeenCalledTimes(1);
     });
 });
