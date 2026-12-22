@@ -382,7 +382,8 @@ await checkClosedVowels(
     CLOSED_VOWEL_PITCHES
 );
 
-// Melismas (sinsy-languages 4.3): a held note repeats the syllable with slur 2 and the engine sings only its vowel.
+// Melismas (sinsy-languages 4.3, L.13): every note carries the syllable, with slur 1 on the first note, 2 on the
+// notes that hold it and 3 on the last; the held notes sing only its vowel, and the last closes the syllable.
 // "שָׁ" and "さ" start with a fricative ("sh", "s"); sung again on each held note, it put 80 to 90 ms of hiss before
 // every note (a note's lead-in consonant is moved before its start). Around each held note's start, from 120 ms
 // before to 30 ms after, at most MAX_HELD_HISS_FRAMES 10 ms frames may cross zero more than 40 times (above about 2 kHz).
@@ -395,7 +396,7 @@ const checkHeld = async (voice, syllable) => {
     const pitches = [67, 69, 71, 72];
     const uscore = [
         `voice ${voice}`,
-        ...pitches.map((pitch, i) => `note 480 ${syllable} ${pitch} 0 0 0 ${i === 0 ? 0 : 2} 0`),
+        ...pitches.map((pitch, i) => `note 480 ${syllable} ${pitch} 0 0 0 ${[1, 2, 2, 3][i]} 0`),
         "rest 480",
     ].join("\n");
     const run = await sing({ uscore, files });
@@ -425,6 +426,39 @@ const checkHeld = async (voice, syllable) => {
 };
 await checkHeld("he", "שָׁ");
 await checkHeld("ja", "さ");
+
+// The end of a melisma's syllable comes on its last note (L.13): Spanish "mos" over four notes ends the first note on
+// its vowel, where it used to end it with its "s", and closes the last note with the "s". Hiss frames as above, in the
+// last 150 ms of the first note and of the last.
+{
+    const files = [["/espeak-ng-data/es_dict", zlib.gunzipSync(fs.readFileSync(new URL("es_dict.gz", dictsDir)))]];
+    const uscore = [
+        "voice es",
+        ...[67, 69, 71, 72].map((pitch, i) => `note 480 mos ${pitch} 0 0 0 ${[1, 2, 2, 3][i]} 0`),
+        "rest 480",
+    ].join("\n");
+    const run = await sing({ uscore, files });
+    check(run.rc === 0 && run.wav.byteLength > 44, `melisma end: sinsy_sing_uscore returned ${run.rc}`);
+    if (run.rc === 0 && run.wav.byteLength > 44) {
+        const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
+        const rate = v.getUint32(24, true);
+        const frame = Math.round(0.01 * rate);
+        const hiss = (to) => {
+            let count = 0;
+            for (let start = Math.round(to * rate) - 15 * frame; start < Math.round(to * rate); start += frame) {
+                let crossings = 0;
+                for (let n = start + 1; n < start + frame; n++)
+                    if (v.getInt16(44 + 2 * n, true) < 0 !== v.getInt16(42 + 2 * n, true) < 0) crossings++;
+                if (crossings > 40) count++;
+            }
+            return count;
+        };
+        const [first, last] = [hiss(0.5), hiss(2)];
+        check(first <= 2, `melisma end: the first note of "mos" ends with ${first} frames of hiss (its "s")`);
+        check(last >= 4, `melisma end: the last note of "mos" doesn't close with its "s" (${last} frames of hiss)`);
+        console.log(JSON.stringify({ "melisma end": { firstNoteHiss: first, lastNoteHiss: last } }));
+    }
+}
 
 // High notes (L.4): sung from E5 to G5, "m" and "n" used to be stretched with the vowel into a long near-silence, and
 // each note ended with eSpeak's closing silence.
