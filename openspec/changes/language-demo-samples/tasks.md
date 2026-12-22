@@ -22,5 +22,5 @@
 ## Follow-ups
 
 - [ ] F.1 Closed vowels fade on A4 in Japanese ("い", "ひ") and Mandarin ("一") too, about 9 dB under the other notes, like Hebrew at soprano pitch (sinsy-languages L.11). Seen while writing 1.2.
-- [ ] F.2 The demos can be reached only from the empty state. Offer them once a score is loaded, for instance in the top bar's menu.
+- [ ] F.2 The demos can be reached only from the empty state. Offer them once a score is loaded, for instance in the top bar's menu. Moshe hit this on Dec 22 with the app added to his iPhone's Home Screen, where there is no reload: "I can't clear the state to load new tutorials, which could be nice." A way back to the start (close the score) would also do.
 - [ ] F.3 A demo's language shows as "(guessed from the lyrics)" though the score tags it with `xml:lang`; say "from the score" when the tag decided it.
