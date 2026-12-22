@@ -108,6 +108,9 @@ export const GUIDE: readonly GuideSection[] = [
             p(
                 "**Edit lyrics** also changes the words: edit the text and choose **Save**, and the part is sung again. **Restore generated lyrics** brings back the lyrics from the score."
             ),
+            p(
+                "An **OddVoices** voice (air, cicada or quake) also sings words that aren't English, with English sounds: the app looks up how each syllable sounds in the lyrics' language, as Sinsy would say it, and the part's card says so. Some sounds come out approximate. The first time, this downloads Sinsy's pronouncer and the language's dictionary, as Sinsy does. If that fails, the part is sung as written and its card offers **Retry**."
+            ),
         ],
     },
     {

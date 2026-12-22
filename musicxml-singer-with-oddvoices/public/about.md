@@ -19,7 +19,7 @@ The voices are meant for learning notes and words, not for a finished recording.
 
 ## Engines
 
-- [OddVoices](https://oddvoices.org/): American English; three sampled voices. Voice control values: air, cicada, quake.
+- [OddVoices](https://oddvoices.org/): American English; words in other languages are sung with English sounds; three sampled voices. Voice control values: air, cicada, quake.
 - [Sinsy](https://github.com/740291272/Sinsy-NG): 119 languages, chosen for the whole score, a part or a single word; more robotic, and a small download fetched only when a part uses it. Voice control values: sinsy.
 
 ## Limits
@@ -27,7 +27,7 @@ The voices are meant for learning notes and words, not for a finished recording.
 - There is no server, account or API: everything happens in the browser tab.
 - It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.
 - The voices are synthetic and sound robotic; they are for learning, not for a recording.
-- OddVoices sings American English only; other languages need the Sinsy voice.
+- OddVoices sings other languages with American English sounds, so some words come out approximate; the Sinsy voice sings them as the language does.
 
 ## Privacy
 

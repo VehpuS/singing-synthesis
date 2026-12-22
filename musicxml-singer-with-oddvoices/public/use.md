@@ -47,6 +47,8 @@ For lyrics that aren't in English, set the part's **Voice** to **sinsy**. Then c
 
 **Edit lyrics** also changes the words: edit the text and choose **Save**, and the part is sung again. **Restore generated lyrics** brings back the lyrics from the score.
 
+An **OddVoices** voice (air, cicada or quake) also sings words that aren't English, with English sounds: the app looks up how each syllable sounds in the lyrics' language, as Sinsy would say it, and the part's card says so. Some sounds come out approximate. The first time, this downloads Sinsy's pronouncer and the language's dictionary, as Sinsy does. If that fails, the part is sung as written and its card offers **Retry**.
+
 ## Play and mix
 
 The bar at the bottom plays all the parts together: **Play** and **Pause**, **Stop**, 5 seconds back or forward, and the **Position** slider. With a keyboard, Space plays and pauses, and the Left and Right arrows skip, except while you're typing.
@@ -90,7 +92,7 @@ An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you
 
 - In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts and their lyrics, play and download. [For agents](agents.md) lists them.
 - In Claude Code, add the plugin with `/plugin marketplace add VehpuS/singing-synthesis`, then `/plugin install musicxml-singer@vehpus`.
-- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.6.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
+- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.7.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
 
 For agents: [agents.md](agents.md) explains how to use the app and its tools, and [llms.txt](llms.txt) sums up the site with links to the rest.
 

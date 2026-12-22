@@ -9,7 +9,7 @@ The person you're helping can read how to use it in the app's Help (the Help but
 1. Open https://vehpus.github.io/singing-synthesis/.
 2. Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".
 3. Wait while each part is sung; each part's card shows its progress.
-4. Pick a part's voice with its Voice control. Choose Sinsy for lyrics that aren't English.
+4. Pick a part's voice with its Voice control. Choose Sinsy to sing lyrics that aren't English as the language does.
 5. For Sinsy parts, use "Change lyrics language" for the whole score, or "Lyrics language" in a part's menu.
 6. Press Play to hear the parts together; mute, solo or turn down a part with its controls.
 7. Save a part with "Download audio (.wav)" in its menu.
@@ -38,4 +38,4 @@ The tools that need a score are offered once one is loaded, and `download_part` 
 - There is no server, account or API: everything happens in the browser tab.
 - It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.
 - The voices are synthetic and sound robotic; they are for learning, not for a recording.
-- OddVoices sings American English only; other languages need the Sinsy voice.
+- OddVoices sings other languages with American English sounds, so some words come out approximate; the Sinsy voice sings them as the language does.

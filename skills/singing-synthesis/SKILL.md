@@ -7,7 +7,7 @@ description: >-
   or hear lyrics sung in a language other than English, even if they don't name the app.
 license: GPL-3.0
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
   homepage: https://vehpus.github.io/singing-synthesis/
   source: https://github.com/VehpuS/singing-synthesis
 ---
@@ -34,7 +34,7 @@ recording: the voices are synthetic and sound robotic.
 1. Open https://vehpus.github.io/singing-synthesis/.
 2. Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".
 3. Wait while each part is sung; each part's card shows its progress.
-4. Pick a part's voice with its Voice control. Choose Sinsy for lyrics that aren't English.
+4. Pick a part's voice with its Voice control. Choose Sinsy to sing lyrics that aren't English as the language does.
 5. For Sinsy parts, use "Change lyrics language" for the whole score, or "Lyrics language" in a part's menu.
 6. Press Play to hear the parts together; mute, solo or turn down a part with its controls.
 7. Save a part with "Download audio (.wav)" in its menu.
@@ -43,7 +43,7 @@ Each part is sung on its own, so a part's card shows its own progress and errors
 sings only that part again. The parts play in sync with the score, so muting or soloing a part is the quickest way to
 let the user hear their line against the rest.
 
-Choose the voice by the lyrics: OddVoices (air, cicada, quake) sings American English; Sinsy (sinsy) sings 119 languages, chosen for the whole score, a part or a single word.
+Choose the voice by the lyrics: OddVoices (air, cicada, quake) sings American English; words in other languages are sung with English sounds; Sinsy (sinsy) sings 119 languages, chosen for the whole score, a part or a single word.
 Sinsy guesses the language from the score; if it guessed wrong, change it for the score or for one part.
 
 ## With WebMCP tools
@@ -68,7 +68,7 @@ since its part names are what the other tools take:
 - There is no server, account or API: everything happens in the browser tab.
 - It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.
 - The voices are synthetic and sound robotic; they are for learning, not for a recording.
-- OddVoices sings American English only; other languages need the Sinsy voice.
+- OddVoices sings other languages with American English sounds, so some words come out approximate; the Sinsy voice sings them as the language does.
 
 ## More
 
