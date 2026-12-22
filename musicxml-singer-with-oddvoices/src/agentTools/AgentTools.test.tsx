@@ -57,7 +57,7 @@ const deferred = <T,>() => {
 function Harness({ engine }: { engine: PlaybackEngine<number> }) {
     const singer = useSinger();
     const loadSample = React.useCallback(
-        async (sample: SampleScore) => singer.loadScore(sample.file, sampleText(sample.file), { voice: sample.voice }),
+        async (sample: SampleScore) => singer.loadScore(sample.file, sampleText(sample.file)),
         [singer]
     );
     return (
@@ -174,14 +174,14 @@ describe("AgentTools", () => {
             settled = true;
             result = value;
         });
-        await waitFor(() => expect(screen.getByRole("list", { name: "Parts" })).toHaveTextContent("Melody: sinsy"));
+        await waitFor(() => expect(screen.getByRole("list", { name: "Parts" })).toHaveTextContent("Melody: air"));
         expect(settled).toBe(false);
 
         singing.resolve(AUDIO());
         await call;
         const summary = summaryOf(result);
         expect(summary.lyrics_language).toEqual({ code: "he", name: "Hebrew", guessed: true });
-        expect(summary.parts).toEqual([{ part: "Melody", voice: "sinsy", status: "ready" }]);
+        expect(summary.parts).toEqual([{ part: "Melody", voice: "air", status: "ready" }]);
         expect(summary.playback).toEqual({ state: "stopped", position_seconds: 0, duration_seconds: 2 });
     });
 

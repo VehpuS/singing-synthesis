@@ -52,8 +52,9 @@ test("Try a sample score loads a four-part choir score", async ({ page }) => {
     expect(errors).toEqual([]);
 });
 
-// Spec: language-demo-samples, "Language demos in the empty state" (task 2.3). The fast lane's fake Sinsy sings it.
-test("Try a language demo loads a Hebrew melody sung by Sinsy", async ({ page }) => {
+// Spec: language-demo-samples, "Language demos in the empty state" (task 2.3), and keep-voice-every-language: the part
+// keeps the default voice, which pronounces the Hebrew through the fast lane's fake Sinsy.
+test("Try a language demo loads a Hebrew melody on the default voice", async ({ page }) => {
     const errors = collectPageErrors(page);
     const app = new AppPage(page);
     await app.open();
@@ -70,7 +71,7 @@ test("Try a language demo loads a Hebrew melody sung by Sinsy", async ({ page })
     ]);
     await menu.getByRole("menuitem", { name: /^Hebrew/ }).click();
     await app.expectPartNames(["Melody"]);
-    await expect.poll(() => app.voice("Melody")).toBe("sinsy");
+    await expect.poll(() => app.voice("Melody")).toBe("air");
     await expect(page.getByText(/The lyrics are sung in/)).toContainText("Hebrew");
     await app.waitAllReady();
     expect((await app.lyrics("Melody")).split(" ")[0]).toBe("בּוֹ");
@@ -84,7 +85,7 @@ test("a link with ?sample= opens the page with that sample loaded", async ({ pag
     const app = new AppPage(page);
     await page.goto("./?sample=language-he");
     await app.expectPartNames(["Melody"]);
-    await expect.poll(() => app.voice("Melody")).toBe("sinsy");
+    await expect.poll(() => app.voice("Melody")).toBe("air");
     await app.waitAllReady();
     expect(errors).toEqual([]);
 });

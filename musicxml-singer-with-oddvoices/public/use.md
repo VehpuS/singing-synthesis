@@ -32,16 +32,16 @@ Download the score's MusicXML file (.musicxml or .mxl), then choose **Upload Mus
 
 Each part in the score gets a card with its name, what it's doing, and its controls. The part's **Voice** picks who sings it:
 
-- OddVoices has three voices, air, cicada and quake. They sound the most natural, and sing American English only.
-- Sinsy (the **sinsy** voice) sings in 119 languages and sounds more robotic. It downloads a little extra the first time a part uses it.
+- OddVoices has three voices, air, cicada and quake. They sound the most natural, and sing other languages with the nearest English sounds.
+- Sinsy (the **sinsy** voice) sings in 119 languages with their own sounds and sounds more robotic. It downloads a little extra the first time a part uses it.
 
-You can mix them: one part on Sinsy and the rest on OddVoices still stay in time. When you change a voice, the part is sung again and rejoins playback once it's ready.
+Every voice sings every language, so pick the one you like: the app never changes a part's voice by itself. You can mix them: one part on Sinsy and the rest on OddVoices still stay in time. When you change a voice, the part is sung again and rejoins playback once it's ready.
 
 If a part fails, its card says why, and **Retry** sings that part again.
 
 ## Lyrics and languages
 
-Lyrics that aren't in English are sung in their language. For the language's own sounds, set the part's **Voice** to **sinsy**; an **OddVoices** voice sings them with English sounds (see below). To choose the language:
+Lyrics that aren't in English are sung in their language by whichever voice the part has: Sinsy with the language's own sounds, an **OddVoices** voice with the nearest English sounds (see below). To choose the language:
 
 - For the whole score: the line above the parts says which language the lyrics are sung in. It is guessed from the lyrics (Hebrew letters give Hebrew, kana gives Japanese, Latin letters give English), and shows once a part is sung by Sinsy or sings words that aren't English. Choose **Change lyrics language** to pick another.
 - For one part: open the part's **More actions** menu (⋮) and choose **Lyrics language**.
@@ -94,7 +94,7 @@ An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you
 
 - In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts and their lyrics, play and download. [For agents](agents.md) lists them.
 - In Claude Code, add the plugin with `/plugin marketplace add VehpuS/singing-synthesis`, then `/plugin install musicxml-singer@vehpus`.
-- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.7.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
+- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.8.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
 
 For agents: [agents.md](agents.md) explains how to use the app and its tools, and [llms.txt](llms.txt) sums up the site with links to the rest.
 

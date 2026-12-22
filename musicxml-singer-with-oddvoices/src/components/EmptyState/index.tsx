@@ -20,7 +20,7 @@ export interface EmptyStateProps {
 
 const LANGUAGE_MENU_ID = "language-demo-menu";
 
-/** "Try a language demo": a menu of short melodies, one per language, sung by Sinsy. */
+/** "Try a language demo": a menu of short melodies, one per language, sung by whichever voice the part has. */
 const LanguageDemoMenu: React.FC<{ onChoose: (demo: SampleScore) => void; disabled: boolean }> = ({
     onChoose,
     disabled,
@@ -76,7 +76,7 @@ const LanguageDemoMenu: React.FC<{ onChoose: (demo: SampleScore) => void; disabl
 
 /**
  * What a first visit sees (spec: Empty state leads to upload): what the app does, what a MusicXML file is, one
- * primary Upload, a sample score to try, and short demos of the languages Sinsy sings. On desktop the box also says a
+ * primary Upload, a sample score to try, and short demos in other languages. On desktop the box also says a
  * file can be dropped anywhere.
  */
 export const EmptyState: React.FC<EmptyStateProps> = ({

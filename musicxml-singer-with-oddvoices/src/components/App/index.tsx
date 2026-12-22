@@ -107,7 +107,8 @@ function App() {
   // The Help guide (openspec/changes/user-guide): from the top bar, the empty state, or a #help link.
   const { help, openHelp, closeHelp } = useHelpLink();
   const { loadScore, setUploadError } = singer;
-  // "Try a sample score" and the language demos: a score from `public/samples/`, every part starting on the sample's voice.
+  // "Try a sample score" and the language demos: a score from `public/samples/`, loaded like an upload, so each part
+  // keeps its voice (keep-voice-every-language).
   const trySample = React.useCallback(
     async (sample: SampleScore): Promise<LoadOutcome> => {
       try {
@@ -118,7 +119,7 @@ function App() {
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           return response.text();
         });
-        return await loadScore(sample.file, text, { voice: sample.voice });
+        return await loadScore(sample.file, text);
       } catch (error) {
         console.warn("Could not load the sample score", error);
         const message =

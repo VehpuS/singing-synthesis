@@ -85,12 +85,12 @@ export const GUIDE: readonly GuideSection[] = [
             {
                 kind: "list",
                 items: [
-                    "OddVoices has three voices, air, cicada and quake. They sound the most natural, and sing American English only.",
-                    `Sinsy (the **sinsy** voice) sings in ${SINSY_LANGUAGE_COUNT} languages and sounds more robotic. It downloads a little extra the first time a part uses it.`,
+                    "OddVoices has three voices, air, cicada and quake. They sound the most natural, and sing other languages with the nearest English sounds.",
+                    `Sinsy (the **sinsy** voice) sings in ${SINSY_LANGUAGE_COUNT} languages with their own sounds and sounds more robotic. It downloads a little extra the first time a part uses it.`,
                 ],
             },
             p(
-                "You can mix them: one part on Sinsy and the rest on OddVoices still stay in time. When you change a voice, the part is sung again and rejoins playback once it's ready."
+                "Every voice sings every language, so pick the one you like: the app never changes a part's voice by itself. You can mix them: one part on Sinsy and the rest on OddVoices still stay in time. When you change a voice, the part is sung again and rejoins playback once it's ready."
             ),
             p("If a part fails, its card says why, and **Retry** sings that part again."),
         ],
@@ -100,7 +100,7 @@ export const GUIDE: readonly GuideSection[] = [
         title: "Lyrics and languages",
         blocks: [
             p(
-                "Lyrics that aren't in English are sung in their language. For the language's own sounds, set the part's **Voice** to **sinsy**; an **OddVoices** voice sings them with English sounds (see below). To choose the language:"
+                "Lyrics that aren't in English are sung in their language by whichever voice the part has: Sinsy with the language's own sounds, an **OddVoices** voice with the nearest English sounds (see below). To choose the language:"
             ),
             {
                 kind: "list",

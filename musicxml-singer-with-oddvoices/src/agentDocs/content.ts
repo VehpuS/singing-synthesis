@@ -48,14 +48,14 @@ export const ENGINES: readonly Engine[] = [
     {
         name: "OddVoices",
         voices: ["air", "cicada", "quake"],
-        languages: "American English; words in other languages are sung with English sounds",
+        languages: "every language Sinsy knows, with the nearest American English sounds",
         sound: "three sampled voices",
         url: "https://oddvoices.org/",
     },
     {
         name: "Sinsy",
         voices: ["sinsy"],
-        languages: `${SINSY_LANGUAGE_COUNT} languages, chosen for the whole score, a part or a single word`,
+        languages: `${SINSY_LANGUAGE_COUNT} languages with their own sounds`,
         sound: "more robotic, and a small download fetched only when a part uses it",
         url: "https://github.com/740291272/Sinsy-NG",
     },
@@ -63,8 +63,8 @@ export const ENGINES: readonly Engine[] = [
 
 export const FEATURES: readonly string[] = [
     "Reads a MusicXML score (.musicxml, .xml or compressed .mxl) chosen from the device or dropped on the page.",
-    "Sings each part with its own voice: OddVoices (air, cicada or quake, American English) or Sinsy.",
-    `Sinsy sings lyrics in ${SINSY_LANGUAGE_COUNT} languages, guessed from the score and changeable for the score, a part or a word.`,
+    "Sings each part with its own voice: OddVoices (air, cicada or quake) or Sinsy. Every voice sings every language, and the app never changes a part's voice because of its lyrics.",
+    `Sings lyrics in ${SINSY_LANGUAGE_COUNT} languages, guessed from the score and changeable for the score, a part or a word.`,
     "Plays all parts together in sync with the score, with mute, solo and volume for each part.",
     "Downloads each part's audio as a WAV file, and its synthesis input as JSON.",
     "Works on phones, tablets and computers, in portrait and landscape, with a keyboard and a screen reader.",
@@ -75,7 +75,7 @@ export const STEPS: readonly string[] = [
     `Open ${SITE_URL}.`,
     'Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".',
     "Wait while each part is sung; each part's card shows its progress.",
-    "Pick a part's voice with its Voice control. Choose Sinsy to sing lyrics that aren't English as the language does.",
+    "Pick a part's voice with its Voice control; any voice sings any language.",
     'For lyrics that aren\'t English, use "Change lyrics language" for the whole score, or "Lyrics language" in a part\'s menu.',
     "Press Play to hear the parts together; mute, solo or turn down a part with its controls.",
     'Save a part with "Download audio (.wav)" in its menu.',
@@ -86,7 +86,7 @@ export const LIMITS: readonly string[] = [
     "There is no server, account or API: everything happens in the browser tab.",
     "It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.",
     "The voices are synthetic and sound robotic; they are for learning, not for a recording.",
-    "OddVoices sings other languages with American English sounds, so some words come out approximate; the Sinsy voice sings them as the language does.",
+    "OddVoices sings other languages with the nearest American English sounds, so some words come out approximate.",
 ];
 
 export const PRIVACY =
@@ -129,7 +129,7 @@ export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.j
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
  */
-export const SKILL = { name: "singing-synthesis", version: "1.7.0" } as const;
+export const SKILL = { name: "singing-synthesis", version: "1.8.0" } as const;
 
 /** The skill's file on the site, at its current version (released versions stay served unchanged). */
 export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;

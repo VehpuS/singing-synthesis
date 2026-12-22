@@ -18,6 +18,7 @@ import {
     SHORT_DESCRIPTION,
     SITE_URL,
     SOURCE_URL,
+    SINSY_LANGUAGE_COUNT,
     SKILL,
     STEPS,
 } from "./content";
@@ -246,7 +247,7 @@ files, the app's downloads are the way to get them.
 
 - A singer wants to hear their part before rehearsal, or practise along with the other parts.
 - Someone has a MusicXML score (exported from MuseScore, Finale, Sibelius, Dorico and similar) and wants it sung.
-- The lyrics are in a language other than English: the Sinsy voice sings ${ENGINES[1].languages.split(",")[0]}.
+- The lyrics are in a language other than English: every voice sings ${SINSY_LANGUAGE_COUNT} languages.
 
 It doesn't fit when the score is a PDF or an image (it reads MusicXML only), or when the user wants a polished
 recording: the voices are synthetic and sound robotic.
@@ -259,8 +260,9 @@ Each part is sung on its own, so a part's card shows its own progress and errors
 sings only that part again. The parts play in sync with the score, so muting or soloing a part is the quickest way to
 let the user hear their line against the rest.
 
-Choose the voice by the lyrics: ${ENGINES.map((e) => `${e.name} (${e.voices.join(", ")}) sings ${e.languages}`).join("; ")}.
-Sinsy guesses the language from the score; if it guessed wrong, change it for the score or for one part.
+Every voice sings every language, so choose the voice by its sound, not by the lyrics: ${ENGINES.map((e) => `${e.name} (${e.voices.join(", ")}) sings ${e.languages}`).join("; ")}.
+The app guesses the language from the score and never changes a part's voice for it; if it guessed wrong, change the
+language for the score, a part or a word.
 
 ${
     tools.length

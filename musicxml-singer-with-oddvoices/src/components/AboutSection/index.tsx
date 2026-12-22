@@ -19,10 +19,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenHelp }) => {
                 </Typography>
                 <Typography textAlign="start" variant="body1">
                     Each part can use one of two open source engines. <a href="https://oddvoices.org/">OddVoices</a> has
-                    three sampled voices (air, cicada and quake) and sings American English. Sinsy, built from{" "}
+                    three sampled voices (air, cicada and quake) and sings other languages with the nearest English sounds. Sinsy, built
+                    from{" "}
                     <a href="https://github.com/740291272/Sinsy-NG">Sinsy-NG</a> and{" "}
-                    <a href="https://github.com/espeak-ng/espeak-ng">eSpeak NG</a>, sings in 119 languages and sounds
-                    more robotic. The voices are meant for learning notes and words, not for a finished recording.
+                    <a href="https://github.com/espeak-ng/espeak-ng">eSpeak NG</a>, sings in 119 languages with their
+                    own sounds and is more robotic. Every voice sings every language. The voices are meant for learning notes and words, not for a finished recording.
                 </Typography>
                 <Typography textAlign="start" variant="body1">
                     The app&apos;s source code is{" "}
