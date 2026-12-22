@@ -2,7 +2,8 @@
 // Sings a 3-second uscore twice, each time in a fresh module instance, and checks the WAV, its length and that both
 // runs are byte-identical. Then sings a short line in six other languages, each with its dictionary written into the
 // instance as the worker does, and checks each note is heard (openspec/changes/sinsy-languages, task 2.2). Last, it
-// sings the app's language demos (openspec/changes/language-demo-samples).
+// sings the app's language demos (openspec/changes/language-demo-samples), and asks for the pronunciations that
+// oddvoices voices use (openspec/changes/oddvoices-other-scripts).
 // Needs a Node build of the module (npm run test:sinsy-smoke builds it first).
 //
 // usage: node scripts/sinsy-smoke.mjs <dir with sinsy_wasm.cjs, .wasm and .data>
@@ -659,6 +660,56 @@ for (const file of fs.readdirSync(demosDir).filter((name) => name.endsWith(".usc
 }
 check(Object.keys(demoReport).length >= 6, `expected the six language demos, sang ${Object.keys(demoReport).length}`);
 console.log(JSON.stringify({ demos: demoReport }));
+
+// Pronunciations for the oddvoices voices (openspec/changes/oddvoices-other-scripts, task 2.1): one instance answers
+// many syllables in several languages, each syllable comes out as one stressed syllable with "|" between phonemes,
+// a few are checked exactly, and an unknown voice gives "".
+const PHONEME_SAMPLES = {
+    he: ["שָׁ", "לוֹם"],
+    ru: ["пе", "сня"],
+    ja: ["さ", "く"],
+    cmn: ["你", "好"],
+    el: ["κα", "λη"],
+    es: ["can", "ta", "mos"],
+};
+const PHONEMES_EXPECTED = { "he שָׁ": "ʃ|ˈa", "he לוֹם": "l|ˈo|m", "es can": "k|ˈa|n", "el λη": "l|ˈi" };
+const MAX_PHONEMES_MS = 2000;
+{
+    const sinsy = await createSinsy({
+        locateFile: (file) => path.join(dir, file),
+        print: () => {},
+        printErr: () => {},
+        instantiateWasm: (imports, done) => {
+            WebAssembly.instantiate(wasmModule, imports).then((instance) => done(instance, wasmModule));
+            return {};
+        },
+    });
+    for (const voice of Object.keys(PHONEME_SAMPLES)) {
+        const { dictionary } = languages[voice];
+        const dict = zlib.gunzipSync(fs.readFileSync(new URL(`${dictionary}_dict.gz`, dictsDir)));
+        sinsy.FS.writeFile(`/espeak-ng-data/${dictionary}_dict`, dict);
+    }
+    const phonemes = (voice, text) => sinsy.ccall("sinsy_phonemes", "string", ["string", "string"], [voice, text]);
+    const started = performance.now();
+    const phonemeReport = {};
+    for (const [voice, syllables] of Object.entries(PHONEME_SAMPLES)) {
+        for (const syllable of syllables) {
+            const ipa = phonemes(voice, syllable);
+            phonemeReport[`${voice} ${syllable}`] = ipa;
+            check(
+                (ipa.match(/ˈ/g) ?? []).length === 1 && !ipa.includes(" "),
+                `phonemes ${voice} "${syllable}": expected one stressed syllable, got "${ipa}"`
+            );
+        }
+    }
+    const ms = performance.now() - started;
+    for (const [key, expected] of Object.entries(PHONEMES_EXPECTED))
+        check(phonemeReport[key] === expected, `phonemes ${key}: expected "${expected}", got "${phonemeReport[key]}"`);
+    check(phonemes("he", "שָׁ") === "ʃ|ˈa", "phonemes: asking again in the same instance gave another answer");
+    check(phonemes("xx-nonsense", "la") === "", "phonemes: an unknown voice did not give an empty answer");
+    check(ms <= MAX_PHONEMES_MS, `phonemes: took ${Math.round(ms)} ms (limit ${MAX_PHONEMES_MS} ms)`);
+    console.log(JSON.stringify({ phonemesMs: Math.round(ms), phonemes: phonemeReport }));
+}
 
 if (failures.length > 0) {
     console.error(`Sinsy smoke test failed:\n- ${failures.join("\n- ")}`);
