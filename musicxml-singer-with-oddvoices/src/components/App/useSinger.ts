@@ -4,27 +4,12 @@ import { filter, forEach } from "lodash";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { appStatus } from "../StatusArea/appStatus";
 import { useGenerateAudio } from "./useGenerateAudio";
-import { readScore, withLyricsLanguage, type ScoreParts } from "./readScore";
+import { withLyricsLanguage, type ScoreParts } from "./readScore";
 import { readScoreFile, ScoreFileError } from "../../scoreFiles";
+import { readScoreOffPage } from "../../scoreReading";
 
 /** What loading a score came to: loaded, or the message the page shows instead. */
 export type LoadOutcome = { loaded: true } | { loaded: false; error: string };
-
-/**
- * Resolves after the browser has painted the next frame, so a state set just before shows before work that blocks the
- * page. A hidden tab may never paint, so it also resolves after 100 ms.
- */
-const nextPaint = () =>
-  new Promise<void>((resolve) => {
-    const fallback = setTimeout(resolve, 100);
-    if (typeof requestAnimationFrame !== "function") return;
-    requestAnimationFrame(() =>
-      setTimeout(() => {
-        clearTimeout(fallback);
-        resolve();
-      }, 0),
-    );
-  });
 
 /**
  * The app's state: the uploaded score, its parts and their voices, generation (in a web worker) and the one status
@@ -77,12 +62,12 @@ export const useSinger = () => {
 
   /**
    * Load a score from its text, or a promise of it (a file being read, a sample being fetched): the upload button, a
-   * dropped file, the samples and the agent tools all come here. The page shows the loading state at once and is
-   * painted before the score is read, since reading blocks the page. A file that can't be used keeps the current
-   * score and sets `uploadError`, as does a `text` promise that fails with a `ScoreFileError` (an .mxl that can't be
-   * opened). Resolves to whether the score was loaded, and the error if not; any other failed `text` promise ends the
-   * loading state and rejects. With `voice`, every part starts on that voice (a language demo starts
-   * on Sinsy); otherwise each part keeps the voice it had.
+   * dropped file, the samples and the agent tools all come here. The page shows the loading state at once, and the
+   * score is read in a web worker (or, where there is none, on the page once the loading state is painted). A file
+   * that can't be used keeps the current score and sets `uploadError`, as does a `text` promise that fails with a
+   * `ScoreFileError` (an .mxl that can't be opened). Resolves to whether the score was loaded, and the error if not;
+   * any other failed `text` promise ends the loading state and rejects. With `voice`, every part starts on that voice
+   * (a language demo starts on Sinsy); otherwise each part keeps the voice it had.
    */
   const loadScore = React.useCallback(
     async (
@@ -96,7 +81,6 @@ export const useSinger = () => {
       let scoreText: string;
       try {
         scoreText = await text;
-        await nextPaint();
       } catch (error) {
         if (!stale()) setReadingScore(null);
         // A file that can't be opened (a damaged .mxl, say) says why, as an unreadable score does.
@@ -116,7 +100,13 @@ export const useSinger = () => {
           loaded: false,
           error: "Another score was chosen while this one loaded.",
         };
-      const result = readScore(fileName, scoreText);
+      // Read in a web worker, so a large score doesn't freeze the page (score-loading-skeleton F.1).
+      const result = await readScoreOffPage(fileName, scoreText);
+      if (stale())
+        return {
+          loaded: false,
+          error: "Another score was chosen while this one loaded.",
+        };
       if ("error" in result) {
         setReadingScore(null);
         setUploadError(result.error);

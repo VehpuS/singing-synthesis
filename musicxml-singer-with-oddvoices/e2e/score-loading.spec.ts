@@ -32,8 +32,13 @@ test("uploading a score shows the loading state before the parts, and the parts 
     }).observe(document.body, { childList: true, subtree: true });
   });
 
+  // The score is read in a web worker, so the page keeps answering (score-loading-skeleton F.1).
+  const reader = page.waitForEvent("worker", (worker) =>
+    /scoreReader\.worker/.test(worker.url()),
+  );
   await app.upload(FIXTURES.satbShort);
 
+  await reader;
   await app.expectPartNames(["Soprano", "Alto", "Tenor", "Bass"]);
   const seen = await page.evaluate(
     () => (window as unknown as { __loading: unknown }).__loading,

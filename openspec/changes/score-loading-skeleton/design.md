@@ -6,6 +6,12 @@
 
 Alternatives: parse in a web worker (more work, and the parsed parts would have to cross the worker boundary; kept as follow-up F.1); `flushSync` before the read (renders, but does not guarantee a paint before the main thread blocks).
 
+## Decision 4: Read the score in a web worker (follow-up F.1)
+
+`readScore` (parsing, splitting and every part's Sinsy input) runs in `src/scoreReading/scoreReader.worker.ts`. `ScoreReader` starts one worker on the first score and keeps it; results cross by structured cloning (the parts are plain data). The page keeps the yield-a-paint path of Decision 1 as its fallback: where `Worker` is missing (unit tests), the worker can't start, or it stops, the score is read on the page after a paint, and a stopped worker is not used again. A newer load still makes an older result stale.
+
+Alternatives: a worker per score (pays the worker's start-up on every upload); Comlink (a dependency for one message type); sending the parts back as JSON text (slower than structured cloning, and the main thread would parse it).
+
 ## Decision 2: Skeletons shaped like what comes next
 
 - Part list: four skeleton cards (most uploads are SATB), each with the part card's padding, radius and shadow, a heading line and the mixer row. In phone portrait the mixer is two rows (toggles and voice, then volume), as in `Part`; in landscape and desktop it is one row.
