@@ -2,7 +2,6 @@
 // apart from content.ts because it needs the app's modules, which vite.config.ts can't load.
 
 import { CHOIR_SAMPLE, LANGUAGE_DEMOS, type SampleScore } from "../samples";
-import type { Voice } from "../oddvoices/oddvoicesUtils";
 import { SITE_URL } from "./content";
 
 export interface Sample {
@@ -12,7 +11,6 @@ export interface Sample {
     /** The Sinsy language its lyrics are sung in, if not English. */
     language?: string;
     title?: string;
-    voice: Voice;
     url: string;
 }
 
@@ -21,7 +19,6 @@ const toSample = (sample: SampleScore): Sample => ({
     label: sample.label,
     ...(sample.language ? { language: sample.language } : {}),
     ...(sample.title ? { title: sample.title } : {}),
-    voice: sample.voice,
     url: `${SITE_URL}samples/${sample.file}`,
 });
 

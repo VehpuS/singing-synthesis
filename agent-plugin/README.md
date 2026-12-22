@@ -4,7 +4,7 @@ Turn a MusicXML choir score into one synthesized voice per part, right in your b
 
 This plugin holds one skill, `singing-synthesis`, that teaches an AI assistant to use MusicXML Singer (https://vehpus.github.io/singing-synthesis/):
 a free web app that sings every part of a MusicXML choir score with its own synthetic voice, so a singer can learn
-their line before rehearsal, in American English or, with the Sinsy voice, in 119 languages.
+their line before rehearsal, in American English or, with the Sinsy voice, in 119 languages with their own sounds.
 
 ## Install
 

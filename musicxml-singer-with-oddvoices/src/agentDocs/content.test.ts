@@ -60,10 +60,10 @@ describe("agent docs content", () => {
         }
     });
 
-    it("lists the samples the empty state offers, in its order, with their voices and languages", () => {
+    it("lists the samples the empty state offers, in its order, with their languages and no voice of their own (keep-voice-every-language)", () => {
         const offered = [CHOIR_SAMPLE, ...LANGUAGE_DEMOS];
         expect(SAMPLES.map((sample) => sample.label)).toEqual(offered.map((sample) => sample.label));
-        expect(SAMPLES.map((sample) => sample.voice)).toEqual(offered.map((sample) => sample.voice));
+        for (const sample of SAMPLES) expect(sample).not.toHaveProperty("voice");
         expect(SAMPLES.map((sample) => sample.language)).toEqual(offered.map((sample) => sample.language));
         expect(SAMPLES[0].id).toBe("satb-short");
         expect(new Set(SAMPLES.map((sample) => sample.id)).size).toBe(SAMPLES.length);

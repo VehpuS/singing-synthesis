@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 import { CHOIR_SAMPLE, LANGUAGE_DEMOS } from ".";
 import { readScore } from "../components/App/readScore";
-import { Voice } from "../oddvoices/oddvoicesUtils";
 
 // The language demos (openspec/changes/language-demo-samples). Each must read as one part in its language, stay in the
 // range Sinsy sings well, and match the uscore the Node smoke test sings (scripts/sinsy-smoke.mjs), so that test
@@ -23,18 +22,19 @@ const read = (file: string) => {
 };
 
 describe("sample scores", () => {
-    it("the choir sample is the four-part score sung by the default voice", () => {
+    it("the choir sample is the four-part score, with no voice of its own (keep-voice-every-language)", () => {
         expect(read(CHOIR_SAMPLE.file).parts).toHaveLength(4);
-        expect(CHOIR_SAMPLE.voice).toBe(Voice.air);
+        expect(CHOIR_SAMPLE).not.toHaveProperty("voice");
     });
 
     it("has a demo for each of the seven languages tested by ear except English, which the choir sample covers", () => {
         expect(LANGUAGE_DEMOS.map((demo) => demo.language).sort()).toEqual(["cmn", "de", "es", "he", "ja", "ru"]);
     });
 
-    it.each(LANGUAGE_DEMOS.map((demo) => [demo.label, demo] as const))("%s: one part, sung by Sinsy", (_, demo) => {
+    it.each(LANGUAGE_DEMOS.map((demo) => [demo.label, demo] as const))("%s: one part in its language", (_, demo) => {
         const { parts, lyricsLanguage } = read(demo.file);
-        expect(demo.voice).toBe(Voice.sinsy);
+        // No voice of its own: the part keeps whichever voice it has (keep-voice-every-language).
+        expect(demo).not.toHaveProperty("voice");
         expect(parts).toHaveLength(1);
         // The score tags its lyrics, so the app's guess is the demo's language.
         expect(lyricsLanguage).toBe(demo.language);
