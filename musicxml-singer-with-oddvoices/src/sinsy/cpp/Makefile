@@ -4,7 +4,8 @@
 #   sinsy_wasm.data  - preloaded English eSpeak NG data (../espeak-ng-data, committed)
 # Sources: eSpeak NG 1.52.0, vendored unchanged in ../espeak-ng; Sinsy-NG's singer (ecantorix, tn_fnds), ported onto
 # eSpeak's own singing hooks, in singer/, with the uscore reader that is the module's entry point (singer/uscore.c,
-# sinsy-wasm-engine F.2; it replaced Sinsy-NG's command-line tool and its MusicXML and score code).
+# sinsy-wasm-engine F.2; it replaced Sinsy-NG's command-line tool and its MusicXML and score code). uscore.c also
+# exports sinsy_phonemes, eSpeak's IPA for a syllable, for the oddvoices voices (oddvoices-other-scripts).
 # Needs only emcc. See openspec/changes/sinsy-languages/design.md (Decision 1).
 
 CC=emcc
@@ -37,7 +38,7 @@ C_OBJECTS=$(patsubst %.c,$(BUILD_DIR)/espeak/%.o,$(notdir $(UCD_SOURCES) $(ESPEA
 vpath %.c $(ESPEAK)/src/ucd-tools/src $(ESPEAK)/src/libespeak-ng $(SINGER)
 
 LDFLAGS=$(OPT) -s MODULARIZE=1 -s EXPORT_ES6=$(EXPORT_ES6) -s ENVIRONMENT='$(ENVIRONMENT)' -s ALLOW_MEMORY_GROWTH=1 \
-	-s EXPORTED_FUNCTIONS='["_sinsy_sing_uscore"]' -s EXPORTED_RUNTIME_METHODS='["FS","ccall","HEAP8"]' \
+	-s EXPORTED_FUNCTIONS='["_sinsy_sing_uscore","_sinsy_phonemes"]' -s EXPORTED_RUNTIME_METHODS='["FS","ccall","HEAP8"]' \
 	--preload-file $(DATA_DIR)@/espeak-ng-data
 
 all: $(OUT_DIR)/$(OUT_NAME)
