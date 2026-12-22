@@ -62,8 +62,14 @@ function App() {
     setAppearance: setScoreAppearance,
     resolved: scoreAppearance,
   } = useScoreAppearance();
-  const { rawFile, oddVoiceOutputs, audioOutputs, isLoadingApp, readingScore } =
-    singer;
+  const {
+    rawFile,
+    oddVoiceOutputs,
+    audioOutputs,
+    isLoadingApp,
+    appLoadFailed,
+    readingScore,
+  } = singer;
   // While a score is read the page shows skeletons of what comes next (openspec/changes/score-loading-skeleton).
   const reading = !!readingScore;
   // The score's lyrics language shows while it matters to any part: one sung by Sinsy, or by oddvoices on words that
@@ -127,7 +133,7 @@ function App() {
   useSampleLink(trySample, setUploadError);
   // Desktop: a MusicXML file dropped anywhere on the window loads like an upload.
   const dragging = useFileDrop(
-    layout === "desktop" && !isLoadingApp && !reading,
+    layout === "desktop" && !appLoadFailed && !reading,
     singer.loadFile,
   );
   const about = (
@@ -200,7 +206,7 @@ function App() {
               <UploadButton
                 compact={compact}
                 variant="outlined"
-                disabled={isLoadingApp || reading}
+                disabled={appLoadFailed || reading}
                 onFile={singer.loadFile}
               />
             )}
@@ -269,12 +275,15 @@ function App() {
             <Alert severity="error">{singer.uploadError}</Alert>
           )}
 
-          {reading && <PartsSkeleton layout={layout} />}
+          {/* A score chosen while the singer loads waits for it, as skeletons (score-loading-skeleton F.3). */}
+          {(reading || (isLoadingApp && oddVoiceOutputs.length > 0)) && (
+            <PartsSkeleton layout={layout} />
+          )}
 
           {!rawFile && !reading && (
             <EmptyState
               layout={layout}
-              disabled={isLoadingApp}
+              disabled={appLoadFailed}
               onTrySample={() => void trySample(CHOIR_SAMPLE)}
               onTryLanguageDemo={(demo) => void trySample(demo)}
               onOpenHelp={openHelp}
@@ -282,7 +291,7 @@ function App() {
                 <UploadButton
                   label="Upload MusicXML"
                   size="large"
-                  disabled={isLoadingApp}
+                  disabled={appLoadFailed}
                   onFile={singer.loadFile}
                 />
               }

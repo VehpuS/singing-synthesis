@@ -1,12 +1,12 @@
 import React from "react";
 import { act, render, renderHook, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createToneWav } from "../oddvoices/fakeOddvoicesClient";
 import { PlaybackEngine } from "./engine";
 import { PlaybackProvider } from "./PlaybackProvider";
 import { fakeContextFactory, manualTimer } from "./testing/fakeAudioContext";
-import { usePlayback, usePlaybackPosition } from "./usePlayback";
+import { POSITION_POLL_MS, STALLED_CLOCK_MS, usePlayback, usePlaybackPosition } from "./usePlayback";
 
 const wav = (seconds: number) => createToneWav(440, seconds, 1000);
 const SOPRANO = wav(10);
@@ -146,5 +146,54 @@ describe("PlaybackProvider", () => {
         });
         expect(result.current.engine).toBeInstanceOf(PlaybackEngine);
         expect(result.current.state).toBe("stopped");
+    });
+});
+
+describe("usePlaybackPosition", () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    // multitrack-web-audio-playback F.7: on an iPhone the slider stood still while the score played.
+    it("moves on by the page's clock while playing when the audio clock the page reads stays put", async () => {
+        vi.useFakeTimers();
+        const { engine, factory } = newEngine();
+        engine.load(0, SOPRANO);
+        let now = 0;
+        const { result } = renderHook(() => usePlaybackPosition({ now: () => now }), {
+            wrapper: ({ children }) => (
+                <PlaybackProvider engine={engine} scoreVersion={0} audioOutputs={[SOPRANO]}>
+                    {children}
+                </PlaybackProvider>
+            ),
+        });
+        await act(async () => engine.play());
+        expect(engine.contextState).toBe("running");
+
+        // The audio clock moves: the position follows it.
+        act(() => factory.contexts[0].advanceTo(1.05));
+        await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS));
+        expect(result.current).toBeCloseTo(1, 5);
+
+        // It stays put for less than the limit: so does the position.
+        now = STALLED_CLOCK_MS - 100;
+        await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS));
+        expect(result.current).toBeCloseTo(1, 5);
+
+        // Past the limit, the position moves on by the page's clock.
+        now = 2000;
+        await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS));
+        expect(result.current).toBeCloseTo(3, 5);
+
+        // The audio clock's next reading wins again.
+        act(() => factory.contexts[0].advanceTo(3.55));
+        await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS));
+        expect(result.current).toBeCloseTo(3.5, 5);
+
+        // Paused, it shows the engine's position, not the page's clock.
+        now = 9000;
+        act(() => engine.pause());
+        await act(async () => vi.advanceTimersByTime(POSITION_POLL_MS * 4));
+        expect(result.current).toBeCloseTo(3.5, 5);
     });
 });
