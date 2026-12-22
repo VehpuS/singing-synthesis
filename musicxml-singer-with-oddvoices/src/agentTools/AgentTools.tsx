@@ -7,6 +7,7 @@ import { useWebMCP } from "use-webmcp-tool";
 import type { LoadOutcome } from "../components/App/useSinger";
 import { partFileName } from "../components/Part/partFileName";
 import { Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
+import { pronunciationKey } from "../oddvoices/pronouncedLyrics";
 import { usePlayback } from "../playback/usePlayback";
 import { SAMPLES_BY_ID, type SampleScore } from "../samples";
 import { scoreTextFromBytes } from "../scoreFiles";
@@ -223,12 +224,7 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
                 const voice = change.voice ?? current;
                 let language: { override: string | undefined } | undefined;
                 if (change.lyrics_language !== undefined) {
-                    if (voiceEngine(voice) !== "sinsy") {
-                        throw new Error(
-                            `${change.part} is sung by "${voice}", which sings English letters only. ` +
-                                'Set its voice to "sinsy" to choose a language.'
-                        );
-                    }
+                    // Sinsy sings in it; oddvoices pronounces the part's words in it (oddvoices-other-scripts).
                     const wanted = String(change.lyrics_language);
                     const override = wanted.trim().toLowerCase() === "score" ? undefined : resolveLanguage(wanted);
                     if (override !== state.oddVoiceOutputs[index].lyricsLanguageOverride) language = { override };
@@ -247,12 +243,19 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
             const twice = indexes.find((index, i) => indexes.indexOf(index) !== i);
             if (twice !== undefined) throw new Error("Name each part once; put all of a part's changes in one entry.");
 
-            const resung = planned.filter(({ voice, language }) => voice || language).map(({ index }) => index);
-            const before = resung.map((i) => ({
-                i,
-                audio: state.audioOutputs[i],
-                error: state.partErrors[i],
-            }));
+            const changed = planned
+                .filter(({ voice, language }) => voice || language)
+                .map(({ index, voice, language }) => ({
+                    i: index,
+                    voiceChanged: !!voice,
+                    language,
+                    // Where a language change makes no difference to oddvoices (its words stay English), nothing is
+                    // sung again.
+                    sinsy: voiceEngine(voice ?? state.customVoicePerPart[index] ?? Voice.air) === "sinsy",
+                    key: pronunciationKey(state.oddVoiceOutputs[index].uscore),
+                    audio: state.audioOutputs[index],
+                    error: state.partErrors[index],
+                }));
             const voices = planned.filter((plan) => plan.voice);
             if (voices.length > 0) {
                 singer.setCustomVoicePerPart((previous) => {
@@ -272,10 +275,20 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
                 };
                 if (Object.keys(mixChange).length > 0) engine.setPartMix(index, mixChange);
             }
-            await waitFor((committed) => committed.mix === engine.getSnapshot().mix, {
-                signal,
-                timeoutMs: COMMIT_WAIT_MS,
-            });
+            await waitFor(
+                (committed) =>
+                    committed.mix === engine.getSnapshot().mix &&
+                    changed.every(
+                        ({ i, language }) =>
+                            !language || committed.oddVoiceOutputs[i]?.lyricsLanguageOverride === language.override
+                    ),
+                { signal, timeoutMs: COMMIT_WAIT_MS }
+            );
+            const committedParts = latest.current.oddVoiceOutputs;
+            const before = changed.filter(
+                ({ i, voiceChanged, sinsy, key }) =>
+                    voiceChanged || sinsy || pronunciationKey(committedParts[i]?.uscore ?? "") !== key
+            );
             await waitFor(
                 (committed) =>
                     before.every(
@@ -296,13 +309,11 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
             const code = resolveLanguage(language);
             const state = latest.current;
             if (state.scoreLanguage?.language === code) return summary();
-            const resung = state.oddVoiceOutputs.flatMap((part, i) =>
-                !part.lyricsLanguageOverride && voiceEngine(state.customVoicePerPart[i] ?? Voice.air) === "sinsy"
-                    ? [i]
-                    : []
-            );
-            const before = resung.map((i) => ({
+            const parts = state.oddVoiceOutputs.map((part, i) => ({
                 i,
+                followsScore: !part.lyricsLanguageOverride,
+                sinsy: voiceEngine(state.customVoicePerPart[i] ?? Voice.air) === "sinsy",
+                key: pronunciationKey(part.uscore),
                 audio: state.audioOutputs[i],
                 error: state.partErrors[i],
             }));
@@ -311,6 +322,13 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
                 signal,
                 timeoutMs: COMMIT_WAIT_MS,
             });
+            // Sung again: Sinsy parts that follow the score, and oddvoices parts whose words it now pronounces
+            // differently (oddvoices-other-scripts).
+            const committedParts = latest.current.oddVoiceOutputs;
+            const before = parts.filter(
+                ({ i, followsScore, sinsy, key }) =>
+                    followsScore && (sinsy || pronunciationKey(committedParts[i]?.uscore ?? "") !== key)
+            );
             await waitFor(
                 (committed) =>
                     before.every(

@@ -71,7 +71,7 @@ test("Try a language demo loads a Hebrew melody sung by Sinsy", async ({ page })
     await menu.getByRole("menuitem", { name: /^Hebrew/ }).click();
     await app.expectPartNames(["Melody"]);
     await expect.poll(() => app.voice("Melody")).toBe("sinsy");
-    await expect(page.getByText(/Sinsy sings the lyrics in/)).toContainText("Hebrew");
+    await expect(page.getByText(/The lyrics are sung in/)).toContainText("Hebrew");
     await app.waitAllReady();
     expect((await app.lyrics("Melody")).split(" ")[0]).toBe("בּוֹ");
     await expect(page.getByRole("region", { name: "Hear every part of your choir score" })).toHaveCount(0);

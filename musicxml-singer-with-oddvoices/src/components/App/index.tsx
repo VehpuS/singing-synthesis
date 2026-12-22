@@ -26,7 +26,7 @@ import { StatusArea } from "../StatusArea";
 import { TopBar } from "../TopBar";
 import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
-import { Voice, voiceEngine } from "../../oddvoices/oddvoicesUtils";
+import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { ScoreLanguageControl } from "../LanguageDialog/ScoreLanguageControl";
 import { ScorePane } from "../ScorePane";
 import { ScoreAppearanceControl } from "../ScorePane/ScoreAppearanceControl";
@@ -42,7 +42,7 @@ import {
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
 import { useSinger, type LoadOutcome } from "./useSinger";
 import { useSampleLink } from "./useSampleLink";
-import { lyricsWords } from "./readScore";
+import { lyricsWords, wordsFollowLanguage } from "./readScore";
 import { CHOIR_SAMPLE, type SampleScore } from "../../samples";
 import { AgentTools } from "../../agentTools/AgentTools";
 import { HelpDialog } from "../../help/HelpDialog";
@@ -65,11 +65,13 @@ function App() {
     singer;
   // While a score is read the page shows skeletons of what comes next (openspec/changes/score-loading-skeleton).
   const reading = !!readingScore;
-  // The score's lyrics language matters only to Sinsy, so it shows while any part is sung by Sinsy.
-  const anySungBySinsy = oddVoiceOutputs.some(
-    (_, i) =>
-      voiceEngine(singer.customVoicePerPart?.[i] ?? Voice.air) === "sinsy",
-  );
+  // The score's lyrics language shows while it matters to any part: one sung by Sinsy, or by oddvoices on words that
+  // aren't English (oddvoices-other-scripts), or once the user chose it, so it can be changed back.
+  const languageMatters =
+    singer.scoreLanguage?.guessed === false ||
+    oddVoiceOutputs.some((part, i) =>
+      wordsFollowLanguage(part, singer.customVoicePerPart?.[i] ?? Voice.air),
+    );
   // Shown by default on desktop, where it has its own column; on phones it opens on request (design Decision 2).
   const [scoreChoice, setScoreChoice] = React.useState<boolean>();
   const scoreOpen =
@@ -283,7 +285,7 @@ function App() {
                 alignItems: "stretch",
               }}
             >
-              {singer.scoreLanguage && anySungBySinsy && (
+              {singer.scoreLanguage && languageMatters && (
                 <ScoreLanguageControl
                   language={singer.scoreLanguage.language}
                   guessed={singer.scoreLanguage.guessed}

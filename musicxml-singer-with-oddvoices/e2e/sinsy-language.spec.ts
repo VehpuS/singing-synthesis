@@ -92,7 +92,7 @@ test("a Hebrew word in an English score downloads the Hebrew dictionary for that
     await expect.poll(() => app.playedAudioSha256("Soprano"), { timeout: 60_000 }).not.toBe(before);
     await app.waitReady("Soprano");
 
-    await expect(page.getByText("Sinsy sings the lyrics in")).toContainText("English (Great Britain)");
+    await expect(page.getByText("The lyrics are sung in")).toContainText("English (Great Britain)");
     expect(dictionaries).toEqual(["he_dict"]);
     expect((await app.lyrics("Soprano")).split(" ")).toContain("שִׁיר");
     expect(errors).toEqual([]);

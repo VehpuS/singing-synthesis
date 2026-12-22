@@ -21,7 +21,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 - [x] 4.2 The card note (Decision 5) and the failure note with Retry; component tests; axe and layout checks at the three viewports (in `e2e/oddvoices-words.spec.ts`, which runs in every viewport project)
 - [x] 4.3 Fast-lane scenario: a Hebrew part on an oddvoices voice asks for phonemes once and sings; a Spanish part asks for phonemes too; an English score asks for none. Full-lane scenario: it sings with sound on its notes
 - [x] 4.4 Help guide, README ("How synthesis works") and agent docs (skill 1.7.0)
-- [ ] 4.5 The lyrics-language row shows whenever a part's words aren't English, not only while a part is sung by Sinsy, and its words say it sets how both engines pronounce them ("Sinsy sings the lyrics in" is no longer the whole story); and the agent tools let an oddvoices part's language and its words' languages be chosen (`update_parts` and `edit_lyrics` refuse them today, "English letters only"); component and agent-tool tests and the language-choice browser scenario
+- [x] 4.5 The lyrics-language row shows whenever a part's words aren't English, not only while a part is sung by Sinsy, and its words say it sets how both engines pronounce them ("Sinsy sings the lyrics in" is no longer the whole story); and the agent tools let an oddvoices part's language and its words' languages be chosen (`update_parts` and `edit_lyrics` refuse them today, "English letters only"); component and agent-tool tests and the language-choice browser scenario (skill 1.8.0)
 
 ## 5. Manual device checks (the user)
 

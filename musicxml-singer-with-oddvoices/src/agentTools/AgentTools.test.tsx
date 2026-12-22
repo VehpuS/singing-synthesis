@@ -379,17 +379,27 @@ describe("AgentTools", () => {
             expect(sing).toHaveBeenCalledTimes(4);
         });
 
-        it("refuses a language for a part oddvoices sings, and changes nothing", async () => {
+        it("gives an oddvoices part a language, in which it pronounces its words (oddvoices-other-scripts 4.5)", async () => {
             const app = await loaded();
-            const result = await app.call("update_parts", {
-                parts: [
-                    { part: "Soprano", muted: true },
-                    { part: "Alto", lyrics_language: "Hebrew" },
-                ],
-            });
-            expect(result).toMatchObject({ isError: true, text: expect.stringContaining("English letters only") });
-            const { value } = await app.call("get_score");
-            expect((value as ScoreSummary).parts[0].muted).toBeUndefined();
+            const calls = sing.mock.calls.length;
+            // Latin letters in a Hebrew part stay English, so nothing is sung again.
+            const hebrew = summaryOf(
+                await app.call("update_parts", {
+                    parts: [
+                        { part: "Soprano", muted: true },
+                        { part: "Alto", lyrics_language: "Hebrew" },
+                    ],
+                })
+            );
+            expect(hebrew.parts[0].muted).toBe(true);
+            expect(hebrew.parts[1]).toMatchObject({ voice: "air", lyrics_language: "he", status: "ready" });
+            expect(sing.mock.calls.length).toBe(calls);
+            // In Spanish they are pronounced as Spanish: the alto is sung again.
+            const spanish = summaryOf(await app.call("update_parts", { parts: [{ part: "Alto", lyrics_language: "es" }] }));
+            expect(spanish.parts[1]).toMatchObject({ voice: "air", lyrics_language: "es", status: "ready" });
+            expect(sing.mock.calls.length).toBe(calls + 1);
+            const lyrics = (await app.call("get_lyrics", { part: "Alto" })).value as PartLyrics;
+            expect(lyrics.words?.[0]).toMatchObject({ word: 1, language: "es" });
         });
 
         it("names the parts when an agent asks for one that isn't there", async () => {
@@ -491,7 +501,6 @@ describe("AgentTools", () => {
             await refused({}, "Pass lyrics, restore or word_languages");
             await refused({ lyrics: "  " }, "restore: true");
             await refused({ lyrics: "la", restore: true }, "not both");
-            await refused({ word_languages: [{ word: 1, language: "es" }] }, 'Set its voice to "sinsy"');
             await app.call("update_parts", { parts: [{ part: "Tenor", voice: "sinsy" }] });
             await refused({ word_languages: [{ word: 999, language: "es" }] }, "There is no word 999");
             await refused({ word_languages: [{ word: 1, language: "zzz" }] }, "Sinsy doesn't sing");
