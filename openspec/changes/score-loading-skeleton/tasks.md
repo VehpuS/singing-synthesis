@@ -18,4 +18,4 @@
 
 ## Follow-ups
 
-- [ ] F.1 Read the score in a web worker, so a very large score doesn't block the page while it is read.
+- [x] F.1 Read the score in a web worker, so a very large score doesn't block the page while it is read. Done (Moshe, Dec 22: "Let's address this follow up"): `src/scoreReading` (one worker kept for the app, reading on the page where workers are missing, can't start or stop; Decision 4); unit tests through a structured-clone fake worker; the upload scenario checks the worker starts.
