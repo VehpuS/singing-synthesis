@@ -5,14 +5,11 @@ on:
         paths:
             - ".github/workflows/test-musicxml-singer-with-oddvoices.yml"
             - "musicxml-singer-with-oddvoices/**"
-            # The Sinsy module is compiled from these sources (src/sinsy/cpp/Makefile).
-            - "synthesize_with_sinsy/synthesisSoftware/**"
     push:
         branches: ["main"]
         paths:
             - ".github/workflows/test-musicxml-singer-with-oddvoices.yml"
             - "musicxml-singer-with-oddvoices/**"
-            - "synthesize_with_sinsy/synthesisSoftware/**"
     workflow_dispatch:
         inputs:
             nightly:

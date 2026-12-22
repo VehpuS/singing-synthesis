@@ -2,7 +2,7 @@
 
 Guidance for Claude Code in this repository.
 
-The main product is `musicxml-singer-with-oddvoices/`: a static Vite + React 18 + MUI 5 web app (GitHub Pages) that turns a MusicXML choir score into one synthesized voice per part with oddvoices or, per part, Sinsy (each C++ → WebAssembly, in its own web worker; see "How synthesis works" in `musicxml-singer-with-oddvoices/README.md`). The app's Sinsy build compiles the sources in `synthesize_with_sinsy/synthesisSoftware/`; the rest of the Python packages (`musicxml_python_helpers/`, `synthesize_with_sinsy/`) and `NNSVS-proof-of-concept/` are separate experiments.
+The main product is `musicxml-singer-with-oddvoices/`: a static Vite + React 18 + MUI 5 web app (GitHub Pages) that turns a MusicXML choir score into one synthesized voice per part with oddvoices or, per part, Sinsy (each C++ → WebAssembly, in its own web worker; see "How synthesis works" in `musicxml-singer-with-oddvoices/README.md`). The app's Sinsy build compiles only what is under `musicxml-singer-with-oddvoices/src/sinsy/` (vendored eSpeak NG and the singer, ported from `synthesize_with_sinsy/synthesisSoftware/`); the Python packages (`musicxml_python_helpers/`, `synthesize_with_sinsy/`) and `NNSVS-proof-of-concept/` are separate experiments.
 
 ## Commands (run in `musicxml-singer-with-oddvoices`)
 
