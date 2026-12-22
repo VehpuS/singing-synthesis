@@ -116,6 +116,11 @@ export const createAppTheme = (scheme: ColorScheme, { reducedMotion = false } = 
             MuiOutlinedInput: {
                 styleOverrides: { notchedOutline: { borderColor: c.border } },
             },
+            MuiCircularProgress: {
+                // One steady rotation: MUI's default also grows and shrinks the arc on its own timing, which on a 16 px
+                // spinner reads as a second rotation (score-loading-skeleton F.2).
+                defaultProps: { disableShrink: true },
+            },
             MuiSkeleton: {
                 // The loading skeletons stay still when the system asks for reduced motion (score-loading-skeleton).
                 defaultProps: { animation: reducedMotion ? false : "pulse" },

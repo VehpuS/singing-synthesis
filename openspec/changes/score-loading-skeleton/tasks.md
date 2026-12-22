@@ -19,3 +19,4 @@
 ## Follow-ups
 
 - [x] F.1 Read the score in a web worker, so a very large score doesn't block the page while it is read. Done (Moshe, Dec 22: "Let's address this follow up"): `src/scoreReading` (one worker kept for the app, reading on the page where workers are missing, can't start or stop; Decision 4); unit tests through a structured-clone fake worker; the upload scenario checks the worker starts.
+- [x] F.2 The top bar's spinner looked like two rotations at once (Moshe, Dec 22, on his iPhone): MUI's indeterminate spinner rotates and also grows and shrinks its arc on its own timing. The theme now sets `disableShrink` on every `CircularProgress`, so it is one steady rotation; theme and StatusArea tests.

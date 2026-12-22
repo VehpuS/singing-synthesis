@@ -54,6 +54,7 @@ describe("createAppTheme with reduced motion", () => {
         expect(theme.transitions.duration.enteringScreen).toBeGreaterThan(0);
         expect(theme.components?.MuiButtonBase?.defaultProps?.disableRipple).toBe(false);
         expect(theme.components?.MuiSkeleton?.defaultProps?.animation).toBe("pulse");
+        expect(theme.components?.MuiCircularProgress?.defaultProps?.disableShrink).toBe(true);
     });
 
     it("replaces every transition with an instant change", () => {

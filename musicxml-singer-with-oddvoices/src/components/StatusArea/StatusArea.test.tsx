@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { ThemeProvider } from "@mui/material";
 import userEvent from "@testing-library/user-event";
 
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { StatusArea } from ".";
 import { appStatus, type AppStatusInput } from "./appStatus";
+import { createAppTheme } from "../../theme";
 
 const IDLE: AppStatusInput = {
     isLoadingApp: false,
@@ -66,6 +68,16 @@ describe("appStatus", () => {
 });
 
 describe("StatusArea", () => {
+    it("spins its busy indicator one way only, with no growing and shrinking arc (score-loading-skeleton F.2)", () => {
+        const { container } = render(
+            <ThemeProvider theme={createAppTheme("light")}>
+                <StatusArea status={appStatus({ ...IDLE, isLoadingApp: true })} onRetry={vi.fn()} />
+            </ThemeProvider>
+        );
+        const circle = container.querySelector(".MuiCircularProgress-circle");
+        expect(circle).toHaveClass("MuiCircularProgress-circleDisableShrink");
+    });
+
     it("shows progress in a polite status region, with no alert", () => {
         render(<StatusArea status={appStatus({ ...IDLE, partsTotal: 4, partsReady: 1 })} onRetry={vi.fn()} />);
         expect(screen.getByRole("status")).toHaveTextContent("Generating audio · 1 of 4 parts ready");
