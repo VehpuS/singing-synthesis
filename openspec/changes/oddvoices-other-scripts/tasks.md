@@ -13,7 +13,7 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 
 ## 3. IPA onto oddvoices
 
-- [ ] 3.1 The IPA map (design Decision 2) and a function from IPA to one X-SAMPA word; unit tests: every symbol eSpeak gives for the sample languages' syllables (Hebrew, Russian, Japanese, Mandarin, Greek, Arabic, Spanish, Italian, German, French) maps, one vowel per word, unknown symbols dropped and logged
+- [x] 3.1 The IPA map (design Decision 2) and a function from IPA to one X-SAMPA word; unit tests: every symbol eSpeak gives for the sample languages' syllables (Hebrew, Russian, Japanese, Mandarin, Greek, Arabic, Spanish, Italian, German, French) maps, one vowel per word, unknown symbols dropped and logged
 
 ## 4. Lyrics for oddvoices
 
