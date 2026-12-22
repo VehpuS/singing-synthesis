@@ -221,3 +221,45 @@ describe("useSinger loadFile (open-compressed-mxl)", () => {
     expect(result.current.oddVoiceOutputs).toHaveLength(4);
   });
 });
+
+// language-demo-samples F.2: in an app added to an iPhone's Home Screen there was no way back to the samples.
+describe("useSinger closeScore", () => {
+  it("goes back to the start, dropping the score, its voices and its language", async () => {
+    const { result } = renderHook(() => useSinger());
+    act(() => {
+      result.current.loadScore(
+        "language-he.musicxml",
+        sample("language-he.musicxml"),
+        { voice: Voice.sinsy },
+      );
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(1));
+    const version = result.current.scoreVersion;
+
+    act(() => result.current.closeScore());
+    expect(result.current.rawFile).toBe("");
+    expect(result.current.oddVoiceOutputs).toEqual([]);
+    expect(result.current.customVoicePerPart).toEqual([]);
+    expect(result.current.scoreLanguage).toBeUndefined();
+    // A new score version stops playback and releases the parts' audio.
+    expect(result.current.scoreVersion).toBe(version + 1);
+  });
+
+  it("drops a score still being read", async () => {
+    const { result } = renderHook(() => useSinger());
+    let resolveText: (text: string) => void = () => undefined;
+    const text = new Promise<string>((resolve) => (resolveText = resolve));
+    let outcome: Promise<unknown> | undefined;
+    act(() => {
+      outcome = result.current.loadScore("satb-short.musicxml", text);
+    });
+    act(() => result.current.closeScore());
+    expect(result.current.readingScore).toBeNull();
+    await act(async () => {
+      resolveText(sample("satb-short.musicxml"));
+      await expect(outcome).resolves.toMatchObject({ loaded: false });
+    });
+    expect(result.current.oddVoiceOutputs).toEqual([]);
+    expect(result.current.rawFile).toBe("");
+  });
+});
