@@ -70,6 +70,24 @@ export const DEFAULT_CHUNK_SECONDS = 20;
 export const DEFAULT_LOOKAHEAD_SECONDS = 40;
 const DEFAULT_TICK_MS = 250;
 const DEFAULT_START_DELAY_SECONDS = 0.05;
+/**
+ * The limiter between the mix and the speakers (sinsy-languages L.8): the parts are added with no headroom, and four
+ * parts singing together can peak at more than twice full scale, which the browser clips. A compressor with a high
+ * ratio and no knee just under full scale leaves anything quieter alone and holds the peaks down. The Web Audio
+ * compressor adds a fixed make-up gain of about +0.6 dB at these settings.
+ */
+export const LIMITER_SETTINGS = {
+    /** dBFS */
+    threshold: -1,
+    /** dB */
+    knee: 0,
+    ratio: 20,
+    /** seconds */
+    attack: 0.003,
+    /** seconds */
+    release: 0.25,
+} as const;
+
 /** Gain changes approach their target with this time constant: 95% there after 3τ = 45 ms (spec: within 50 ms). */
 export const GAIN_TIME_CONSTANT_SECONDS = 0.015;
 
@@ -316,8 +334,13 @@ export class PlaybackEngine<Id = string> {
             context = this.createContext({});
         }
         this.context = context;
+        const limiter = context.createDynamicsCompressor();
+        for (const [name, value] of Object.entries(LIMITER_SETTINGS)) {
+            limiter[name as keyof typeof LIMITER_SETTINGS].value = value;
+        }
+        limiter.connect(context.destination);
         this.master = context.createGain();
-        this.master.connect(context.destination);
+        this.master.connect(limiter);
         for (const part of this.parts.values()) this.connectPart(part);
         this.applyGains();
         return context;

@@ -1,8 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createToneWav } from "../oddvoices/fakeOddvoicesClient";
-import { GAIN_TIME_CONSTANT_SECONDS, PlaybackEngine } from "./engine";
-import { type FakeAudioContext, type FakeGainNode, fakeContextFactory, manualTimer } from "./testing/fakeAudioContext";
+import { GAIN_TIME_CONSTANT_SECONDS, LIMITER_SETTINGS, PlaybackEngine } from "./engine";
+import {
+    type FakeAudioContext,
+    FakeCompressorNode,
+    type FakeGainNode,
+    fakeContextFactory,
+    manualTimer,
+} from "./testing/fakeAudioContext";
 
 // A low rate keeps the generated WAVs small; the engine works in frames, so the rate does not matter otherwise.
 const RATE = 1000;
@@ -386,6 +392,28 @@ describe("PlaybackEngine", () => {
             }
             expect(alto.gain.changes).toEqual([{ target: 1 }]); // unchanged, so not ramped
             expect(GAIN_TIME_CONSTANT_SECONDS * 3).toBeLessThanOrEqual(0.05);
+        });
+
+        it("sends every part through one limiter just under full scale on its way to the speakers (L.8)", () => {
+            for (const part of ["soprano", "alto", "tenor", "bass"]) engine.load(part, wav(30));
+            engine.play();
+            const context = factory.context;
+            const masters = new Set(partGains(context).map((node) => [...node.outputs][0]));
+            expect(masters.size).toBe(1);
+            const [master] = masters as Set<FakeGainNode>;
+            const [limiter] = [...master.outputs];
+
+            expect(limiter).toBeInstanceOf(FakeCompressorNode);
+            expect([...(limiter as FakeCompressorNode).outputs]).toEqual([context.destination]);
+            const { threshold, knee, ratio, attack, release } = limiter as FakeCompressorNode;
+            expect({
+                threshold: threshold.value,
+                knee: knee.value,
+                ratio: ratio.value,
+                attack: attack.value,
+                release: release.value,
+            }).toEqual(LIMITER_SETTINGS);
+            expect(LIMITER_SETTINGS.threshold).toBeLessThan(0);
         });
 
         it("applies mute and volume to the part only", () => {

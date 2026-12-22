@@ -32,7 +32,7 @@ See proposal.md (Why) for the failures. Current shape of the code that matters h
 
 ### 1. Web Audio graph instead of media elements
 
-One `AudioContext`; per part: scheduled `AudioBufferSourceNode`s → part `GainNode` → master `GainNode` → output. All sources for a play start at `startAt = context.currentTime + 0.05` with the same score offset.
+One `AudioContext`; per part: scheduled `AudioBufferSourceNode`s → part `GainNode` → master `GainNode` → limiter (`DynamicsCompressorNode`, threshold −1 dBFS, ratio 20, no knee; added by sinsy-languages L.8, since four parts summed with no headroom can go over full scale) → output. All sources for a play start at `startAt = context.currentTime + 0.05` with the same score offset.
 
 - *Alternative: keep N `<audio>` elements and resync them on a timer.* Lost: no volume on iOS, start skew is inherent, and iOS handles several concurrent media elements poorly.
 - *Alternative: mix all parts to one buffer offline, play one element.* Lost: every mute/solo/volume change would need a re-render (seconds for a long score) and would restart playback.
@@ -56,7 +56,7 @@ The engine takes an injected `createContext()` so Vitest uses a fake context wit
 ### 4. Unlock and output route
 
 - **Unlock:** the transport's play handler calls `context.resume()` synchronously in the event handler before any `await`; the context itself is created lazily on the first play (creating it earlier on iOS leaves it `suspended`). If `resume()` rejects, state becomes `blocked` and the transport shows "Tap play to start audio".
-- **Output:** the master gain connects directly to `context.destination`, and `navigator.audioSession.type = "playback"` is set before the first `resume()` when the API exists (Safari 17+), so the iOS silent switch does not mute the preview.
+- **Output:** the master gain connects to `context.destination` through the limiter, and `navigator.audioSession.type = "playback"` is set before the first `resume()` when the API exists (Safari 17+), so the iOS silent switch does not mute the preview.
   - *Alternative: master gain → `MediaStreamAudioDestinationNode` → one hidden `<audio>` element, with Media Session metadata and handlers.* Needed for playback with the screen locked and for lock-screen controls on iOS, and it would also cover the silent switch on iOS versions without `audioSession`, but it behaves differently across iOS versions and needs a real-device spike first. Deferred with that spike and the real-device silent-switch check (tasks, Follow-ups); the engine keeps the master gain as the single output node so the sink can be added later without changing the graph.
 - **Not handled:** phone calls and other interruptions (out of scope). If the operating system suspends the context, the transport does not try to recover beyond what the next play does.
 
