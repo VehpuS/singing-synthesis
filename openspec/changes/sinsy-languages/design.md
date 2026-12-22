@@ -47,7 +47,7 @@ A melisma's later notes are sung on the held syllable's last vowel, read from eS
 
 ## Risks / Trade-offs
 
-- **English sounds different.** Mitigation: the user compares `english-satb-sinsy-today.wav` and `english-satb-sinsy-new.wav` before the switch merges (task 1.1).
+- **English sounds different.** Mitigation: the user compares `english-satb-sinsy-today.wav` and `english-satb-sinsy-new.wav` before the switch merges (task 1.1). Approved 2026-12-13: the user found English fine, with some breaking on high notes (fixed later in L.4 and L.12), and said to merge.
 - **Hebrew without vowel points is weak.** eSpeak reads unpointed Hebrew by rule; one-letter syllables ("ל", "ה") can come out nearly silent (5 of 16 notes in the unpointed sample). Pointed lyrics sang every note. The Voice menu's description and the README say so.
 - **Large dictionaries.** Russian's is 4.7 MB gzipped; it downloads only for a Russian score, and is still far below one oddvoices voice (59 to 94 MB).
 - **Pulse-search fix changes some notes.** It only changes notes that used to read past their samples or hang; English and Russian samples were byte-identical before and after it.

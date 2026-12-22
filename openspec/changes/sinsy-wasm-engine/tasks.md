@@ -60,20 +60,25 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 7. Manual device checks
 
-- [ ] 7.1 iPhone (Safari) and Android, both orientations: choose Sinsy for one part of the SATB sample, play the mix, check timing by ear against an oddvoices part, and note memory or speed problems with a long score
+- [x] 7.1 iPhone (Safari) and Android, both orientations: choose Sinsy for one part of the SATB sample, play the mix, check timing by ear against an oddvoices part, and note memory or speed problems with a long score
+  - Passed 2026-12-22 (the user's phone tests).
 - [ ] 7.2 Listen on desktop: Sinsy alone and mixed with oddvoices; note syllables that come out wrong
 
 ## Follow-ups
 
 <!-- Park unrelated findings here (one line each: what, where seen, repro). -->
 
-- [ ] F.1 Hebrew: port `ecantorix.c`, `tn_fnds.c` and the `wavegen.c` hooks onto a newer espeak-ng that has Hebrew; size it first. Seen in the feasibility review.
+- [x] F.1 Hebrew: port `ecantorix.c`, `tn_fnds.c` and the `wavegen.c` hooks onto a newer espeak-ng that has Hebrew; size it first. Seen in the feasibility review.
+  - Done by sinsy-languages 2.1: Sinsy now runs on stock eSpeak NG 1.52, which has Hebrew.
 - [ ] F.2 A uscore-only entry point calling `sinsy_ng_*` directly, dropping Sinsy's XML and score code from the module; measure the size saved. Seen in the feasibility review.
-- [ ] F.3 `synthesize_with_sinsy/`: the repo's `.gitignore` dropped `libespeak-NG/phsource/{ustop,ufric,x,h,vocw}` and every `*.wav`, so the native phoneme data cannot be rebuilt from the repo alone. Seen in the feasibility review.
+  - Low value (2026-12-22 review): the whole engine is about 214 KB gzipped, and the language dictionaries are most of Sinsy's download; left open.
+- [x] F.3 `synthesize_with_sinsy/`: the repo's `.gitignore` dropped `libespeak-NG/phsource/{ustop,ufric,x,h,vocw}` and every `*.wav`, so the native phoneme data cannot be rebuilt from the repo alone. Seen in the feasibility review.
+  - Dropped 2026-12-22: the app's eSpeak data is now built from the vendored upstream eSpeak NG 1.52 (sinsy-languages 2.1), so only the old native experiment in `synthesize_with_sinsy/` needs these files.
 - [x] F.4 `synthesize_with_sinsy/synthesisSoftware/Sinsy-NG-0.0.1/build/` (CMake cache, object files, `libsinsy.so`, `sinsyNG`) is committed; remove it and ignore it. Seen in the feasibility review.
 - [x] F.5 `synthesize_with_sinsy/setup.sh` lines 34 to 36 use `$a` where they mean `$1`. Seen in the feasibility review.
 - [ ] F.6 Sinsy-NG's uscore reader (`bin/sinsy.cpp`, `CommandHandler::parseCMD`) reads `argv[0]` of an empty line, which it always gets once at the end of the file (undefined behavior; harmless so far). Seen in 2.1 while reading the reader.
 - [ ] F.7 Guess a melisma's vowel from eSpeak's own phonemes for the syllable rather than its spelling (`love` gives `oh` today). Needs a second export from the module; eSpeak's `[[...]]` phoneme input gave different audio from the plain word in a quick check during 3.1, and `[[oU]]` came out as two syllables.
+  - Tracked as sinsy-languages 4.3, which covers every language.
 - [x] F.8 "Edit lyrics" changes only the oddvoices lyrics; a part sung by Sinsy keeps the score's syllables. Map edited words back onto the notes for Sinsy, or say in the dialog that edits apply to oddvoices voices only. Seen in 3.2. Done: saved lyrics are split into syllables at spaces and hyphens and sung one per note that starts a syllable (every note of a wordless part); a short list holds its last syllable, extra syllables are not sung, and "Restore generated lyrics" gives back the score's own syllables. The lyrics field says how many syllables a Sinsy part sings and how many the lyrics have. Lyrics in other writing systems still sing "ah" until sinsy-languages 4.1.
 
 ## Workflow follow-up
