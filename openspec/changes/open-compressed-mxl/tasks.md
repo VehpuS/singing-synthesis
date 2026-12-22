@@ -1,6 +1,6 @@
 # Tasks: Open compressed .mxl scores
 
-A plan for the user's review: nothing below is built yet. Two choices are the user's: how to unzip (design Decision 2, recommended A, built-in) and whether `load_musicxml` takes base64 (Decision 6, recommended not now). The tasks follow the recommendations; option B or C changes only 1.1.
+The user chose on Dec 22 (10:25 UTC) the built-in unzip (design Decision 2, option A) with a plain message on browsers too old for it (Decision 4), and no extra package. Decision 6 keeps its default: `load_musicxml` stays text-only (follow-up F.1). Built in small PRs, each merged on green CI.
 
 ## 1. Reading .mxl files
 

@@ -19,7 +19,7 @@ The file input keeps no `accept` filter: iOS greys out files whose type an `acce
 
 Alternatives: go by the extension (fails for renamed files and for downloads that lose their name); add `accept=".musicxml,.xml,.mxl"` (hides .mxl on iOS).
 
-## Decision 2: Unzip with the browser's built-in Compression Streams (the user's choice; recommended)
+## Decision 2: Unzip with the browser's built-in Compression Streams (chosen by the user on Dec 22)
 
 The app reads the zip's central directory itself (a few dozen lines: find the end-of-central-directory record, walk the entries, find the local header and the data) and inflates deflated entries with `DecompressionStream("deflate-raw")`, which every current browser has (Chrome and Edge 103, Firefox 113, Safari 16.4 and later). No new dependency, a module of about 2 KB, loaded with a dynamic `import()` only when a zip arrives.
 
@@ -33,7 +33,7 @@ Options for the user:
 
 Ruled out: OpenSheetMusicDisplay's own `MXLHelper` (it would load the 1.1 MB score viewer, which is lazy-loaded today, before any part could be read, and it feeds only the viewer, while the app parses the text itself).
 
-A browser without `deflate-raw` (older than the versions above) gets a clear message (Decision 4) rather than a failure; the rest of the app needs browsers of about that age anyway.
+A browser without `deflate-raw` (older than the versions above, mainly iPhones and iPads that can't update past iOS 16.3) gets a clear message (Decision 4) rather than a failure, and no fallback library: the user chose "Built-in plus a message" when asked whether older browsers need a fallback.
 
 ## Decision 3: Find the score inside
 
@@ -67,7 +67,7 @@ The agent tools pass these messages on as their errors.
 - `load_musicxml` stays text-only (Decision 6).
 - Descriptions: `load_score_from_url` says "a MusicXML file (.musicxml, .xml or compressed .mxl)"; `load_musicxml` says it takes the text of an uncompressed file, and that an .mxl should be given by its address or uploaded by the user. `content.ts` lists .mxl among the files read, and the "uncompressed only" limit line goes. The skill's text changes, so `SKILL.version` becomes 1.6.0; `npm run agent-docs` rewrites `agents.md`, `about.md`, `llms.txt`, the skill and the evals schema.
 
-## Decision 6: An .mxl through `load_musicxml` (the user's choice; recommended: not now)
+## Decision 6: An .mxl through `load_musicxml` (not now)
 
 An agent holding an .mxl file (one the user attached in a chat, say) could send it as base64 in a new optional `mxl_base64` argument. Recommended: leave it out for now. Agents that have a file usually have its address or can ask the user to upload it, a base64 argument of several MB is awkward for a tool call, and a second way to pass a score makes the tool harder to choose correctly. Kept as follow-up F.1 if the user wants it.
 
