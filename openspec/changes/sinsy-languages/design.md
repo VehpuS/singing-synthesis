@@ -43,7 +43,7 @@ The user chose one lyrics language for the score, with an override on each part,
 
 `cleanSyllableForSinsy` keeps Unicode letters and marks (NFC) and drops only spaces, hyphens, digits and punctuation. English keeps today's cleaning (lower case, accents removed), so an English part's uscore does not change. Lower case stays, though since L.7 `ecantorix.c` no longer sings a capitalised syllable louder.
 
-A melisma's later notes are sung on the held syllable's last vowel, read from eSpeak's phonemes for that syllable in that language (a new exported function), written as eSpeak phoneme input (`[[a:]]`), instead of the English spelling guess.
+A melisma's later notes are sung on the held syllable's vowel as eSpeak makes it in that language, instead of the English spelling guess. (Planned as a new exported function giving the phonemes, sung back as eSpeak phoneme input such as `[[a:]]`; that input sounded different from the plain word. Built instead, in task 4.3: the uscore repeats the held syllable with slur 2, and `ecantorix.c` sings the syllable and keeps only its vowel, the loudest voiced stretch.)
 
 ## Risks / Trade-offs
 
