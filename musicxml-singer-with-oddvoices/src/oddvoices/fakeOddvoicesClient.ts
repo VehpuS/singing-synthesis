@@ -24,6 +24,11 @@ export const HOLD_SYNTHESIS = "__holdFakeSynthesis";
  * load: browser tests check the app's load error and its Retry this way (`e2e/app-load-failure.spec.ts`).
  */
 export const FAIL_INIT = "__failFakeInit";
+/**
+ * While `globalThis[HOLD_INIT]` holds a promise, `init()` waits for it, as a slow download of the real singer does:
+ * browser tests choose a score before the singer is ready this way (`e2e/score-before-singer.spec.ts`).
+ */
+export const HOLD_INIT = "__holdFakeInit";
 const DEFAULT_FREQUENCY = 440;
 const AMPLITUDE = 0.3;
 
@@ -91,7 +96,8 @@ export class OddVoicesClient implements OddVoicesEngineClient {
         );
     }
 
-    init(): Promise<void> {
+    async init(): Promise<void> {
+        await (globalThis as { [HOLD_INIT]?: Promise<void> })[HOLD_INIT];
         return this.settle(() => {
             if ((globalThis as { [FAIL_INIT]?: boolean })[FAIL_INIT]) throw new Error("Fake singer failed to load");
         });

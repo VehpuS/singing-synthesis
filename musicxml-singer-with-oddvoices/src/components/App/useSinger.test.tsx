@@ -11,14 +11,17 @@ import { useSinger } from "./useSinger";
 
 // Synthesis is replaced: these tests check which voice each part asks for.
 const generateAudioForPart = vi.fn(async () => ({ ok: true }) as const);
+// The singer's loading state, changed by the tests that need it (and put back after them).
+const singer = { isLoadingApp: false, appLoadFailed: false };
+const retryApp = vi.fn();
 vi.mock("./useGenerateAudio", () => ({
   useGenerateAudio: () => ({
     audioOutputs: [],
     regeneratingParts: [],
     partErrors: [],
-    isLoadingApp: false,
-    appLoadFailed: false,
-    retryApp: vi.fn(),
+    isLoadingApp: singer.isLoadingApp,
+    appLoadFailed: singer.appLoadFailed,
+    retryApp,
     isLoadingVoice: false,
     voiceLoadingFailed: false,
     failedVoices: [],
@@ -219,5 +222,70 @@ describe("useSinger loadFile (open-compressed-mxl)", () => {
       SCORE_FILE_MESSAGES.damaged("Ave.mxl"),
     );
     expect(result.current.oddVoiceOutputs).toHaveLength(4);
+  });
+});
+
+// score-loading-skeleton F.3: a sample loaded before the singer was ready ended in an error Retry couldn't clear.
+describe("useSinger before the singer has loaded", () => {
+  it("asks for the parts of a score loaded early only once the singer is ready", async () => {
+    generateAudioForPart.mockClear();
+    singer.isLoadingApp = true;
+    try {
+      const { result, rerender } = renderHook(() => useSinger());
+      act(() => {
+        result.current.loadScore(
+          "satb-short.musicxml",
+          sample("satb-short.musicxml"),
+        );
+      });
+      await waitFor(() =>
+        expect(result.current.oddVoiceOutputs).toHaveLength(4),
+      );
+      expect(result.current.status.message).toBe("Loading the singer…");
+      expect(generateAudioForPart).not.toHaveBeenCalled();
+
+      singer.isLoadingApp = false;
+      rerender();
+      await waitFor(() =>
+        expect(generateAudioForPart).toHaveBeenCalledTimes(4),
+      );
+    } finally {
+      singer.isLoadingApp = false;
+    }
+  });
+
+  it("asks for the parts again once the singer loads after a Retry", async () => {
+    generateAudioForPart.mockClear();
+    retryApp.mockClear();
+    singer.isLoadingApp = true;
+    singer.appLoadFailed = true;
+    try {
+      const { result, rerender } = renderHook(() => useSinger());
+      act(() => {
+        result.current.loadScore(
+          "satb-short.musicxml",
+          sample("satb-short.musicxml"),
+        );
+      });
+      await waitFor(() =>
+        expect(result.current.oddVoiceOutputs).toHaveLength(4),
+      );
+      expect(generateAudioForPart).not.toHaveBeenCalled();
+
+      act(() => result.current.retry());
+      expect(retryApp).toHaveBeenCalledTimes(1);
+      singer.appLoadFailed = false;
+      rerender();
+      expect(generateAudioForPart).not.toHaveBeenCalled();
+
+      singer.isLoadingApp = false;
+      rerender();
+      await waitFor(() =>
+        expect(generateAudioForPart).toHaveBeenCalledTimes(4),
+      );
+    } finally {
+      singer.isLoadingApp = false;
+      singer.appLoadFailed = false;
+    }
   });
 });

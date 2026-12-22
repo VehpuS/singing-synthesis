@@ -142,11 +142,9 @@ export const useSinger = () => {
   // Goes up with each Retry, so the generation effect asks again for parts whose voice failed.
   const [retryCount, setRetryCount] = React.useState(0);
   const retry = React.useCallback(() => {
-    if (appLoadFailed) {
-      retryApp();
-      return;
-    }
-    retryFailedVoices();
+    // After the singer failed to load, start it again; its parts are asked for again once it is ready.
+    if (appLoadFailed) retryApp();
+    else retryFailedVoices();
     setRetryCount((count) => count + 1);
   }, [appLoadFailed, retryApp, retryFailedVoices]);
 
@@ -179,8 +177,11 @@ export const useSinger = () => {
     [scoreLanguage],
   );
 
-  // Synthesis runs in a web worker; generateAudioForPart skips parts whose input hasn't changed.
+  // Synthesis runs in a web worker; generateAudioForPart skips parts whose input hasn't changed. A score can be listed
+  // before the singer has loaded (a ?sample= link, score-loading-skeleton F.3): its parts are asked for once the
+  // singer is ready, in order, rather than sent to a singer that is still starting or has failed to.
   React.useEffect(() => {
+    if (isLoadingApp) return;
     forEach(oddVoiceOutputs, (oddVoiceOutput, i) => {
       const oddVoiceJson = oddVoiceOutput?.output;
       if (oddVoiceJson) {
@@ -204,7 +205,13 @@ export const useSinger = () => {
         });
       }
     });
-  }, [generateAudioForPart, customVoicePerPart, oddVoiceOutputs, retryCount]);
+  }, [
+    generateAudioForPart,
+    customVoicePerPart,
+    oddVoiceOutputs,
+    retryCount,
+    isLoadingApp,
+  ]);
 
   const status = appStatus({
     isLoadingApp,
@@ -228,6 +235,8 @@ export const useSinger = () => {
     /** Parts sung by oddvoices without their words' pronunciation, which couldn't be fetched. */
     pronunciationFailures,
     isLoadingApp,
+    /** The singer failed to load; `retry` starts it again. */
+    appLoadFailed,
     uploadError,
     setUploadError,
     /** The file name of the score being read, until its parts are listed; null otherwise. */
