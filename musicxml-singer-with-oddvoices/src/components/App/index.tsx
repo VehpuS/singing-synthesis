@@ -14,6 +14,7 @@ import {
   DialogTitle,
   Typography,
 } from "@mui/material";
+import CloseIcon from "@mui/icons-material/Close";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 import { AboutSection } from "../AboutSection";
@@ -89,6 +90,18 @@ function App() {
     setScoreExpanded(false);
     // Back to the control that opened it (the pane, and with it the focus, goes away).
     requestAnimationFrame(() => scoreToggleRef.current?.focus());
+  };
+  // Back to the start, to upload another score or try a sample (language-demo-samples F.2).
+  const startOver = () => {
+    singer.closeScore();
+    setScoreChoice(undefined);
+    setScoreExpanded(false);
+    // A ?sample= link would load its sample again on the next visit or reload.
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("sample")) {
+      url.searchParams.delete("sample");
+      window.history.replaceState(window.history.state, "", url);
+    }
   };
   const [aboutOpen, setAboutOpen] = React.useState(false);
   // The Help guide (openspec/changes/user-guide): from the top bar, the empty state, or a #help link.
@@ -341,6 +354,14 @@ function App() {
                   setOddVoiceOutputs={singer.setOddVoiceOutputs}
                 />
               ))}
+              <Button
+                variant="text"
+                startIcon={<CloseIcon />}
+                onClick={startOver}
+                sx={{ alignSelf: "center" }}
+              >
+                Choose another score
+              </Button>
             </Box>
           )}
 

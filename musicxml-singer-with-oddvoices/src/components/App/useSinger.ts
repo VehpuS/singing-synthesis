@@ -132,6 +132,21 @@ export const useSinger = () => {
     },
     [resetForNewScore],
   );
+  /**
+   * Back to the start (language-demo-samples F.2): the score and its parts go, a score still being read is dropped, and
+   * the empty state with its samples shows again. In an app added to an iPhone's Home Screen there is no reload, so
+   * this is the only way to another sample.
+   */
+  const closeScore = React.useCallback(() => {
+    latestLoad.current++;
+    resetForNewScore();
+    setOddVoiceOutputs([]);
+    setRawFile("");
+    setCustomVoicePerPart([]);
+    setScoreLanguageState(undefined);
+    setReadingScore(null);
+    setUploadError(null);
+  }, [resetForNewScore]);
   const loadFile = React.useCallback(
     (file: File) => loadScore(file.name, readScoreFile(file)),
     [loadScore],
@@ -225,6 +240,7 @@ export const useSinger = () => {
     rawFile,
     loadScore,
     loadFile,
+    closeScore,
     oddVoiceOutputs,
     setOddVoiceOutputs,
     audioOutputs,

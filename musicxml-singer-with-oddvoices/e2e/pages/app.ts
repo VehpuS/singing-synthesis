@@ -85,6 +85,14 @@ export class AppPage {
     await expect.poll(() => this.partNames()).toEqual(expected);
   }
 
+  /** Close the score with "Choose another score" below the parts, back to the empty state (language-demo-samples F.2). */
+  async closeScore() {
+    await this.page.getByRole("button", { name: "Choose another score", exact: true }).click();
+    await expect(
+      this.page.getByRole("button", { name: "Try a sample score" }),
+    ).toBeVisible();
+  }
+
   /** The region of the page that belongs to one part. */
   part(name: string): Locator {
     return this.page.getByRole("region", { name, exact: true });
