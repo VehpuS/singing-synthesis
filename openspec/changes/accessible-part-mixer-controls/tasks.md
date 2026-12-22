@@ -79,6 +79,9 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
 - [x] F.2 `a11y-axe.spec.ts` (5.1) sometimes reported `color-contrast` in the part menu, lyrics dialog and details dialog states in light mode: axe ran while the menu or dialog was still fading in, so its text was partly transparent. Seen in the Chromium fast lane while fixing responsive F.3 and F.6 (failed in about half the light runs with `--repeat-each 2`).
   - Done: the scan first waits for running animations inside MUI modals (menus and dialogs) to end; 24 of 24 runs passed with `--repeat-each 4`.
 
+- [x] F.3 In the narrowest desktop column (380 px, windows about 900 to 1270 px wide), More did not fit the one row and wrapped onto a line of its own under the slider, so only three parts fit beside the score. Seen on the live site at 900 and 1024 px (Dec 22).
+  - Done: the one row no longer wraps. The slider takes what Mute, Solo, Voice and More leave, and its visible percentage shows only where the row has room (container queries on the card's mixer, from 340 px); elsewhere the slider shows it in a label while moved or focused, and the value text is unchanged. On a card under 296 px wide (for example a phone on its side with a wide notch inset) the slider moves to a row of its own instead. `e2e/part-mixer.spec.ts` checks More on the row in every non-portrait project and at 900, 1024 and 1280 px.
+
 ## Workflow follow-up
 
 - Archive with `openspec archive accessible-part-mixer-controls` after review.

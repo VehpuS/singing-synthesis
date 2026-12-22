@@ -2,7 +2,7 @@ import React from "react";
 import { Alert, Box, Button, Grid, Typography } from "@mui/material";
 
 import { PartCurrentLyric } from "./PartCurrentLyric";
-import { PartToggles, PartVolume } from "./PartMixer";
+import { ONE_ROW_MIN_WIDTH, PART_MIXER_CONTAINER, PartToggles, PartVolume } from "./PartMixer";
 import { useLayout } from "../../layout/useLayout";
 import { PartHeader } from "./PartHeader";
 import { partLabels } from "./partLabels";
@@ -31,6 +31,15 @@ const rowSx = {
     alignItems: "center",
     flexWrap: "wrap",
     gap: 1,
+} as const;
+
+/** The one row of phone landscape and the desktop column (design Decision 2). */
+const compactRowSx = {
+    display: "flex",
+    alignItems: "center",
+    flexWrap: "nowrap",
+    gap: 0.5,
+    [`@container ${PART_MIXER_CONTAINER} (max-width: ${ONE_ROW_MIN_WIDTH - 0.02}px)`]: { flexWrap: "wrap", rowGap: 0.75 },
 } as const;
 
 export interface PartProps {
@@ -194,7 +203,11 @@ export const Part: React.FC<PartProps> = ({
             })}
         >
             <PartHeader labels={labels} status={status} headingId={headingId} />
-            <Box data-part-mixer sx={{ display: "grid", gap: 0.75 }}>
+            <Box
+                data-part-mixer
+                // The one row adapts to the card's own width (container queries), not the viewport's.
+                sx={{ display: "grid", gap: 0.75, containerType: "inline-size", containerName: PART_MIXER_CONTAINER }}
+            >
                 {portrait ? (
                     <>
                         <Box sx={rowSx}>
@@ -208,9 +221,11 @@ export const Part: React.FC<PartProps> = ({
                         </Box>
                     </>
                 ) : (
-                    <Box sx={rowSx}>
+                    // One row that does not wrap, so More never ends up alone on a second line: the slider takes
+                    // what is left, and on a card too narrow for it, it moves to a row of its own.
+                    <Box sx={compactRowSx}>
                         <PartToggles {...mixerProps} compact />
-                        <PartVolume {...mixerProps} />
+                        <PartVolume {...mixerProps} compact />
                         {voiceSelect}
                         {menu}
                     </Box>
