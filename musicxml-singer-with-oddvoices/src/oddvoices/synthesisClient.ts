@@ -20,6 +20,11 @@ export interface SynthesisClient {
     loadVoice(voice: Voice): Promise<void>;
     /** Synthesize a part with the voice. Resolves with WAV file bytes. */
     sing(input: SynthesisInput, voice: Voice): Promise<Uint8Array>;
+    /**
+     * Whether the latest oddvoices sing of this input couldn't get its non-English words' pronunciation, so it sang
+     * them as written instead (openspec/changes/oddvoices-other-scripts, design Decision 4).
+     */
+    pronunciationFailed(input: SynthesisInput): boolean;
     /** Release every engine; pending requests reject. */
     terminate(): void;
 }

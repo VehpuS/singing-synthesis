@@ -24,6 +24,7 @@ export const useSinger = () => {
     audioOutputs,
     regeneratingParts,
     partErrors,
+    pronunciationFailures,
     isLoadingApp,
     appLoadFailed,
     retryApp,
@@ -33,6 +34,7 @@ export const useSinger = () => {
     resetAudioOutputs,
     generateAudioForPart,
     retryPart,
+    retryPronunciation,
   } = useGenerateAudio();
 
   const [uploadError, setUploadError] = React.useState<string | null>(null);
@@ -223,6 +225,8 @@ export const useSinger = () => {
     audioOutputs,
     regeneratingParts,
     partErrors,
+    /** Parts sung by oddvoices without their words' pronunciation, which couldn't be fetched. */
+    pronunciationFailures,
     isLoadingApp,
     uploadError,
     setUploadError,
@@ -233,6 +237,8 @@ export const useSinger = () => {
     retry,
     /** A failed part's Retry: requests its audio again. */
     retryPart,
+    /** The pronunciation note's Retry: sings the part again, fetching its words' pronunciation. */
+    retryPronunciation,
     customVoicePerPart,
     setCustomVoicePerPart,
     /** The score's lyrics language for Sinsy, and whether it is the app's guess. */

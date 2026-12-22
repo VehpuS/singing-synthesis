@@ -320,6 +320,8 @@ function App() {
                   generationError={singer.partErrors[i]}
                   regenerating={!!singer.regeneratingParts[i]}
                   onRetry={() => singer.retryPart(i)}
+                  pronunciationFailed={!!singer.pronunciationFailures[i]}
+                  onRetryPronunciation={() => singer.retryPronunciation(i)}
                   customVoiceForPart={
                     singer.customVoicePerPart?.[i] ?? Voice.air
                   }

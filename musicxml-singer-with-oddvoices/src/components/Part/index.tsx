@@ -2,6 +2,7 @@ import React from "react";
 import { Alert, Box, Button, Grid, Typography } from "@mui/material";
 
 import { PartCurrentLyric } from "./PartCurrentLyric";
+import { needsPronunciation } from "../../oddvoices/pronouncedLyrics";
 import { ONE_ROW_MIN_WIDTH, PART_MIXER_CONTAINER, PartToggles, PartVolume } from "./PartMixer";
 import { useLayout } from "../../layout/useLayout";
 import { PartHeader } from "./PartHeader";
@@ -49,6 +50,13 @@ export interface PartProps {
     hasNoLyrics?: boolean;
     /** Some of the score's words are written in letters oddvoices cannot read, so its voices sing them on "ah". */
     hasNonLatinLyrics?: boolean;
+    /**
+     * The part's audio was sung by an oddvoices voice without its non-English words' pronunciation, which couldn't be
+     * fetched, so it sang them as written (oddvoices-other-scripts, design Decision 4).
+     */
+    pronunciationFailed?: boolean;
+    /** Sings the part again, fetching its words' pronunciation (the pronunciation note's Retry). */
+    onRetryPronunciation?: () => void;
     audioOutput?: Uint8Array;
     /** Set when the part's latest generation failed; its previous audio, if any, is kept. */
     generationError?: PartGenerationError;
@@ -90,6 +98,8 @@ export const Part: React.FC<PartProps> = ({
     splitParams,
     hasNoLyrics,
     hasNonLatinLyrics,
+    pronunciationFailed,
+    onRetryPronunciation,
     audioOutput,
     generationError,
     regenerating,
@@ -127,6 +137,8 @@ export const Part: React.FC<PartProps> = ({
     const [languageOpen, setLanguageOpen] = React.useState(false);
     const menuButtonRef = React.useRef<HTMLButtonElement>(null);
     const sungBySinsy = voiceEngine(customVoiceForPart ?? Voice.air) === "sinsy";
+    // oddvoices pronounces the part's non-English words from eSpeak's phonemes (oddvoices-other-scripts).
+    const pronounced = !sungBySinsy && !hasNoLyrics && Boolean(uscore && needsPronunciation(uscore));
     // A part Sinsy sings in another language shows the score's own syllables: the oddvoices lyrics keep only a to z.
     const { lyrics: lyricsShown, scoreLyrics: scoreLyricsShown } = shownLyrics(
         { output, generatedLyrics, sinsyScoreLyrics },
@@ -264,7 +276,32 @@ export const Part: React.FC<PartProps> = ({
                     <PartCurrentLyric lyricsEvents={lyricsEvents} />
                 </Box>
             )}
-            {hasNonLatinLyrics && !hasNoLyrics && !sungBySinsy && (
+            {pronounced && pronunciationFailed && (
+                <Alert
+                    severity="warning"
+                    action={
+                        onRetryPronunciation && (
+                            <Button
+                                color="inherit"
+                                aria-label={`Retry pronunciation for ${partLabel}`}
+                                onClick={onRetryPronunciation}
+                            >
+                                Retry
+                            </Button>
+                        )
+                    }
+                >
+                    This voice couldn&rsquo;t load how to pronounce this part&rsquo;s words, so it sings them as written,
+                    or on &ldquo;ah&rdquo; where they aren&rsquo;t in English letters.
+                </Alert>
+            )}
+            {pronounced && !pronunciationFailed && (
+                <Typography variant="body2" color="text.secondary">
+                    This voice sings this part&rsquo;s words with English sounds, so some come out approximate. The Sinsy
+                    voice sings them as the language does.
+                </Typography>
+            )}
+            {hasNonLatinLyrics && !hasNoLyrics && !sungBySinsy && !pronounced && (
                 <Typography variant="body2" color="text.secondary">
                     This voice reads only English letters, so it sings this part&rsquo;s words on &ldquo;ah&rdquo;. The
                     Sinsy voice sings them.

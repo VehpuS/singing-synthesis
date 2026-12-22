@@ -153,10 +153,13 @@ describe("createRoutingClient", () => {
         expect(await client.sing(HEBREW, Voice.air)).toBe(ODDVOICES_WAV);
         expect(oddvoices.sing).toHaveBeenCalledWith(HEBREW.oddVoiceJson, Voice.air);
         expect(onPronunciationFailed).toHaveBeenCalledWith(HEBREW, expect.any(Error));
+        expect(client.pronunciationFailed(HEBREW)).toBe(true);
+        expect(client.pronunciationFailed(INPUT)).toBe(false);
 
         // Retry asks again.
         sinsy.state.failing = false;
         await client.sing(HEBREW, Voice.air);
         expect(oddvoices.sing).toHaveBeenLastCalledWith({ ...HEBREW.oddVoiceJson, lyrics: "/lA/ /lA/" }, Voice.air);
+        expect(client.pronunciationFailed(HEBREW)).toBe(false);
     });
 });

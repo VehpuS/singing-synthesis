@@ -43,6 +43,7 @@ export const useGenerateAudio = () => {
         failedVoices,
         retryFailedVoices,
         generateVoice,
+        pronunciationFailed,
     } = useOddVoicesApp();
 
     const [audioOutputs, setAudioOutputs] = React.useState<Uint8Array[]>([]);
@@ -54,6 +55,17 @@ export const useGenerateAudio = () => {
     // The request that failed for each part, while that failure is the part's latest outcome (for `retryPart`).
     const failedRequests = React.useRef<Array<PartRequest | undefined>>([]);
     const [partErrors, setPartErrors] = React.useState<Array<PartGenerationError | undefined>>([]);
+    // Parts whose audio was sung by oddvoices without their non-English words' pronunciation, which couldn't be
+    // fetched (oddvoices-other-scripts, design Decision 4); `retryPronunciation` sings them again.
+    const [pronunciationFailures, setPronunciationFailures] = React.useState<boolean[]>([]);
+    const setPronunciationFailure = React.useCallback((splitIndex: number, failed: boolean) => {
+        setPronunciationFailures((prev) => {
+            if (!!prev[splitIndex] === failed) return prev;
+            const next = [...prev];
+            next[splitIndex] = failed;
+            return next;
+        });
+    }, []);
     // Parts that have audio and are generating new audio for it (lyrics edited or voice changed).
     const [regeneratingParts, setRegeneratingParts] = React.useState<boolean[]>([]);
     const setRegenerating = React.useCallback((splitIndex: number, regenerating: boolean) => {
@@ -118,6 +130,8 @@ export const useGenerateAudio = () => {
             }
             shownRequests.current[splitIndex] = request;
             setPartError(splitIndex, undefined);
+            // Optional: stand-ins for the synthesis app in tests may leave it out.
+            setPronunciationFailure(splitIndex, Boolean(pronunciationFailed?.(input)));
             setRegenerating(splitIndex, false);
             setAudioOutputs((prev) => {
                 const next = [...prev];
@@ -126,7 +140,7 @@ export const useGenerateAudio = () => {
             });
             return { ok: true };
         },
-        [generateVoice, setPartError, setRegenerating]
+        [generateVoice, pronunciationFailed, setPartError, setPronunciationFailure, setRegenerating]
     );
 
     /** Request a part's failed audio again (its Retry action). Does nothing unless its latest request failed. */
@@ -139,12 +153,28 @@ export const useGenerateAudio = () => {
         [generateAudioForPart]
     );
 
+    /**
+     * Sing a part again to fetch its words' pronunciation, after it couldn't be fetched (the note's Retry). Does nothing
+     * unless the part's audio was sung without it.
+     */
+    const retryPronunciation = React.useCallback(
+        async (splitIndex: number): Promise<GenerateAudioResult> => {
+            const shown = shownRequests.current[splitIndex];
+            if (!shown || !pronunciationFailures[splitIndex]) return { ok: "skipped" };
+            // The same input again, so the request isn't skipped as a duplicate.
+            latestRequests.current[splitIndex] = undefined;
+            return generateAudioForPart(shown.input, splitIndex, shown.voice);
+        },
+        [generateAudioForPart, pronunciationFailures]
+    );
+
     const resetAudioOutputs = React.useCallback(() => {
         latestRequests.current = [];
         shownRequests.current = [];
         failedRequests.current = [];
         setAudioOutputs([]);
         setPartErrors([]);
+        setPronunciationFailures([]);
         setRegeneratingParts([]);
     }, []);
 
@@ -152,6 +182,7 @@ export const useGenerateAudio = () => {
         audioOutputs,
         regeneratingParts,
         partErrors,
+        pronunciationFailures,
         isLoadingApp,
         appLoadFailed,
         retryApp,
@@ -162,5 +193,6 @@ export const useGenerateAudio = () => {
         resetAudioOutputs,
         generateAudioForPart,
         retryPart,
+        retryPronunciation,
     };
 };

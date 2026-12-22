@@ -28,6 +28,8 @@ export const createRoutingClient = ({
 }: RoutingClientEngines): SynthesisClient => {
     let sinsy: SinsyEngineClient | undefined;
     const pronunciations: PhonemeCache = new Map();
+    // Inputs whose latest oddvoices sing couldn't get their words' pronunciation (`pronunciationFailed`).
+    const unpronounced = new WeakSet<SynthesisInput>();
     let sinsyStart: Promise<void> | undefined;
     let sinsyStartFailed = false;
     let terminated = false;
@@ -73,13 +75,17 @@ export const createRoutingClient = ({
                     (language, syllables) => sinsyClient().phonemes(language, syllables),
                     pronunciations
                 );
+                unpronounced.delete(input);
             } catch (error) {
                 // The engine and the dictionaries are fetched again on the next request, so Retry tries again.
                 if (terminated) throw error;
+                console.warn("Could not get the pronunciation of an oddvoices part's words", error);
+                unpronounced.add(input);
                 onPronunciationFailed?.(input, error);
             }
             return oddvoices.sing(oddVoiceJson, voice);
         },
+        pronunciationFailed: (input) => unpronounced.has(input),
         terminate() {
             terminated = true;
             oddvoices.terminate();

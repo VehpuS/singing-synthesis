@@ -5,7 +5,7 @@ import { useGenerateAudio } from "./useGenerateAudio";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import type { SynthesisInput } from "../../oddvoices/synthesisClient";
 
-const { sing } = vi.hoisted(() => ({ sing: vi.fn() }));
+const { sing, pronunciationFailed } = vi.hoisted(() => ({ sing: vi.fn(), pronunciationFailed: vi.fn() }));
 
 vi.mock("../../oddvoices", () => ({
     DEFAULT_VOICE: "air",
@@ -14,6 +14,7 @@ vi.mock("../../oddvoices", () => ({
         isLoadingVoice: false,
         voiceLoadingFailed: false,
         generateVoice: sing,
+        pronunciationFailed,
     }),
 }));
 
@@ -23,6 +24,7 @@ const AIR_AUDIO = new Uint8Array([1]);
 describe("useGenerateAudio", () => {
     beforeEach(() => {
         sing.mockReset();
+        pronunciationFailed.mockReset();
         vi.spyOn(console, "warn").mockImplementation(() => undefined);
     });
 
@@ -243,5 +245,25 @@ describe("useGenerateAudio", () => {
         await act(() => result.current.generateAudioForPart(higher, 0, Voice.sinsy));
         expect(sing).toHaveBeenCalledTimes(2);
         expect(sing).toHaveBeenLastCalledWith(higher, Voice.sinsy);
+    });
+
+    it("reports a part sung without its words' pronunciation, and sings it again on Retry (oddvoices-other-scripts 4.2)", async () => {
+        sing.mockResolvedValue(AIR_AUDIO);
+        pronunciationFailed.mockReturnValue(true);
+        const { result } = renderHook(() => useGenerateAudio());
+        await act(() => result.current.generateAudioForPart(INPUT_A, 0, Voice.air));
+        expect(result.current.pronunciationFailures[0]).toBe(true);
+
+        pronunciationFailed.mockReturnValue(false);
+        await act(() => result.current.retryPronunciation(0));
+        expect(sing).toHaveBeenCalledTimes(2);
+        expect(sing).toHaveBeenLastCalledWith(INPUT_A, Voice.air);
+        expect(result.current.pronunciationFailures[0]).toBe(false);
+
+        let outcome;
+        await act(async () => {
+            outcome = await result.current.retryPronunciation(0);
+        });
+        expect(outcome, "nothing to retry once the words are pronounced").toEqual({ ok: "skipped" });
     });
 });
