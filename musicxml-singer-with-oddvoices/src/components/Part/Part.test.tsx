@@ -79,7 +79,10 @@ describe("Part", () => {
                 setCustomVoicePerPart={vi.fn()}
             />
         );
-        expect(screen.getByText(/This voice reads only English letters/)).toBeTruthy();
+        expect(screen.getByText(/This part’s words aren’t in English letters/)).toBeTruthy();
+        // It points to the part's language, not to another voice (keep-voice-every-language).
+        expect(screen.getByText(/Choose their language with Lyrics language/)).toBeTruthy();
+        expect(screen.queryByText(/Sinsy/)).toBeNull();
     });
 
     it("says nothing about letters when the part is sung by Sinsy", () => {
@@ -102,7 +105,7 @@ describe("Part", () => {
                 setCustomVoicePerPart={vi.fn()}
             />
         );
-        expect(screen.queryByText(/This voice reads only English letters/)).toBeNull();
+        expect(screen.queryByText(/aren’t in English letters/)).toBeNull();
     });
 
     // openspec/changes/oddvoices-other-scripts task 4.2.
@@ -123,7 +126,9 @@ describe("Part", () => {
             />
         );
         expect(screen.getByText(/This voice sings this part’s words with English sounds/)).toBeTruthy();
-        expect(screen.queryByText(/This voice reads only English letters/)).toBeNull();
+        expect(screen.queryByText(/aren’t in English letters/)).toBeNull();
+        // No other voice is suggested (keep-voice-every-language).
+        expect(screen.queryByText(/Sinsy/)).toBeNull();
     });
 
     it("says the same of Spanish words, in Latin letters", () => {

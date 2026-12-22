@@ -117,7 +117,7 @@ export const TOOLS = {
     load_sample: {
         name: "load_sample",
         description:
-            "Loads one of the app's own scores, replacing any open score: a four-part choir piece in English, or a short melody that shows Sinsy singing another language. Use when the user wants to try the app without a score of their own, or to hear a language demo.",
+            "Loads one of the app's own scores, replacing any open score: a four-part choir piece in English, or a short melody in another language, sung by each part's current voice. Use when the user wants to try the app without a score of their own, or to hear a language demo.",
         inputSchema: {
             type: "object",
             properties: {

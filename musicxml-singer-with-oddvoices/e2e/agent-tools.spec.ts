@@ -20,16 +20,16 @@ const start = async (page: Page) => {
     return app;
 };
 
-test("an agent loads the Hebrew demo, and the page shows it sung by Sinsy", async ({ page }) => {
+test("an agent loads the Hebrew demo, and the page shows it sung by the default voice", async ({ page }) => {
     const errors = collectPageErrors(page);
     const app = await start(page);
 
     const result = await app.callAgentTool("load_sample", { sample: "language-he" });
 
     expect(result.isError, result.text).toBe(false);
-    expect((result.value as Summary).parts).toMatchObject([{ part: "Melody", voice: "sinsy", status: "ready" }]);
+    expect((result.value as Summary).parts).toMatchObject([{ part: "Melody", voice: "air", status: "ready" }]);
     await app.expectPartNames(["Melody"]);
-    expect(await app.voice("Melody")).toBe("sinsy");
+    expect(await app.voice("Melody")).toBe("air");
     await app.waitReady("Melody", 1_000);
     await expect.poll(() => app.agentToolNames()).toContain("update_parts");
     expect(errors).toEqual([]);

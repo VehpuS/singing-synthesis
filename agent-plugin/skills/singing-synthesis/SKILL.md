@@ -7,7 +7,7 @@ description: >-
   or hear lyrics sung in a language other than English, even if they don't name the app.
 license: GPL-3.0
 metadata:
-  version: "1.7.0"
+  version: "1.8.0"
   homepage: https://vehpus.github.io/singing-synthesis/
   source: https://github.com/VehpuS/singing-synthesis
 ---
@@ -24,7 +24,7 @@ files, the app's downloads are the way to get them.
 
 - A singer wants to hear their part before rehearsal, or practise along with the other parts.
 - Someone has a MusicXML score (exported from MuseScore, Finale, Sibelius, Dorico and similar) and wants it sung.
-- The lyrics are in a language other than English: the Sinsy voice sings 119 languages.
+- The lyrics are in a language other than English: every voice sings 119 languages.
 
 It doesn't fit when the score is a PDF or an image (it reads MusicXML only), or when the user wants a polished
 recording: the voices are synthetic and sound robotic.
@@ -34,7 +34,7 @@ recording: the voices are synthetic and sound robotic.
 1. Open https://vehpus.github.io/singing-synthesis/.
 2. Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".
 3. Wait while each part is sung; each part's card shows its progress.
-4. Pick a part's voice with its Voice control. Choose Sinsy to sing lyrics that aren't English as the language does.
+4. Pick a part's voice with its Voice control; any voice sings any language.
 5. For lyrics that aren't English, use "Change lyrics language" for the whole score, or "Lyrics language" in a part's menu.
 6. Press Play to hear the parts together; mute, solo or turn down a part with its controls.
 7. Save a part with "Download audio (.wav)" in its menu.
@@ -43,8 +43,9 @@ Each part is sung on its own, so a part's card shows its own progress and errors
 sings only that part again. The parts play in sync with the score, so muting or soloing a part is the quickest way to
 let the user hear their line against the rest.
 
-Choose the voice by the lyrics: OddVoices (air, cicada, quake) sings American English; words in other languages are sung with English sounds; Sinsy (sinsy) sings 119 languages, chosen for the whole score, a part or a single word.
-Sinsy guesses the language from the score; if it guessed wrong, change it for the score or for one part.
+Every voice sings every language, so choose the voice by its sound, not by the lyrics: OddVoices (air, cicada, quake) sings every language Sinsy knows, with the nearest American English sounds; Sinsy (sinsy) sings 119 languages with their own sounds.
+The app guesses the language from the score and never changes a part's voice for it; if it guessed wrong, change the
+language for the score, a part or a word.
 
 ## With WebMCP tools
 
@@ -52,7 +53,7 @@ In a browser that offers WebMCP, the page registers tools that act through its o
 step happen. Prefer them to clicking when they are available, and start with `get_score` once a score is loaded,
 since its part names are what the other tools take:
 
-- `load_sample`: Loads one of the app's own scores, replacing any open score: a four-part choir piece in English, or a short melody that shows Sinsy singing another language. Use when the user wants to try the app without a score of their own, or to hear a language demo. Inputs: `sample`: satb-short, language-de, language-he, language-ja, language-cmn, language-ru, language-es; `discard_edits` (optional).
+- `load_sample`: Loads one of the app's own scores, replacing any open score: a four-part choir piece in English, or a short melody in another language, sung by each part's current voice. Use when the user wants to try the app without a score of their own, or to hear a language demo. Inputs: `sample`: satb-short, language-de, language-he, language-ja, language-cmn, language-ru, language-es; `discard_edits` (optional).
 - `load_musicxml`: Opens a MusicXML score the user gave you, replacing any open score, and starts singing every part. Use when the user shares the text of an uncompressed MusicXML file (.musicxml or .xml). For a compressed .mxl file, use its web address with load_score_from_url, or ask the user to upload it in the page. Inputs: `file_name`; `musicxml`; `discard_edits` (optional).
 - `load_score_from_url`: Opens a MusicXML score from a web address, replacing any open score, and starts singing every part. Use when the user gives a link to a MusicXML file (.musicxml, .xml or compressed .mxl). Many sites don't let other pages read their files; then ask the user to download it and upload it. Inputs: `url`; `discard_edits` (optional).
 - `get_score`: Reports the open score's parts with their voices, languages, readiness and mixer settings, and where playback is. Use before changing or downloading parts, or to check whether parts have finished singing.
@@ -68,7 +69,7 @@ since its part names are what the other tools take:
 - There is no server, account or API: everything happens in the browser tab.
 - It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.
 - The voices are synthetic and sound robotic; they are for learning, not for a recording.
-- OddVoices sings other languages with American English sounds, so some words come out approximate; the Sinsy voice sings them as the language does.
+- OddVoices sings other languages with the nearest American English sounds, so some words come out approximate.
 
 ## More
 

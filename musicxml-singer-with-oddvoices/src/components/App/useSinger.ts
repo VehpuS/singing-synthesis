@@ -68,14 +68,13 @@ export const useSinger = () => {
    * score is read in a web worker (or, where there is none, on the page once the loading state is painted). A file
    * that can't be used keeps the current score and sets `uploadError`, as does a `text` promise that fails with a
    * `ScoreFileError` (an .mxl that can't be opened). Resolves to whether the score was loaded, and the error if not;
-   * any other failed `text` promise ends the loading state and rejects. With `voice`, every part starts on that voice
-   * (a language demo starts on Sinsy); otherwise each part keeps the voice it had.
+   * any other failed `text` promise ends the loading state and rejects. Each part keeps the voice it had, whatever the
+   * score's language, samples included (keep-voice-every-language).
    */
   const loadScore = React.useCallback(
     async (
       fileName: string,
       text: string | Promise<string>,
-      { voice }: { voice?: Voice } = {},
     ): Promise<LoadOutcome> => {
       const load = ++latestLoad.current;
       const stale = () => load !== latestLoad.current;
@@ -119,7 +118,6 @@ export const useSinger = () => {
       resetForNewScore();
       setOddVoiceOutputs([]);
       setRawFile("");
-      if (voice) setCustomVoicePerPart(result.parts.map(() => voice));
       startTransition(() => {
         setOddVoiceOutputs(result.parts);
         setRawFile(scoreText);

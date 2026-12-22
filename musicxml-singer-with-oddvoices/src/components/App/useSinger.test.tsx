@@ -38,21 +38,41 @@ const voicesAskedFor = () =>
   generateAudioForPart.mock.calls.map((call) => (call as unknown[])[2]);
 
 describe("useSinger loadScore", () => {
-  it("starts every part of a language demo on Sinsy, in the score's language", async () => {
+  it("sings a language demo on the default voice, in the score's language (keep-voice-every-language)", async () => {
     generateAudioForPart.mockClear();
     const { result } = renderHook(() => useSinger());
     act(() => {
       result.current.loadScore(
         "language-he.musicxml",
         sample("language-he.musicxml"),
-        { voice: Voice.sinsy },
+      );
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(1));
+    expect(result.current.scoreLanguage?.language).toBe("he");
+    await waitFor(() => expect(generateAudioForPart).toHaveBeenCalled());
+    // The language doesn't move the part to Sinsy: air, the default, is the only voice asked for.
+    expect(voicesAskedFor()).toEqual([Voice.air]);
+  });
+
+  it("keeps a part's chosen voice when a score in another language loads", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadScore(
+        "satb-short.musicxml",
+        sample("satb-short.musicxml"),
+      );
+    });
+    act(() => result.current.setCustomVoicePerPart([Voice.sinsy]));
+    generateAudioForPart.mockClear();
+    await act(async () => {
+      await result.current.loadScore(
+        "language-he.musicxml",
+        sample("language-he.musicxml"),
       );
     });
     await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(1));
     expect(result.current.customVoicePerPart).toEqual([Voice.sinsy]);
-    expect(result.current.scoreLanguage?.language).toBe("he");
     await waitFor(() => expect(generateAudioForPart).toHaveBeenCalled());
-    // Never sung by oddvoices first: Sinsy is the first and only voice asked for.
     expect(voicesAskedFor()).toEqual([Voice.sinsy]);
   });
 
@@ -148,7 +168,6 @@ describe("useSinger loading state (score-loading-skeleton)", () => {
       await result.current.loadScore(
         "language-he.musicxml",
         sample("language-he.musicxml"),
-        { voice: Voice.sinsy },
       );
     });
     await act(async () => {

@@ -300,16 +300,16 @@ export const Part: React.FC<PartProps> = ({
                     or on &ldquo;ah&rdquo; where they aren&rsquo;t in English letters.
                 </Alert>
             )}
+            {/* Every voice sings every language, so neither note suggests another voice (keep-voice-every-language). */}
             {pronounced && !pronunciationFailed && (
                 <Typography variant="body2" color="text.secondary">
-                    This voice sings this part&rsquo;s words with English sounds, so some come out approximate. The Sinsy
-                    voice sings them as the language does.
+                    This voice sings this part&rsquo;s words with English sounds, so some come out approximate.
                 </Typography>
             )}
             {hasNonLatinLyrics && !hasNoLyrics && !sungBySinsy && !pronounced && (
                 <Typography variant="body2" color="text.secondary">
-                    This voice reads only English letters, so it sings this part&rsquo;s words on &ldquo;ah&rdquo;. The
-                    Sinsy voice sings them.
+                    This part&rsquo;s words aren&rsquo;t in English letters, so this voice sings them on &ldquo;ah&rdquo;.
+                    Choose their language with Lyrics language in the part&rsquo;s menu.
                 </Typography>
             )}
             {hasNoLyrics && (
