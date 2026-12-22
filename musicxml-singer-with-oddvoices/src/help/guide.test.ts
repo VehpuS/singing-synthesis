@@ -42,9 +42,10 @@ describe("the guide", () => {
         }
     });
 
-    it("covers the eight topics in order, agents last", () => {
+    it("covers the nine topics in order, agents last", () => {
         expect(GUIDE.map((section) => section.id)).toEqual([
             "start",
+            "scores",
             "voices",
             "languages",
             "play",

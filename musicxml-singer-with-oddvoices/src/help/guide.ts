@@ -52,6 +52,27 @@ export const GUIDE: readonly GuideSection[] = [
         ],
     },
     {
+        id: "scores",
+        title: "Free scores to try",
+        blocks: [
+            p(
+                "These libraries share MusicXML files of music in the public domain or under a free license. Check each score's page for its license, and keep its credit if you share it."
+            ),
+            {
+                kind: "list",
+                items: [
+                    "[Choral Public Domain Library (CPDL)](https://www.cpdl.org/wiki/): thousands of choir pieces with lyrics, many with a MusicXML file beside the PDF.",
+                    "[Hymnary.org](https://hymnary.org): hymn tunes, many with a four-part MusicXML score.",
+                    "[OpenScore](https://musescore.com/openscore): public domain scores free to use for any purpose, among them songs with lyrics in several languages, to download from MuseScore.com as MusicXML.",
+                    "[IMSLP](https://imslp.org/wiki/Main_Page): the largest public domain library, mostly PDFs, with some MusicXML files.",
+                ],
+            },
+            p(
+                "Download the score's MusicXML file, then choose **Upload MusicXML** or drop it on the window. If a library offers only a compressed .mxl file, open it in MuseScore and export it as uncompressed MusicXML (.musicxml) first."
+            ),
+        ],
+    },
+    {
         id: "voices",
         title: "Parts and voices",
         blocks: [
