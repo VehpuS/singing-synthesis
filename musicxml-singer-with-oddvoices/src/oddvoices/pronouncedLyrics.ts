@@ -14,8 +14,11 @@ import type { SynthesisInput } from "./synthesisClient";
 /** eSpeak's pronunciation of each syllable in a language (`SinsyEngineClient.phonemes`). */
 export type PhonemeSource = (voice: string, syllables: readonly string[]) => Promise<string[]>;
 
-/** Pronunciations already fetched this session, by language and syllable. */
-export type PhonemeCache = Map<string, string>;
+/**
+ * Pronunciations fetched or being fetched this session, by language and syllable, so parts sung at once share one
+ * request. A failed request is forgotten, so the next sing asks again.
+ */
+export type PhonemeCache = Map<string, Promise<string>>;
 
 const cacheKey = (language: string, syllable: string) => `${language}\u0000${syllable}`;
 
@@ -57,23 +60,33 @@ export const withPronouncedLyrics = async (
         );
         return oddVoiceJson;
     }
-    // Fetch what the cache doesn't have, one request per language.
+    // Ask for what the cache doesn't have, one request per language.
     const missing = new Map<string, Set<string>>();
     for (const { syllable, language } of syllables) {
         if (isEnglish(language) || cache.has(cacheKey(language, syllable))) continue;
         if (!missing.has(language)) missing.set(language, new Set());
         missing.get(language)!.add(syllable);
     }
-    await Promise.all(
-        [...missing].map(async ([language, wanted]) => {
-            const list = [...wanted];
-            const answers = await phonemes(language, list);
-            list.forEach((syllable, i) => cache.set(cacheKey(language, syllable), answers[i] ?? ""));
-        })
+    for (const [language, wanted] of missing) {
+        const list = [...wanted];
+        const request = phonemes(language, list);
+        list.forEach((syllable, i) => {
+            const key = cacheKey(language, syllable);
+            const answer = request.then((answers) => answers[i] ?? "");
+            cache.set(key, answer);
+            answer.catch(() => {
+                if (cache.get(key) === answer) cache.delete(key);
+            });
+        });
+    }
+    const answers = await Promise.all(
+        syllables.map(({ syllable, language }) =>
+            isEnglish(language) ? undefined : cache.get(cacheKey(language, syllable))
+        )
     );
-    const words = syllables.map(({ syllable, language }) => {
+    const words = syllables.map(({ syllable, language }, i) => {
         if (isEnglish(language)) return asWritten(syllable);
-        const { phonemes: sounds, unmapped } = xsampaSyllable(cache.get(cacheKey(language, syllable)) ?? "");
+        const { phonemes: sounds, unmapped } = xsampaSyllable(answers[i] ?? "");
         if (unmapped.length > 0) console.info(`oddvoices lyrics: no oddvoices sound for ${unmapped.join(" ")} in “${syllable}”`);
         return sounds ? `/${sounds.join("")}/` : asWritten(syllable);
     });
