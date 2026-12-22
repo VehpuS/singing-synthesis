@@ -20,6 +20,15 @@ export interface EngineGainNode extends EngineNode {
     readonly gain: EngineAudioParam;
 }
 
+/** A `DynamicsCompressorNode`, used as the mix's limiter. */
+export interface EngineCompressorNode extends EngineNode {
+    readonly threshold: EngineAudioParam;
+    readonly knee: EngineAudioParam;
+    readonly ratio: EngineAudioParam;
+    readonly attack: EngineAudioParam;
+    readonly release: EngineAudioParam;
+}
+
 export interface EngineBuffer {
     readonly duration: number;
     readonly length: number;
@@ -40,6 +49,7 @@ export interface EngineContext {
     readonly state: string;
     readonly destination: EngineDestination;
     createGain(): EngineGainNode;
+    createDynamicsCompressor(): EngineCompressorNode;
     createBuffer(numberOfChannels: number, length: number, sampleRate: number): EngineBuffer;
     createBufferSource(): EngineSourceNode;
     resume(): Promise<void>;

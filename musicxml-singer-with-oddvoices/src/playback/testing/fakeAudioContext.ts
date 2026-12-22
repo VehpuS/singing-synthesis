@@ -2,6 +2,7 @@ import type {
     CreateContext,
     EngineAudioParam,
     EngineBuffer,
+    EngineCompressorNode,
     EngineContext,
     EngineDestination,
     EngineGainNode,
@@ -60,6 +61,15 @@ abstract class FakeNode implements EngineNode {
 
 export class FakeGainNode extends FakeNode implements EngineGainNode {
     readonly gain = new FakeParam(1);
+}
+
+/** Starts with the Web Audio defaults. */
+export class FakeCompressorNode extends FakeNode implements EngineCompressorNode {
+    readonly threshold = new FakeParam(-24);
+    readonly knee = new FakeParam(30);
+    readonly ratio = new FakeParam(12);
+    readonly attack = new FakeParam(0.003);
+    readonly release = new FakeParam(0.25);
 }
 
 export class FakeBuffer implements EngineBuffer {
@@ -139,6 +149,10 @@ export class FakeAudioContext implements EngineContext {
 
     createGain() {
         return new FakeGainNode(this);
+    }
+
+    createDynamicsCompressor() {
+        return new FakeCompressorNode(this);
     }
 
     createBuffer(numberOfChannels: number, length: number, sampleRate: number) {
