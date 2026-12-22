@@ -331,6 +331,39 @@ const checkLine = async (name, voice, syllables, pitches) => {
     console.log(JSON.stringify({ [name]: { quietFrames, silenceMs } }));
 };
 
+// Stops in a legato line (L.10): eSpeak closes for "t", "k" and "p" about 50 ms before the burst, which left that much
+// silence between the notes. Around each note's start (150 ms either side), the longest stretch under 1/1024 must be
+// at most MAX_STOP_GAP_MS.
+const MAX_STOP_GAP_MS = 25;
+{
+    const syllables = ["la", "ta", "la", "ka", "la", "pa", "la"];
+    const uscore = [
+        "voice en",
+        ...syllables.map((syllable, i) => `note 480 ${syllable} ${[67, 69, 71, 72][i % 4]} 0 0 0 0 0`),
+        "rest 480",
+    ].join("\n");
+    const run = await sing({ uscore });
+    check(run.rc === 0 && run.wav.byteLength > 44, `stops: sinsy_sing_uscore returned ${run.rc}`);
+    if (run.rc === 0 && run.wav.byteLength > 44) {
+        const v = new DataView(run.wav.buffer, run.wav.byteOffset, run.wav.byteLength);
+        const rate = v.getUint32(24, true);
+        const gapsMs = syllables.slice(1).map((_, k) => {
+            const boundary = Math.round((k + 1) * 0.5 * rate);
+            let longest = 0;
+            let quiet = 0;
+            for (let n = boundary - Math.round(0.15 * rate); n < boundary + Math.round(0.15 * rate); n++) {
+                quiet = Math.abs(v.getInt16(44 + 2 * n, true)) < 32 ? quiet + 1 : 0;
+                longest = Math.max(longest, quiet);
+            }
+            return Math.round((longest / rate) * 1000);
+        });
+        gapsMs.forEach((gap, k) =>
+            check(gap <= MAX_STOP_GAP_MS, `stops: ${gap} ms of silence before "${syllables[k + 1]}" (limit ${MAX_STOP_GAP_MS} ms)`)
+        );
+        console.log(JSON.stringify({ stops: { gapsMs } }));
+    }
+}
+
 // Closed vowels and nasals on high notes (L.11): "u", "i" and a final "m" have their first formant near 300 Hz, below
 // a soprano's note, and were sung 15 to 25 dB under "a". Each note's middle (and the last fifth, where a final "m" is)
 // must be within MAX_CLOSED_VOWEL_DROP_DB of the line's loudest note.

@@ -24,6 +24,7 @@ extern ESPEAK_NG_API void strncpy0(char *to, const char *from, int size);
 
 #define NOTES_COUNT 128
 #define LEAD_PAUSE_MS 20
+#define STOP_CLOSURE_MS 20 // a stop's closure before the note ("ta", "ka", "pa"), as short as a singer keeps it legato
 #define VOICED_GAIN 1.0 // the resynthesised voiced part, against eSpeak's own output
 #define NUCLEUS_DB 12.0 // the loud part of a voiced stretch, the vowel, is within this many dB of its loudest pulse
 // A note's slur field, as the app's uscore writes it for a melisma (one syllable over several notes):
@@ -211,7 +212,8 @@ ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_addNote(size_t duration,
     sync_ecantorix_Note(note);
     // eSpeak ends every syllable with a short silence (about 7 ms) and starts some with a pause before the word (about
     // 12 ms): sung one after another, they left a gap at every note. Drop the closing silence, and an opening one
-    // shorter than LEAD_PAUSE_MS; a longer one is a stop's closure ("ta", "ca"), which the consonant needs.
+    // shorter than LEAD_PAUSE_MS. A longer one is a stop's closure ("ta", "ca"), which the consonant needs, but eSpeak
+    // speaks it at about 50 ms, a hole in a legato line (sinsy-languages L.10): keep its last STOP_CLOSURE_MS.
     if(current_sample==SAMPLE_SILENCE && current_syllable>0)
     {
         sample_pos -= current_sample_length;
@@ -219,7 +221,10 @@ ESPEAK_NG_API espeak_ng_STATUS sinsy_ng_addNote(size_t duration,
     }
     sinsy_sample(0, SAMPLE_NONE);
     sample_pos--; // the flush sample above only closes the last stretch
-    int drop = (lead_silence < sample_pos && lead_silence*1000 < LEAD_PAUSE_MS*samplerate) ? lead_silence : 0;
+    int closure = STOP_CLOSURE_MS*samplerate/1000;
+    int drop = lead_silence >= sample_pos ? 0
+             : lead_silence*1000 < LEAD_PAUSE_MS*samplerate ? lead_silence
+             : lead_silence > closure ? lead_silence-closure : 0;
     if(drop > 0)
     {
         memmove(note->samples, note->samples+drop, sizeof(float)*(sample_pos-drop));

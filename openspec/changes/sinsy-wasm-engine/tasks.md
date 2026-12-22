@@ -62,7 +62,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 - [x] 7.1 iPhone (Safari) and Android, both orientations: choose Sinsy for one part of the SATB sample, play the mix, check timing by ear against an oddvoices part, and note memory or speed problems with a long score
   - Passed 2026-12-22 (the user's phone tests).
-- [ ] 7.2 Listen on desktop: Sinsy alone and mixed with oddvoices; note syllables that come out wrong
+- [x] 7.2 Listen on desktop: Sinsy alone and mixed with oddvoices; note syllables that come out wrong
+  - Passed 2026-12-22 (the user: "Browser behavior looks great"), after the limiter, the high-note vowels and the melisma changes.
 
 ## Follow-ups
 
