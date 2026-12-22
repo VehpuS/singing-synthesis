@@ -4,7 +4,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 1. Approval
 
-- [ ] 1.1 The user compares `english-satb-sinsy-today.wav` with `english-satb-sinsy-new.wav` (and the six other languages' samples) and approves moving Sinsy onto eSpeak NG 1.52; record it in `design.md`
+- [x] 1.1 The user compares `english-satb-sinsy-today.wav` with `english-satb-sinsy-new.wav` (and the six other languages' samples) and approves moving Sinsy onto eSpeak NG 1.52; record it in `design.md`
+  - Approved 2026-12-13 ("Yes, merge"): English sounded fine apart from some breaking on high notes, which L.4 and L.12 then fixed. Recorded under Risks in `design.md`; PRs 52 to 66 merged.
 - [x] 1.2 The user picks how a score gets its lyrics language (design Decision 3); record the choice and any change in `design.md`
   - Dec 12: one language for the score, with an override on each part, and a word-by-word override if possible (5.4).
 
@@ -31,6 +32,7 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 - [x] 4.2 The uscore's `voice` line comes from the score's lyrics language
   - `ScorePart.lyricsLanguage`, used for the score's uscore and for edited lyrics.
 - [ ] 4.3 Melisma vowels from eSpeak's phonemes (sinsy-wasm-engine F.7)
+  - Still open (2026-12-22 review): `sustainedVowelFor` guesses from the spelling, and outside the alphabets that write every vowel (Hebrew, Japanese, Mandarin) each later note of a melisma sings the whole syllable again.
 
 ## 5. Lyrics language
 
@@ -55,7 +57,8 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 
 ## 7. Manual checks (the user)
 
-- [ ] 7.1 Listen to a Hebrew score sung by Sinsy in the app on a phone
+- [x] 7.1 Listen to a Hebrew score sung by Sinsy in the app on a phone
+  - Passed 2026-12-22 (the user's phone tests).
 
 ## Follow-ups
 
@@ -77,8 +80,10 @@ All commands run in `musicxml-singer-with-oddvoices` unless a path says otherwis
 - [ ] L.8 Four parts sung together can go over full scale: the engine adds the parts with no headroom or limiter (`playback/engine.ts`), and four Sinsy parts singing the same words at once peaked at 2.4 (Hebrew) and 2.3 (English) in a test mix, before and after L.7. Seen while fixing L.7; check a real SATB score and, if it clips, add headroom or a limiter on the master.
 - [ ] L.9 A plosive burst can reach full scale: German "cken" on a high note peaks at 0.99, before and after L.4. eSpeak's consonants are copied as made; seen while fixing L.7.
 - [ ] L.10 A note that starts with a stop ("ta", "ka", "pa") keeps eSpeak's closure, about 50 ms of silence, which breaks the line in legato singing. Seen while fixing L.4 (most of the quiet frames left after it).
+  - Low value (2026-12-22 review): the closure is how eSpeak speaks a stop, and it is the same at any pitch; left open.
 - [ ] L.11 On high notes the closed vowels and final nasals nearly vanish: in a Hebrew line at soprano pitch "נוּ" (E5) and "שִׁיר" (C5) are sung at -24 and -28 dB against about -11 for the other notes, and a final "m" ("יּוֹם") 33 dB under its vowel; an octave lower all are near -13. Their resonances ("i" and "u" near 300 Hz, "m" near 250 Hz) sit below the note's pitch, which eSpeak synthesises directly (`espeak_ng_SetConstF0`). The user heard Hebrew as garbled at soprano pitch (Dec 13). Try synthesising at a speaking pitch and moving the grains up in `tn_fnds.c`, or opening the vowel on high notes as singers do.
 - [x] L.12 Voiced consonants turned high notes into noise: "בּוֹ" on E5, the third note of the Hebrew line, the user heard as "distorted noise" (Dec 13), and English "bo" and "ba" from D5 to F5 the same. eSpeak's own output was noise there, in the old build too. In `wavegen.c`, `h_switch_sign` is set from the pitch at the start of a frame only, so after the pitch rose it was above `maxh` and the harmonic loop added harmonics the frame never set, left over from a lower pitch; their sum overflowed `total`. The loop now stops at `maxh` (a local change to the vendored eSpeak, noted in its `SOURCE.md`; upstream master has the same loop). Periodicity of the notes it touched rose from about 0.5 to 0.97 or more; 22 notes of the seven languages' soprano lines changed, none got worse, and every note an octave lower is byte-identical.
 - [ ] L.3 Let oddvoices sing a score in another writing system in its own words, by writing each syllable in English letters (Hebrew "לָה" as "la"), so a part need not switch to Sinsy. Needs a transliteration per writing system, or eSpeak NG's phonemes mapped to oddvoices'.
+  - Low value (2026-12-22 review): Sinsy now sings these scores in their own words; left open.
 - [x] L.1 "Edit lyrics" shows the oddvoices lyrics, which keep only a to z, so a Hebrew or Russian part opens with an empty field. For a part sung by Sinsy in another language, show the score's own syllables.
   - `ScorePart.sinsyScoreLyrics`: in a language other than English, the score's syllables as Sinsy sings them, joined with spaces (`scoreSyllablesForSplit`), so saving them unchanged sings the same as the score. "Edit lyrics" shows them for a part whose voice is Sinsy, until the lyrics are edited; an oddvoices voice still shows the oddvoices lyrics. "Restore generated lyrics" restores both. `ScorePart.generatedLyrics` (the lyrics as read) replaces the card's ref, which took the first edit as the generated lyrics when the score gave none.
