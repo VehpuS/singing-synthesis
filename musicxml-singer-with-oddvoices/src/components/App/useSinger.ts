@@ -5,6 +5,7 @@ import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { appStatus } from "../StatusArea/appStatus";
 import { useGenerateAudio } from "./useGenerateAudio";
 import { readScore, withLyricsLanguage, type ScoreParts } from "./readScore";
+import { readScoreFile, ScoreFileError } from "../../scoreFiles";
 
 /** What loading a score came to: loaded, or the message the page shows instead. */
 export type LoadOutcome = { loaded: true } | { loaded: false; error: string };
@@ -78,8 +79,9 @@ export const useSinger = () => {
    * Load a score from its text, or a promise of it (a file being read, a sample being fetched): the upload button, a
    * dropped file, the samples and the agent tools all come here. The page shows the loading state at once and is
    * painted before the score is read, since reading blocks the page. A file that can't be used keeps the current
-   * score and sets `uploadError`. Resolves to whether the score was loaded, and the error if not; a failed `text`
-   * promise ends the loading state and rejects. With `voice`, every part starts on that voice (a language demo starts
+   * score and sets `uploadError`, as does a `text` promise that fails with a `ScoreFileError` (an .mxl that can't be
+   * opened). Resolves to whether the score was loaded, and the error if not; any other failed `text` promise ends the
+   * loading state and rejects. With `voice`, every part starts on that voice (a language demo starts
    * on Sinsy); otherwise each part keeps the voice it had.
    */
   const loadScore = React.useCallback(
@@ -97,6 +99,16 @@ export const useSinger = () => {
         await nextPaint();
       } catch (error) {
         if (!stale()) setReadingScore(null);
+        // A file that can't be opened (a damaged .mxl, say) says why, as an unreadable score does.
+        if (error instanceof ScoreFileError) {
+          if (stale())
+            return {
+              loaded: false,
+              error: "Another score was chosen while this one loaded.",
+            };
+          setUploadError(error.message);
+          return { loaded: false, error: error.message };
+        }
         throw error;
       }
       if (stale())
@@ -131,7 +143,7 @@ export const useSinger = () => {
     [resetForNewScore],
   );
   const loadFile = React.useCallback(
-    (file: File) => loadScore(file.name, file.text()),
+    (file: File) => loadScore(file.name, readScoreFile(file)),
     [loadScore],
   );
 

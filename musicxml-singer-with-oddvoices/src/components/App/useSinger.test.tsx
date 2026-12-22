@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
 import { Voice } from "../../oddvoices/oddvoicesUtils";
+import { SCORE_FILE_MESSAGES } from "../../scoreFiles/errors";
+import { containerXml, makeZip } from "../../scoreFiles/testZip";
 import { useSinger } from "./useSinger";
 
 // Synthesis is replaced: these tests check which voice each part asks for.
@@ -152,5 +154,70 @@ describe("useSinger loading state (score-loading-skeleton)", () => {
     });
     await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(1));
     expect(result.current.readingScore).toBeNull();
+  });
+});
+
+describe("useSinger loadFile (open-compressed-mxl)", () => {
+  const satbMxl = () =>
+    makeZip([
+      { name: "satb-short.musicxml", data: sample("satb-short.musicxml") },
+      {
+        name: "META-INF/container.xml",
+        data: containerXml({ path: "satb-short.musicxml" }),
+      },
+    ]);
+
+  it.each(["satb-short.mxl", "satb-short.xml"])(
+    "opens a compressed score named %s, with the same parts as its .musicxml",
+    async (name) => {
+      const { result } = renderHook(() => useSinger());
+      const file = new File([await satbMxl()], name);
+      await act(async () => {
+        await expect(result.current.loadFile(file)).resolves.toEqual({
+          loaded: true,
+        });
+      });
+      await waitFor(() =>
+        expect(result.current.oddVoiceOutputs).toHaveLength(4),
+      );
+      expect(result.current.rawFile).toBe(sample("satb-short.musicxml"));
+      expect(result.current.uploadError).toBeNull();
+    },
+  );
+
+  it("still reads an uncompressed file as text", async () => {
+    const { result } = renderHook(() => useSinger());
+    const file = new File(
+      [sample("satb-short.musicxml")],
+      "satb-short.musicxml",
+    );
+    await act(async () => {
+      await result.current.loadFile(file);
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
+  });
+
+  it("shows a damaged .mxl's message, ends the loading state and keeps the score", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadScore(
+        "satb-short.musicxml",
+        sample("satb-short.musicxml"),
+      );
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
+    const zip = await satbMxl();
+    const damaged = new File([zip.subarray(0, zip.length / 2)], "Ave.mxl");
+    await act(async () => {
+      await expect(result.current.loadFile(damaged)).resolves.toEqual({
+        loaded: false,
+        error: SCORE_FILE_MESSAGES.damaged("Ave.mxl"),
+      });
+    });
+    expect(result.current.readingScore).toBeNull();
+    expect(result.current.uploadError).toBe(
+      SCORE_FILE_MESSAGES.damaged("Ave.mxl"),
+    );
+    expect(result.current.oddVoiceOutputs).toHaveLength(4);
   });
 });

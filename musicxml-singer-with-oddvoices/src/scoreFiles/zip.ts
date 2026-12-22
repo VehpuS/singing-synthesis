@@ -31,10 +31,6 @@ const END_RECORD_SIZE = 22;
 const MAX_COMMENT = 0xffff;
 const ENCRYPTED = 0x1;
 
-/** Whether the bytes start with a zip's local file header signature ("PK\x03\x04"). */
-export const isZip = (bytes: Uint8Array): boolean =>
-    bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
-
 const view = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
 const findEndRecord = (bytes: Uint8Array, data: DataView): number => {
