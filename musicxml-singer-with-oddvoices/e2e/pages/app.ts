@@ -179,6 +179,20 @@ export class AppPage {
     return this.transport.getByRole("slider", { name: "Position" });
   }
 
+  /** The position slider's thumb: its left edge on the page and its CSS transition. */
+  async positionThumb(): Promise<{ x: number; transition: string }> {
+    const thumb = this.positionSlider.locator(
+      "xpath=ancestor::*[contains(@class, 'MuiSlider-thumb')][1]",
+    );
+    return thumb.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        x: element.getBoundingClientRect().left,
+        transition: `${style.transitionProperty} ${style.transitionDuration}`,
+      };
+    });
+  }
+
   /**
    * Seek to a whole second by pressing the position slider's rail at that point: one seek, to exactly that time.
    * (Arrow keys step from the moving position, snapped to whole seconds, so while playing a slow run can land a
