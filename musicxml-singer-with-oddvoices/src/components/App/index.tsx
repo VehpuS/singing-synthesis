@@ -48,6 +48,7 @@ import { CHOIR_SAMPLE, type SampleScore } from "../../samples";
 import { AgentTools } from "../../agentTools/AgentTools";
 import { HelpDialog } from "../../help/HelpDialog";
 import { useHelpLink } from "../../help/useHelpLink";
+import { NewVersionNotice } from "../../version/NewVersionNotice";
 
 // The sheet music renderer is large and only needed once a file is uploaded, so load it on demand.
 const OpenSheetMusicDisplay = React.lazy(
@@ -384,6 +385,7 @@ function App() {
           )}
         </Box>
       </AppShell>
+      <NewVersionNotice />
       <HelpDialog
         layout={layout}
         open={help.open}

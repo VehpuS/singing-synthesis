@@ -32,6 +32,12 @@ describe("AboutSection", () => {
         expect(screen.queryByText(/alpha software/)).not.toBeInTheDocument();
     });
 
+    // multitrack-web-audio-playback F.8: which build is running; the unit tests run a development build.
+    it("says which build is running", () => {
+        render(<AboutSection onOpenHelp={vi.fn()} />);
+        expect(screen.getByText("Development build")).toBeInTheDocument();
+    });
+
     it("opens Help from How to use it", () => {
         const onOpenHelp = vi.fn();
         render(<AboutSection onOpenHelp={onOpenHelp} />);

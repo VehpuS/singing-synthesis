@@ -4,6 +4,7 @@ import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 
 import { transformIndexHtml } from "./src/agentDocs/indexHtml";
+import { VERSION_FILE, readBuildInfo, type BuildInfo } from "./src/version/buildInfo";
 
 /** The real synthesis clients and the fakes `vite --mode e2e` swaps in for them. */
 const FAKE_SYNTHESIS_CLIENTS: Array<[real: string, fake: string]> = [
@@ -40,17 +41,37 @@ const agentDocsHtml = (): Plugin => ({
     transformIndexHtml: { order: "post", handler: (html) => transformIndexHtml(html) },
 });
 
+/**
+ * Writes `version.json` next to index.html, saying which build this is (multitrack-web-audio-playback F.8): an open
+ * page fetches it to learn that a newer build is out.
+ */
+const versionFile = (build: BuildInfo): Plugin => ({
+    name: "version-file",
+    apply: "build",
+    generateBundle() {
+        this.emitFile({ type: "asset", fileName: VERSION_FILE, source: `${JSON.stringify(build)}\n` });
+    },
+});
+
 /** Used when a mode has no .env file setting VITE_APP_TITLE, so the page never shows the raw placeholder. */
 const DEFAULT_APP_TITLE = "MusicXML Singer";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
     if (!loadEnv(mode, process.cwd(), "VITE_").VITE_APP_TITLE) {
         // Only when nothing sets it: a value already in process.env would win over the .env files.
         process.env.VITE_APP_TITLE = DEFAULT_APP_TITLE;
     }
+    // A development server and the unit tests are "dev": they never ask whether a newer build is out.
+    const build: BuildInfo = command === "build" ? readBuildInfo() : { commit: "dev", builtAt: new Date(0).toISOString() };
     return {
-        plugins: [react(), agentDocsHtml(), ...(mode === "e2e" ? [fakeSynthesisInE2eMode()] : [])],
+        define: { __APP_BUILD__: JSON.stringify(build) },
+        plugins: [
+            react(),
+            agentDocsHtml(),
+            versionFile(build),
+            ...(mode === "e2e" ? [fakeSynthesisInE2eMode()] : []),
+        ],
         test: {
             environment: "jsdom",
             globals: true,

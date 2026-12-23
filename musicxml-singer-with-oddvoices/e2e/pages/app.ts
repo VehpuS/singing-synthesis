@@ -612,6 +612,28 @@ export class AppPage {
     }
   }
 
+  /** The build About names, e.g. "Version abc1234, built Dec 23, 2026" (multitrack-web-audio-playback F.8). */
+  async aboutBuild(): Promise<string> {
+    await this.openAbout();
+    const line = this.page.getByText(/^(Version \S+, built .+|Development build)$/);
+    await expect(line).toBeVisible();
+    return (await line.textContent()) ?? "";
+  }
+
+  /** The notice that a newer build is out, with its Reload and Close. */
+  get newVersionNotice(): Locator {
+    return this.page
+      .getByRole("alert")
+      .filter({ hasText: "A newer version of MusicXML Singer is ready" });
+  }
+
+  /** Bring the page back to the front, as reopening an app from the Home Screen does. */
+  async comeToFront() {
+    await this.page.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
+  }
+
   /** The score's pane: a dialog in phone portrait, a region beside the parts elsewhere. */
   scorePane(): Locator {
     return this.page.locator('[aria-labelledby="score-pane-title"]');
