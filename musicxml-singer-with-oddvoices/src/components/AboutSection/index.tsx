@@ -2,6 +2,8 @@ import React from "react";
 import { Button, Grid, Typography } from "@mui/material";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 
+import { APP_BUILD, describeBuild } from "../../version/appBuild";
+
 export interface AboutSectionProps {
     /** Opens the Help guide, which now holds the phonetic entry notes (openspec/changes/user-guide, Decision 4). */
     onOpenHelp: () => void;
@@ -38,6 +40,11 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenHelp }) => {
                     How to use it
                 </Button>
             </Grid>
+
+            {/* Which build is running (multitrack-web-audio-playback F.8), e.g. in an app on a Home Screen. */}
+            <Typography variant="body2" color="text.secondary">
+                {describeBuild(APP_BUILD)}
+            </Typography>
         </Grid>
     );
 };

@@ -45,3 +45,18 @@ test("under /singing-synthesis/ every part generates, loading voice and WebAssem
     ).toBe(true);
     expect(errors).toEqual([]);
 });
+
+// multitrack-web-audio-playback F.8: the deployed build says which commit it is, under the base path, and About agrees.
+test("under /singing-synthesis/ version.json names this build, as About does @full @deploy", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const response = await page.request.get(`${BASE_PATH}version.json`);
+    expect(response.ok(), "version.json is served").toBe(true);
+    const served = (await response.json()) as { commit: string; builtAt: string };
+    expect(served.commit).toMatch(/^[0-9a-f]{7}$/);
+    expect(Number.isNaN(Date.parse(served.builtAt))).toBe(false);
+
+    const app = new AppPage(page);
+    await app.open();
+    expect(await app.aboutBuild()).toMatch(new RegExp(`^Version ${served.commit}, built `));
+    expect(errors).toEqual([]);
+});

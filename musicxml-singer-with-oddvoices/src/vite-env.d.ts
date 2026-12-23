@@ -8,3 +8,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** The running build, from vite.config.ts (multitrack-web-audio-playback F.8). */
+declare const __APP_BUILD__: { commit: string; builtAt: string };
