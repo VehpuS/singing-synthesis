@@ -134,6 +134,12 @@ export const TransportBar: React.FC = () => {
                         paddingBlock: 0,
                         "@media (pointer: coarse)": { paddingBlock: 0 },
                         "& .MuiSlider-thumb::after": { width: TOUCH_TARGET, height: TOUCH_TARGET },
+                        // While playing the value changes every frame, and each change restarts MUI's short slide
+                        // to the new place. Safari on the iPhone never finished it, so the thumb and the filled
+                        // track stood still until Pause (multitrack-web-audio-playback F.7), though the time moved.
+                        ...(playing && {
+                            "& .MuiSlider-thumb, & .MuiSlider-track": { transition: "none" },
+                        }),
                     }}
                 />
             </Box>
