@@ -17,7 +17,7 @@ Adapted from the choir-lms skill of the same name for
 ## Keep the repro as a test
 
 Once a browser-only failure is understood, capture it as a Playwright scenario
-under `musicxml-singer-with-oddvoices/e2e/` with the `browser-test-coverage`
+under `musicxml-singer-with-oddvoices/e2e/` with the `browser-tests`
 skill (fake synthesis, generated audio, emulated devices), instead of leaving it
 as a manual script. Behavior that only a real device shows (iOS silent switch,
 lock screen, interruptions by a call) goes in the change's manual test list.

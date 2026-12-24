@@ -174,3 +174,15 @@ Fixed by `responsive-layout-and-design-tokens` 6.1 (axe): the voice select is na
 None at the moment.
 
 When a scenario reproduces a known bug that is not fixed in the same change, mark it with `test.fail(condition, reason)`, list it here (scenario, where, bug, tracked in) and track the bug as a follow-up in the owning change. A `test.fail` mark makes Playwright report the scenario once it starts passing; remove the mark then.
+
+## Writing a test
+
+The shared `browser-tests` skill reads these conventions from here.
+
+- One file per area and behavior, named `<area>-<behavior>.spec.ts`. Copy the shape of the nearest spec.
+- Drive the app through the page object (`e2e/pages/app.ts`), never raw selectors in specs; when the UI changes, change the page object. Upload fixtures from `e2e/fixtures/index.ts` (`FIXTURES`, `ALL_SCORES`) through the real file input. Collect errors with `collectPageErrors(page)` and assert none.
+- Tag specs that need real synthesis `@full` (`@both` for both lanes).
+- Run a new spec on the three reference viewports, the Playwright projects `chromium-phone-portrait` (390 × 844), `chromium-phone-landscape` (844 × 390) and `chromium-desktop` (1440 × 900); CI adds the `webkit-*` projects. Repeat it with `--repeat-each=5` before relying on it.
+- Assert what a user perceives: accessible roles and names, visible text, controls inside the viewport and at least 44 × 44 px, no horizontal overflow. Run an axe scan (`@axe-core/playwright`) on each new state.
+- For playback, assert what is heard with the output probe (`e2e/helpers/output-probe.ts`, installed before `open()`); for generated audio and downloads, use `checkPartAudio` from `e2e/helpers/audio-analysis.ts` against the part's oddvoices JSON.
+- A bug a spec finds that is not the task at hand: record it as a follow-up in the change's `tasks.md`, mark the spec `test.fail(condition, reason)`, and list it under the known failures here.

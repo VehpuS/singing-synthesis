@@ -1,10 +1,59 @@
 {
   "skills": {
+    "acceptance-tests": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "3a15dd8a7c4ced271cda142f00544d7506f49caa44b6ef2631d27e0d3605f87f",
+      "skillPath": "skills/acceptance-tests/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "apple-hig": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "58b256c5b0e2ec768b558da7ef8fd809e0d7c9d6f9f0f3ad79404a0651281a8a",
+      "skillPath": "skills/apple-hig/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "browser-tests": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "4f8cfca98dac35d3c6a751899a43176697c220d2050f4cb42ba270737a0d9c9a",
+      "skillPath": "skills/browser-tests/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
     "build-webmcp-tools": {
       "commit": "bcd741b8d7cf22113c6c859376088dc96df346b0",
       "computedHash": "aa7f06b31188f03c52ad518b253983d0f4452f6aa35e7085a9914d7921fc58b0",
       "skillPath": "webmcp-skills/skills/build-webmcp-tools/SKILL.md",
       "source": "GoogleChromeLabs/webmcp-tools",
+      "sourceType": "github"
+    },
+    "check-changes": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "a0a0afb2fd61e872cf7ba4e5bca0e05d083a3740b933d88da1e14308e2d167b8",
+      "skillPath": "skills/check-changes/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "code-move-checkpointed": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "479d895fab30f9223161dbb44ceb90af191ecba7ee27c0eb9d47f94c6712d4bf",
+      "skillPath": "skills/code-move-checkpointed/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "design-audit": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "f1ae5bcc3663ecc8207e56ac8bce9016b0256fa7a7df949353da2bef2436c93f",
+      "skillPath": "skills/design-audit/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "design-context": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "7d2e9f66ed449af67b0bf0d557c7f4552c0bee7f80e872d48017d7fb8d38176a",
+      "skillPath": "skills/design-context/SKILL.md",
+      "source": "VehpuS/skills",
       "sourceType": "github"
     },
     "evaluate-webmcp-tools-with-extension": {
@@ -14,11 +63,74 @@
       "source": "GoogleChromeLabs/webmcp-tools",
       "sourceType": "github"
     },
+    "fix-bug": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "1fbffd7c073a1d48ed53ed4a7ef6d7525c1431e7c0b783d79595e7f761bd360d",
+      "skillPath": "skills/fix-bug/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "implementation-checkpoint": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "7a8add1743c577cd46cef70634c85aa308a60916e12ad0aeeab48ae0a84a43a2",
+      "skillPath": "skills/implementation-checkpoint/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "laws-of-ux": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "11f3223b0102f660d7662ee3a5610ce46926f162210d9ecf5bf7ec7deca1aa83",
+      "skillPath": "skills/laws-of-ux/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "merge-permission": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "2c48b83adaaf6541d05f8afd461284ecb39bfb22c7da50b59678955a3d80656a",
+      "skillPath": "skills/merge-permission/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
     "modern-web-guidance": {
       "commit": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
       "computedHash": "cea4e1fd92b904de76fde0c8509b57ee371872d132aedcf67ba343579371d5f9",
       "skillPath": "skills/modern-web-guidance/SKILL.md",
       "source": "GoogleChrome/modern-web-guidance",
+      "sourceType": "github"
+    },
+    "music-app-ui": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "9febd84f9d0bf16af4949e134bd6f06e8d3210e53670ebe88ea7b108e7f959e3",
+      "skillPath": "skills/music-app-ui/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "openspec-incremental-implementation": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "47ad4802619331cba9abb46304181a0480ae6849c7b754c097459aa426f89358",
+      "skillPath": "skills/openspec-incremental-implementation/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "park-follow-up": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "bdae536175833c65b1b71e76d89c3059841f08f7c9f1471e4bdd6f20373c78ae",
+      "skillPath": "skills/park-follow-up/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "ui-consistency": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "3a126137a18ac59c7312237422d20028b79c188b4f7c1e093acd2211208e20e0",
+      "skillPath": "skills/ui-consistency/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "ui-mocks": {
+      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
+      "computedHash": "4de7e4c04b981855d5766156d07c619f34676bff895786ee3c6673444c78f41f",
+      "skillPath": "skills/ui-mocks/SKILL.md",
+      "source": "VehpuS/skills",
       "sourceType": "github"
     }
   },

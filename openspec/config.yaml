@@ -8,8 +8,9 @@ context: |
   Every UI change must work at phone portrait (390 x 844), phone landscape (844 x 390) and desktop (1440 x 900),
   and meet WCAG 2.2 AA (contrast, 44 x 44 px targets, keyboard operation, accessible names, text zoom).
   The Python packages and the NNSVS proof of concept in this repo are out of scope unless a change says otherwise.
-  Design skills (adapted from VehpuS/choir-lms): design-audit, laws-of-ux, ui-consistency, music-ui-iconography,
-  apple-hig-ios, modern-web-guidance; runtime and test skills: mobile-web-runtime-debugging, browser-test-coverage.
+  Design skills (shared from VehpuS/skills, reading docs/design-context.md): design-context, design-audit, laws-of-ux,
+  ui-consistency, ui-mocks, music-app-ui, apple-hig; also modern-web-guidance; runtime and test skills:
+  mobile-web-runtime-debugging, browser-tests.
 
 rules:
   proposal:

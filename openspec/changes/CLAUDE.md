@@ -1,3 +1,3 @@
-When implementing or continuing a change under this directory, follow the deliberate execution loop imported below (one subtask at a time, with review checkpoints) rather than batching ahead.
+When implementing or continuing a change under this directory, follow the deliberate execution loop imported below (batches of related subtasks, one commit each, with review checkpoints only when the user asks for them).
 
 @../../.agents/instructions/openspec-deliberate-execution.instructions.md

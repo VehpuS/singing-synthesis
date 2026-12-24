@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock: Example screen</title><link rel="stylesheet" href="../mock.css"></head>
+<body>
+<!-- Copy this file into <mocks folder>/<change>/<screen>.html. The note bar says what the screen is for and
+     what changes; mock.js adds the theme and orientation switches to it. Use made-up sample data. -->
+<div class="mock-note">Mock · example-change · One phone screen and one desktop screen. Say what the mock shows, what it changes from today, and what it leaves out. <a href="../index.html">All mocks</a></div>
+<div class="stage">
+  <div class="phone">
+    <div class="statusbar"><span>9:41</span><span class="icons">▂▄▆ ▮</span></div>
+    <div class="navbar"><span>Back</span><span class="navtitle"></span><span>Edit</span></div>
+    <div class="content">
+      <div><div class="ltitle">Library</div><div class="lsub">12 items</div></div>
+      <div class="section-label">Recent</div>
+      <div class="list">
+        <div class="li"><span class="dot"></span><div class="m"><div class="t">First item</div><div class="s">Updated today</div></div><span class="chev"></span></div>
+        <div class="li"><span class="dot off"></span><div class="m"><div class="t">Second item</div><div class="s">Updated yesterday</div></div><span class="chev"></span></div>
+      </div>
+      <div class="seg"><span class="on">All</span><span>Favorites</span></div>
+    </div>
+    <div class="bottom"><a class="bigbtn">Add an item</a></div>
+    <div class="tabbar"><span class="on">Library</span><span>Search</span><span>Settings</span></div>
+  </div>
+  <div class="desktop">
+    <div class="topbar"><span class="title">App name</span><span class="avatar">AB</span></div>
+    <div class="layout">
+      <nav class="sidenav"><a class="on">Library</a><a>Search</a><a>Settings</a></nav>
+      <main class="main">
+        <div class="row between"><h1>Library</h1><a class="btn primary">Add an item</a></div>
+        <table class="card"><tr><th>Name</th><th>Status</th><th>Updated</th></tr>
+          <tr><td>First item</td><td><span class="chip ok">Ready</span></td><td>Today</td></tr>
+          <tr><td>Second item</td><td><span class="chip warn">Needs review</span></td><td>Yesterday</td></tr>
+        </table>
+      </main>
+    </div>
+  </div>
+</div>
+<script src="../mock.js"></script>
+</body></html>
