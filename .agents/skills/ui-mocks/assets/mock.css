@@ -1,0 +1,179 @@
+/* Starter styles for static HTML mocks, from VehpuS/skills ui-mocks (adapted from the singer jam app's mocks).
+   Not production CSS. Replace the tokens below with the project's own before drawing screens. */
+/* Theme tokens. Light is the default; dark applies when the system asks for it
+   (theme "auto") or when the mock switcher sets data-theme="dark". */
+:root {
+  color-scheme: light dark;
+  --bg: #f6f5f2; --surface: #ffffff; --field: #ffffff; --ink: #1d1b20; --muted: #6b6870; --line: #e3e0e6;
+  --field-line: #8a8590; --accent: #6a3fd1; --on-accent: #ffffff; --accent-soft: #efe9fb; --accent-ink: #3b1f8f;
+  --ok: #1f7a4d; --ok-soft: #e3f4ea; --warn: #9a5b00; --warn-soft: #fdf0d9; --warn-bar: #e0a100;
+  --bad: #b3261e; --bad-soft: #fbe6e4; --bad-line: #f3c9c5; --neutral-soft: #eeedf0;
+  --frame: #222; --shadow: rgba(0,0,0,.15);
+
+  --radius: 12px; font-size: 15px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121016; --surface: #1c1a21; --field: #24212a; --ink: #ece9f1; --muted: #a29eaa; --line: #332f3a;
+  --field-line: #76707f; --accent: #a58bff; --on-accent: #15111f; --accent-soft: #2c2342; --accent-ink: #d6c9ff;
+  --ok: #6fd19d; --ok-soft: #173326; --warn: #f2b950; --warn-soft: #3a2c12; --warn-bar: #f2b950;
+  --bad: #ff8a80; --bad-soft: #3b1b1a; --bad-line: #5c2b28; --neutral-soft: #2a2730;
+  --frame: #000; --shadow: rgba(0,0,0,.5);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.4; }
+a { color: var(--accent); }
+h1, h2, h3 { margin: 0 0 .5rem; line-height: 1.2; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; } h3 { font-size: 1rem; }
+p { margin: 0 0 .6rem; }
+.muted { color: var(--muted); } .small { font-size: .85rem; }
+
+/* Mock frame: a note bar on top describing the screen */
+.mock-note { background: #26232b; color: #eee; font-size: .8rem; padding: .5rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; }
+.mock-switch { margin-left: auto; display: flex; gap: .75rem; flex-wrap: wrap; }
+.mock-switch span { display: inline-flex; border: 1px solid #4a4652; border-radius: 6px; overflow: hidden; }
+.mock-switch button { font: inherit; font-size: .75rem; background: none; color: #ddd; border: 0; padding: 3px 9px; cursor: pointer; }
+.mock-switch button[aria-pressed="true"] { background: #c9b6ff; color: #1d1b20; font-weight: 600; }
+.mock-hint { flex-basis: 100%; color: #ffd98a; }
+.mock-hint[hidden] { display: none; }
+.mock-switch b { font-weight: 400; color: #aaa; padding: 3px 6px 3px 0; }
+.mock-note a { color: #c9b6ff; }
+.stage { padding: 24px; display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+/* Frames keep their real device size; mock.js zooms a frame down to fit when the
+   viewing window is narrower, so nothing is cropped or squeezed. */
+@media (max-width: 600px) { .stage { padding: 12px; gap: 16px; } }
+
+/* Phone frame */
+.phone { flex: none; width: 390px; min-height: 780px; background: var(--bg); border: 10px solid var(--frame); border-radius: 40px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 30px var(--shadow); }
+.phone .content { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.tabbar { display: flex; border-top: 1px solid var(--line); background: var(--surface); }
+.tabbar > span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; padding: 8px 0 12px; font-size: .75rem; color: var(--muted); min-height: 44px; }
+.tabbar svg { width: 22px; height: 22px; }
+.tabbar > span.on { color: var(--accent); font-weight: 600; }
+
+/* Desktop frame */
+.desktop { width: 1200px; flex: none; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px var(--shadow); }
+.desktop .layout { display: grid; grid-template-columns: 220px 1fr; min-height: 720px; }
+.sidenav { background: var(--surface); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.sidenav a { padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--ink); }
+.sidenav a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.sidenav .event { font-weight: 700; padding: 4px 10px 12px; }
+.main { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+
+/* Shared header */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar .title { font-weight: 700; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; color: var(--accent-ink); }
+
+/* Building blocks */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.row { display: flex; gap: 10px; align-items: center; }
+.row.between { justify-content: space-between; }
+.stack { display: flex; flex-direction: column; gap: 8px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.btn { display: inline-block; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-weight: 600; color: var(--ink); text-align: center; }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.block { display: block; width: 100%; }
+.btn.small { padding: 5px 10px; font-size: .85rem; }
+.chip { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .78rem; background: var(--neutral-soft); color: var(--muted); white-space: nowrap; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); } .chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); } .chip.accent { background: var(--accent-soft); color: var(--accent); }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field label { font-size: .8rem; color: var(--muted); font-weight: 600; }
+.input { border: 1px solid var(--field-line); border-radius: 8px; padding: 8px 10px; background: var(--field); min-height: 38px; }
+.input.area { min-height: 70px; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.bar { height: 8px; border-radius: 4px; background: var(--neutral-soft); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); }
+.bar.ok > i { background: var(--ok); } .bar.warn > i { background: var(--warn-bar); }
+.banner { padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-size: .9rem; }
+.banner.warn { background: var(--warn-soft); color: var(--warn); }
+.divider { height: 1px; background: var(--line); }
+
+.card.alert { background: var(--bad-soft); border-color: var(--bad-line); }
+
+/* ---------- Orientation ----------
+   Phones: portrait is the default frame. Landscape (set by the switcher, which
+   adds .landscape to every .phone) turns the bottom tab bar into a side rail and
+   flows cards into two columns, because a landscape phone is short and wide. */
+.phone.landscape { position: relative; width: 844px; min-height: 390px; height: auto; display: flex; flex-direction: column; padding-left: 76px; }
+.phone.landscape:not(:has(.tabbar)) { padding-left: 0; }
+/* The real landscape viewport is ~370px tall. The mock shows the whole scrollable
+   screen and marks where the first view ends, so nothing is hidden. */
+.phone.landscape::after { content: "first view ends here · scroll for more"; position: absolute; left: 0; right: 0; top: 370px; border-top: 2px dashed var(--accent); color: var(--accent); font-size: .7rem; text-align: right; padding: 2px 8px 0; pointer-events: none; text-shadow: 0 0 4px var(--bg), 0 0 4px var(--bg); }
+.phone.landscape.fits::after { display: none; }
+.phone.landscape > .content { display: block; columns: 2; column-gap: 16px; padding: 12px 16px 16px; }
+.phone.landscape > .content > * { break-inside: avoid; margin: 0 0 16px; }
+.phone.landscape > .content > .row { display: flex; }
+.phone.landscape > .content > .ctl { display: grid; }
+.phone.landscape > .content > .section-label { margin: 0 4px 6px; break-after: avoid; }
+.phone.landscape > .tabbar { position: absolute; left: 0; top: 0; bottom: 0; width: 76px; flex-direction: column; justify-content: center; border-top: 0; border-right: 1px solid var(--line); }
+.phone.landscape > .tabbar > span { flex: 0; padding: 14px 0; }
+/* Screens whose single focus should stay one column in landscape (e.g. sign-in) */
+.phone.landscape > .content.single { display: flex; flex-direction: row; flex-wrap: wrap; gap: 12px; align-content: center; }
+.phone.landscape > .content.single > * { margin: 0; flex: 1 1 300px; }
+
+/* ---------- Phone UI kit (calm mobile pattern) ----------
+   One job per screen, a large title, grouped lists instead of stacked cards,
+   at most one primary action, 16px body text, 44px+ touch targets. Detail and
+   secondary actions live one tap deeper (rows ending in a chevron). */
+.phone { font-size: 16px; }
+.statusbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 22px 4px; font-size: 14px; font-weight: 600; background: var(--bg); }
+.statusbar .icons { letter-spacing: 2px; font-size: 12px; }
+.navbar { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; min-height: 44px; background: var(--bg); color: var(--accent); font-size: 16px; }
+.navbar .navtitle { color: var(--ink); font-weight: 600; }
+.ltitle { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; margin: 4px 0 0; }
+.lsub { font-size: 15px; color: var(--muted); margin-top: 6px; }
+.phone .content { gap: 22px; padding: 8px 16px 24px; }
+.section-label { font-size: 13px; color: var(--muted); margin: 0 4px -14px; }
+.list { background: var(--surface); border-radius: 12px; overflow: hidden; }
+.li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 52px; }
+.li + .li { border-top: 1px solid var(--line); }
+.li .m { flex: 1; min-width: 0; }
+.li .t { font-size: 16px; line-height: 1.3; }
+.li .s { font-size: 14px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+.li .trail { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.li .chev::after { content: "›"; color: var(--muted); font-size: 22px; line-height: 1; margin-left: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+.dot.off { background: transparent; }
+.seg { display: flex; background: var(--neutral-soft); border-radius: 10px; padding: 3px; }
+.seg span { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; padding: 4px; border-radius: 8px; font-size: 15px; color: var(--ink); }
+.seg span.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 3px var(--shadow); }
+.bigbtn { display: block; width: 100%; text-align: center; padding: 15px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 17px; }
+.bigbtn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+.bottom { margin-top: auto; padding: 12px 16px 18px; background: var(--bg); border-top: 1px solid var(--line); }
+.note { font-size: 14px; color: var(--muted); padding: 0 4px; }
+.toggle { width: 50px; height: 30px; border-radius: 15px; background: var(--neutral-soft); box-shadow: inset 0 0 0 2px var(--field-line); position: relative; flex: none; }
+.toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.toggle.on { background: var(--accent); box-shadow: none; }
+.toggle.on::after { left: 23px; }
+.phone.landscape .ltitle { font-size: 24px; }
+.phone.landscape > .content.sheetwrap { display: flex; columns: auto; align-items: center; justify-content: center; padding: 16px; min-height: 320px; flex: 1; }
+.phone.landscape > .content.sheetwrap > * { width: 420px; border-radius: 18px !important; margin: 0; }
+
+/* Touch targets: every tappable control in a phone frame is at least 44px tall (WCAG 2.5.5). */
+.phone .btn, .phone .tbtn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+.tbtn { padding: 0 6px; color: var(--accent); font-weight: 600; }
+.tbtn.quiet { color: var(--muted); font-weight: 400; }
+/* Sheets are native modal <dialog> elements in the app: Esc and the back gesture close them. */
+.sheet-cancel { display: block; text-align: center; min-height: 44px; line-height: 44px; color: var(--accent); font-weight: 600; }
+.badge-warn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); font-size: 13px; font-weight: 600; }
+
+/* Motion: sheets slide up, skipped when the device asks for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-anim { animation: sheet-up .25s ease-out; }
+  @keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } }
+}
+/* Empty, loading and error states */
+.empty { text-align: center; padding: 28px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.empty .ico { font-size: 34px; line-height: 1; opacity: .8; }
+.empty .t { font-size: 18px; font-weight: 600; }
+.empty .s { color: var(--muted); font-size: 15px; max-width: 280px; }
+.skel { background: linear-gradient(90deg, var(--neutral-soft), var(--line), var(--neutral-soft)); border-radius: 6px; height: 12px; }
+@media (prefers-reduced-motion: no-preference) { .skel { background-size: 200% 100%; animation: skel 1.4s linear infinite; } @keyframes skel { to { background-position: -200% 0; } } }
+.errbox { background: var(--bad-soft); border: 1px solid var(--bad-line); border-radius: 12px; padding: 14px; color: var(--ink); }
+.errbox b { color: var(--bad); }
