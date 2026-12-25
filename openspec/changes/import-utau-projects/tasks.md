@@ -11,9 +11,9 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 
 ## 1. From a song to MusicXML (no visible change)
 
-- [ ] 1.1 The song model and `toMusicXml.ts` (Decision 3): bars from time signatures, notes cut at bar lines and tied, dots and triplets, clef, key and spelling, tempo changes inside a note, escaped text, part names. Unit tests read the result back with `readScore`: pitches, times, words and tempo match the model; every bar adds up.
-- [ ] 1.2 Rounding (Decision 4). Unit tests: a song on the grid is unchanged, triplets survive, a hand-timed song gets sixteenths with no note lost and no overlap.
-- [ ] 1.3 `lyrics.ts` (Decision 5): brackets, sound pairs, kana, "ん", pinyin, splitting over "+", dividing the last note, holds. Unit tests: tables for kana and for 100 or so English words, and one check that every part's `noteOn` count equals its syllables.
+- [x] 1.1 The song model and `toMusicXml.ts` (Decision 3): bars from time signatures, notes cut at bar lines and tied, dots and triplets, clef, key and spelling, tempo changes inside a note, escaped text, part names. Unit tests read the result back with `readScore`: pitches, times, words and tempo match the model; every bar adds up.
+- [x] 1.2 Rounding (Decision 4). Unit tests: a song on the grid is unchanged, triplets survive, a hand-timed song gets sixteenths with no note lost and no overlap.
+- [x] 1.3 `lyrics.ts` (Decision 5): brackets, sound pairs, kana, "ん", pinyin, splitting over "+", dividing the last note, holds. Unit tests: tables for kana and for 100 or so English words, and one check that every part's `noteOn` count equals its syllables.
 
 ## 2. Reading the files (no visible change)
 
@@ -41,8 +41,9 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 
 ## Follow-ups
 
-- [ ] F.1 Ordinary MusicXML has the same problem as Decision 5's step 5: a word of two syllables on one note ("heaven", "every") makes OddVoices sing its second syllable on the next note, and every later word in the part comes one note late. Checked with the live engine in the spike. The fix belongs in the oddvoices input (`generateOddVoiceJsonForSplit`), for all scores.
+- [ ] F.1 Ordinary MusicXML has the same problem as Decision 5's step 5: a word of two syllables on one note ("heaven", "every") makes OddVoices sing its second syllable on the next note, and every later word in the part comes one note late. Checked with the live engine in the spike. The fix belongs in the oddvoices input (`generateOddVoiceJsonForSplit`), for all scores. Do it before section 3 is released, since imported English songs are split into syllables and meet the second half of it: OddVoices reads each written syllable by its dictionary or by letter rules, and some it finds no vowel in ("tion", "ture", "n't") or two. By its source, about one in seven common words has such a syllable once split, in ordinary scores too. Not yet confirmed with the live engine.
 - [ ] F.2 Air slides between pitches and doesn't reach the written pitch on notes under 0.2 s (median error 0.7 of a semitone in the spike's fast song). Look at a shorter slide for short notes.
 - [ ] F.3 Pitch bends and vibrato on OddVoices voices, from `pitch`, `vibrato` and the `pitd` curve, as `setTargetFrequency` events.
 - [ ] F.4 Sing hand-timed songs at their original times while the score shows rounded ones.
 - [ ] F.5 Choose which tracks to load from a project with many doubled tracks (one test song has seven).
+- [ ] F.6 Beams for eighths and shorter in imported songs, if the unbeamed score view proves hard to read.
