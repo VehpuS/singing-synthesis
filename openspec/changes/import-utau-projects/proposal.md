@@ -27,7 +27,7 @@ Out of scope:
 
 Design skills consulted: `laws-of-ux` (Tesler's law: the app takes on the conversion; Postel's law: accept the file by its content), `modern-web-guidance` (`TextDecoder` reads Shift-JIS, so no encoding library; dynamic import), `mobile-web-runtime-debugging` (the file input keeps no `accept` filter, or iOS would grey these files out), `ui-consistency` (errors use the existing alert, and the left-out line sits with the language and verses above the parts).
 
-Every screen that changes is drawn in `mockups/screens.html` (phone portrait and landscape, desktop, light and dark), for the user's approval before section 3 is built.
+Every screen that changes is drawn in `mockups/screens.html` (phone portrait and landscape, desktop, light and dark), and approved by the user on Dec 26.
 
 ## Capabilities
 

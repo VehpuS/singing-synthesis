@@ -6,7 +6,8 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 
 ## 0. The screens
 
-- [ ] 0.1 `mockups/screens.html` (static, tokens inlined): the five places that change, at the three viewports, in light and dark. Get the user's approval and record any change here and in the design. Section 3 and 4 build what it shows.
+- [x] 0.1 `mockups/screens.html` (static, tokens inlined): the five places that change, at the three viewports, in light and dark. Get the user's approval and record any change here and in the design. Sections 3 and 4 build what it shows.
+  - Approved by the user as drawn, Dec 26.
 
 ## 1. From a song to MusicXML (no visible change)
 
