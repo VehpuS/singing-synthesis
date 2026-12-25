@@ -90,11 +90,13 @@ Alternatives for step 5: a hyphenation library (hyphenation points are where a l
 
 The reader returns `omitted`, a list drawn from `pitch_bends`, `vibrato`, `expressions` and `audio_tracks`, holding only what the file has. An empty list gives no message. OpenUtau puts default pitch points on every note, so `pitch_bends` counts only when a bend leaves the default slide into the note or the `pitd` curve isn't flat; `vibrato` counts when a note's vibrato has a length above 0.
 
-One function turns the list into the sentence, so the page and the agent tool say the same: "Opened with its notes and words. Not used here: vibrato and expressions." The names, in this order, are "pitch bends", "vibrato", "expressions" and "audio tracks". The page shows it once in the existing status line under the top bar, as a status message and not an alert, so screen readers hear it once. That songs are sung by the app's own voices is said in the guide.
+One function turns the list into the sentence, so the page and the agent tool say the same: "Opened with its notes and words. Not used here: vibrato and expressions." The names, in this order, are "pitch bends", "vibrato", "expressions" and "audio tracks". The page shows it above the parts, before the language and verses controls: an information icon and small secondary text, with no button (`mockups/screens.html`, 1). It stays while the song is open, scrolls with the parts, and goes with the song. It is a status message and not an alert: the text appears in a `role="status"` region that is already on the page, so screen readers hear it once.
+
+It can't go in the top bar's status line, as this design first said: that line is one row and cut short on a phone, where it has about 160 px, and it already says how many parts are ready. That songs are sung by the app's own voices is said in the guide.
 
 For agents, `ScoreSummary` gains an optional `import_note` with that sentence, returned by `load_score_from_url` and by `get_score` while the score is open, and absent for every other score. `SCORE_OUTPUT_SCHEMA` declares it.
 
-Errors go through `ScoreFileError` and the existing alert, and the current score stays:
+Errors go through `ScoreFileError` and the existing alert above the parts, and the current score stays (`mockups/screens.html`, 2):
 
 | Case | Message |
 | --- | --- |
@@ -106,7 +108,18 @@ Errors go through `ScoreFileError` and the existing alert, and the current score
 
 ## Decision 7: Where the formats are named
 
-The Upload button keeps its words, "Upload MusicXML", because that is what nearly every visitor has. The drop hint and the guide's "Getting started" add "or a UTAU or OpenUtau song (.ust, .ustx)". The guide says in one sentence what is left out. `load_score_from_url`'s description, `content.ts` and the skill (a new minor version) name the formats.
+The Upload button keeps its words, "Upload MusicXML", because that is what nearly every visitor has. The words, as drawn in `mockups/screens.html` (3 and 5):
+
+| Where | Words |
+| --- | --- |
+| Start page, after the sentence on MusicXML, in every layout | Songs from UTAU and OpenUtau (.ust, .ustx) open too. |
+| Start page, desktop's drop hint | or drop a file (.musicxml, .mxl, .ust or .ustx) anywhere on this window |
+| Guide, "Get started", after the MusicXML formats | The app also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). Its own voices sing their notes and words. Pitch bends, vibrato and the editor's other expressions aren't used. |
+| Guide, "When something goes wrong", "The file doesn't open" | For a UTAU or OpenUtau song, save it again in that program. |
+
+The start page's sentence is in every layout because the drop hint shows on desktop only, so a phone would name the formats nowhere.
+
+The overlay while a file is dragged over the window (desktop) changes with the release, not here: "Drop the MusicXML file to load it" becomes "Drop the file to load it" (`mockups/screens.html`, 4), which is true of every format and announces none. `load_score_from_url`'s description, `content.ts` and the skill (a new minor version) name the formats.
 
 ## Rollout
 
@@ -119,7 +132,7 @@ So the formats are announced only after real files have been tried on real phone
 
 ## Viewports
 
-No control is added or moved. Phone portrait (390 × 844) and landscape (844 × 390): the system file chooser shows .ust and .ustx files, because the input has no `accept` filter. The status line's sentence wraps to two lines at 390 px. Desktop (1440 × 900): the same, plus drop on the window, whose hint grows by a few words. Browser scenarios upload at all three.
+No control is added or moved. Phone portrait (390 × 844) and landscape (844 × 390): the system file chooser shows .ust and .ustx files, because the input has no `accept` filter. The left-out line above the parts takes two or three rows at 390 px, one in landscape, and two at most in desktop's parts column. Desktop (1440 × 900): the same, plus drop on the window, whose hint grows by a few words. Browser scenarios upload at all three.
 
 ## What emulation can't show
 

@@ -65,17 +65,29 @@ When fewer than 95% of a song's note starts and ends lie on a 64th note or a 32n
 
 ### Requirement: The app says what an import leaves out or why it fails
 
-When an imported song has pitch bends, vibrato, expressions or audio tracks, the system SHALL say once, as a status message, which of those four it has and that they aren't used; when it has none of them, it SHALL show no such message. When a file that starts like a UTAU or OpenUtau song can't be read, has no notes, or passes a size limit (25 MB, 100 levels of nesting, any YAML alias, 64 tracks, 50,000 notes or 2,000 bars), the system SHALL end the loading state, keep the current score and show a message that names the file and says why.
+When an imported song has pitch bends, vibrato, expressions or audio tracks, the system SHALL say, in a line above the parts, which of those four it has and that they aren't used, and SHALL announce it to screen readers once, as a status message. The line SHALL stay while the song is open and SHALL be readable in full in every layout. When the song has none of them, the system SHALL show no such line. When a file that starts like a UTAU or OpenUtau song can't be read, has no notes, or passes a size limit (25 MB, 100 levels of nesting, any YAML alias, 64 tracks, 50,000 notes or 2,000 bars), the system SHALL end the loading state, keep the current score and show a message that names the file and says why.
 
 #### Scenario: A song with vibrato
 
 - **WHEN** the user uploads a .ustx whose notes have vibrato
-- **THEN** its parts are listed, and a status message says "Not used here: vibrato."
+- **THEN** its parts are listed, and the line above them says "Opened with its notes and words. Not used here: vibrato."
+
+#### Scenario: Everything left out, on a phone
+
+- **GIVEN** the app at 390 × 844
+- **WHEN** the user uploads a .ustx with pitch bends, vibrato, expressions and an audio track
+- **THEN** the line above the parts names all four, wrapped and not cut short
+
+#### Scenario: Another score replaces the song
+
+- **GIVEN** a song with vibrato is open
+- **WHEN** the user opens a MusicXML score
+- **THEN** the line is gone
 
 #### Scenario: A song with only an audio track beside its notes
 
 - **WHEN** the user uploads a .ustx with plain notes and an audio track
-- **THEN** the status message names audio tracks and nothing else
+- **THEN** the line names audio tracks and nothing else
 
 #### Scenario: A file built to exhaust the browser
 
@@ -87,3 +99,9 @@ When an imported song has pitch bends, vibrato, expressions or audio tracks, the
 - **GIVEN** a score is loaded
 - **WHEN** the user uploads a .ustx whose text is no longer valid YAML
 - **THEN** the message says the file looks like an OpenUtau project but is damaged, and the loaded score stays
+
+#### Scenario: Dragging a file over the window
+
+- **GIVEN** the app at 1440 × 900
+- **WHEN** the user drags a .ustx over the window
+- **THEN** the page says "Drop the file to load it"

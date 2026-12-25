@@ -4,6 +4,10 @@ Plan only: nothing here starts until the user approves it. One choice is his: th
 
 Each numbered section is one PR. Test songs are written for this repo; no one else's song goes in it.
 
+## 0. The screens
+
+- [ ] 0.1 `mockups/screens.html` (static, tokens inlined): the five places that change, at the three viewports, in light and dark. Get the user's approval and record any change here and in the design. Section 3 and 4 build what it shows.
+
 ## 1. From a song to MusicXML (no visible change)
 
 - [ ] 1.1 The song model and `toMusicXml.ts` (Decision 3): bars from time signatures, notes cut at bar lines and tied, dots and triplets, clef, key and spelling, tempo changes inside a note, escaped text, part names. Unit tests read the result back with `readScore`: pitches, times, words and tempo match the model; every bar adds up.
@@ -18,13 +22,13 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 
 ## 3. Open them in the app (the release)
 
-- [ ] 3.1 `scoreTextFromBytes` recognises both formats and loads the module on demand (Decision 1); messages, the `omitted` list and its one sentence (Decision 6). Unit tests in `useSinger.test.tsx`; check in `vite build` that the reader is its own chunk and the main chunk doesn't grow by more than 1 KB.
+- [ ] 3.1 `scoreTextFromBytes` recognises both formats and loads the module on demand (Decision 1); messages, the `omitted` list and its one sentence, shown above the parts, and the drag overlay's new words (Decisions 6 and 7; `mockups/screens.html`, 1, 2 and 4). Unit tests in `useSinger.test.tsx`; check in `vite build` that the reader is its own chunk and the main chunk doesn't grow by more than 1 KB.
 - [ ] 3.2 `load_score_from_url` opens both, and `ScoreSummary` and `SCORE_OUTPUT_SCHEMA` gain the optional `import_note` (Decision 6). Unit tests in `AgentTools.test.tsx`.
 - [ ] 3.3 Browser scenarios, fast lane: upload one of each at the three viewports, drop one on desktop, upload a damaged one with a score loaded. axe on the left-out line. Full lane: one short song sung on Air and on Sinsy, checking pitch and length as `score-audio-pipeline` does.
 
 ## 4. Say so (after section 5 passes)
 
-- [ ] 4.1 The guide, `use.md`, the empty state, `content.ts`, the tool descriptions, a new skill version, `npm run agent-docs`, and "How a score is read" in the README (Decision 7).
+- [ ] 4.1 The guide, `use.md`, the empty state (`mockups/screens.html`, 3 and 5), `content.ts`, the tool descriptions, a new skill version, `npm run agent-docs`, and "How a score is read" in the README (Decision 7).
 - [ ] 4.2 Draft a reply to issue 88 for the user, and close it once he has posted or approved it.
 
 ## 5. Manual checks (the user, on the live site after section 3)

@@ -14,7 +14,7 @@ One person has asked so far, so this change is kept small: the notes and words, 
 - Kept from the file: tracks as parts with their names, notes, rests, tempo changes, time signatures, key, words, and the language OpenUtau's phonemizer names.
 - Words are written one syllable per note: English words over "+" notes are split, Japanese in Latin letters becomes kana, and sound-pair lyrics ("a か") become the syllable.
 - Songs timed by hand are rounded to sixteenth notes, so the score can be read.
-- A line under the top bar names what was left out (pitch bends, vibrato, expressions, audio tracks) when the file has it. A file that can't be opened says why.
+- A line above the parts names what was left out (pitch bends, vibrato, expressions, audio tracks) when the file has it. A file that can't be opened says why. While a file is dragged over the window, the page says "Drop the file to load it", not "Drop the MusicXML file".
 - `load_score_from_url` opens these files too; the guide, the empty state and the agent pages name the formats; a new skill version.
 
 Out of scope:
@@ -25,7 +25,9 @@ Out of scope:
 - Exporting to `.ust` or `.ustx`, and other editors' formats (`.svp`, `.vsqx`, MIDI).
 - Audio tracks inside an OpenUtau project (it stores only their path on the author's computer).
 
-Design skills consulted: `laws-of-ux` (Tesler's law: the app takes on the conversion; Postel's law: accept the file by its content), `modern-web-guidance` (`TextDecoder` reads Shift-JIS, so no encoding library; dynamic import), `mobile-web-runtime-debugging` (the file input keeps no `accept` filter, or iOS would grey these files out), `ui-consistency` (messages use the existing alert and status line).
+Design skills consulted: `laws-of-ux` (Tesler's law: the app takes on the conversion; Postel's law: accept the file by its content), `modern-web-guidance` (`TextDecoder` reads Shift-JIS, so no encoding library; dynamic import), `mobile-web-runtime-debugging` (the file input keeps no `accept` filter, or iOS would grey these files out), `ui-consistency` (errors use the existing alert, and the left-out line sits with the language and verses above the parts).
+
+Every screen that changes is drawn in `mockups/screens.html` (phone portrait and landscape, desktop, light and dark), for the user's approval before section 3 is built.
 
 ## Capabilities
 
