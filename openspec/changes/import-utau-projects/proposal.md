@@ -14,7 +14,7 @@ One person has asked so far, so this change is kept small: the notes and words, 
 - Kept from the file: tracks as parts with their names, notes, rests, tempo changes, time signatures, key, words, and the language OpenUtau's phonemizer names.
 - Words are written one syllable per note: English words over "+" notes are split, Japanese in Latin letters becomes kana, and sound-pair lyrics ("a か") become the syllable.
 - Songs timed by hand are rounded to sixteenth notes, so the score can be read.
-- A line under the top bar says what was left out (pitch bends, vibrato, the original singer) when the file has it. A file that can't be opened says why.
+- A line under the top bar names what was left out (pitch bends, vibrato, expressions, audio tracks) when the file has it. A file that can't be opened says why.
 - `load_score_from_url` opens these files too; the guide, the empty state and the agent pages name the formats; a new skill version.
 
 Out of scope:

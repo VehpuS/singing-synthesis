@@ -41,6 +41,13 @@ Alternatives:
 
 [js-yaml](https://github.com/nodeca/js-yaml) 5.6.1 (MIT; its one dependency, argparse, is PSF-2.0 and used only by its command-line tool) reads the largest file tried (270 KB) in under 20 ms in Node and adds about 22 KB gzipped, only to the module loaded for these files. It is read with `FAILSAFE_SCHEMA`, which leaves every value a string: a lyric such as "no", "12", "~" or "y" stays what the author typed, and the reader turns the few numeric fields it needs into numbers.
 
+A file from the web can be hostile, so the reader sets bounds, and passing one is a `ScoreFileError` (Decision 6), never a hang:
+
+- 25 MB of text, checked before parsing, as for .mxl;
+- `maxDepth: 100` (js-yaml's default, set explicitly): 100,000 nested lists are refused in 3 ms;
+- `maxAliases: 0`: OpenUtau writes no aliases, so any alias is refused, and a few lines can't stand for millions of values;
+- after parsing, on both formats: at most 64 tracks, 50,000 notes and 2,000 bars, a pitch from 0 to 127, a tempo from 10 to 1,000, and positions and lengths that are finite and not negative. The bar limit matters most: one note at a huge position would otherwise make millions of empty bars.
+
 | Option | Cost | Risk |
 | --- | --- | --- |
 | **A. js-yaml (recommended)** | a new dependency, 22 KB gzipped in a lazy chunk | small; widely used |
@@ -50,8 +57,9 @@ This is the user's choice: it adds a package. `.ust` needs no library: `TextDeco
 
 ## Decision 3: Tracks become parts
 
-- Each track with notes is a part, in the file's order, named by `track_name` (or the part's name, or "Track 2"); repeated names get a number ("Verse 2"). Muted tracks are kept. A `.ust` is one part named by `ProjectName`, or by the file.
-- A singer sings one note at a time. A note that starts before the last one ends cuts that one short; of two notes that start together, the longer is kept.
+- Each track with notes is one part in the app, in the file's track order. All its `voice_parts` are merged into it: their notes, each moved by its own part's `position`, sorted by start time. They are blocks of the same singer's line, so they are never separate parts.
+- The part is named by `track_name`, or by its first voice part's name when the track has none, or "Track 2" by its place. Repeated names get a number ("Verse 2"). Muted tracks are kept. A `.ust` is one part named by `ProjectName`, or by the file.
+- A singer sings one note at a time. Within a track, whether the notes come from one voice part or two, a note that starts before the last one ends cuts that one short; of two notes that start together, the longer is kept.
 - Bars come from the time signatures (4/4 for a `.ust`). Notes are cut at bar lines and tied. Every length is written as standard values, with dots and triplets.
 - Clef by the part's average pitch: bass clef below A3 (MIDI 57). `key` gives the key signature and the spelling of black keys.
 - The phonemizer's name gives the lyrics' `xml:lang` (Japanese, Chinese, Korean, Russian, English and so on), which the app already follows. A phonemizer that names no language leaves it to the app's guess.
@@ -72,14 +80,18 @@ Alternatives: sing the original times and show rounded ones (two scores to keep 
 2. Sound pairs from VCV and CVVC voicebanks ("a か", "- か") become the syllable ("か"). A pure transition ("a k") holds the note before.
 3. Japanese in Latin letters becomes kana, from a table in the module (about 150 entries). It applies when the phonemizer is Japanese, or when a `.ust`'s lyrics are nearly all Japanese syllables. A lone "ん" or "n" joins the syllable before it: that syllable is written with it ("か" + "ん" is "かん") and held over both notes, so OddVoices has a vowel.
 4. Chinese in Latin letters with a Chinese phonemizer is tagged as pinyin (`cmn-Latn-pinyin`, which eSpeak reads).
-5. A word followed by n "+" notes is split into up to n + 1 syllables, marked begin, middle and end; notes left over hold the last one. A word with more syllables than notes has its last note divided, so OddVoices never runs behind. The split is a small set of rules for English (vowel groups, silent "e", common endings), tested against a table of words from ordinary songs. Other languages' words over "+" notes hold the word.
+5. A word followed by n "+" notes is split into up to n + 1 syllables, marked begin, middle and end; notes left over hold the last one. A word with more syllables than notes has its last note divided: that note is written as several notes on the same pitch, one for each syllable left, equal in length to within a tick and adding up to the original. So every written note has at most one syllable, and OddVoices never runs behind. The split is a small set of rules for English (vowel groups, silent "e", common endings), tested against a table of words from ordinary songs. Other languages' words over "+" notes hold the word.
 6. "+~", "+*", "-" and "ー" hold the syllable. They are written as notes with no lyric element, not as "-".
 
 Alternatives for step 5: a hyphenation library (hyphenation points are where a line may break, not where syllables are sung, and it is 30 KB or more for English); OddVoices' own dictionary (it is inside the WebAssembly module, out of the reader's reach).
 
 ## Decision 6: Say what was left out, and why a file fails
 
-When the file has pitch bends, vibrato, expression curves or an audio track, the page says so once, in the existing status line under the top bar: "Opened with its notes and words. Pitch bends, vibrato and the original singer aren't used here." It is a status message, not an alert, and screen readers hear it once.
+The reader returns `omitted`, a list drawn from `pitch_bends`, `vibrato`, `expressions` and `audio_tracks`, holding only what the file has. An empty list gives no message. OpenUtau puts default pitch points on every note, so `pitch_bends` counts only when a bend leaves the default slide into the note or the `pitd` curve isn't flat; `vibrato` counts when a note's vibrato has a length above 0.
+
+One function turns the list into the sentence, so the page and the agent tool say the same: "Opened with its notes and words. Not used here: vibrato and expressions." The names, in this order, are "pitch bends", "vibrato", "expressions" and "audio tracks". The page shows it once in the existing status line under the top bar, as a status message and not an alert, so screen readers hear it once. That songs are sung by the app's own voices is said in the guide.
+
+For agents, `ScoreSummary` gains an optional `import_note` with that sentence, returned by `load_score_from_url` and by `get_score` while the score is open, and absent for every other score. `SCORE_OUTPUT_SCHEMA` declares it.
 
 Errors go through `ScoreFileError` and the existing alert, and the current score stays:
 
@@ -87,7 +99,7 @@ Errors go through `ScoreFileError` and the existing alert, and the current score
 | --- | --- |
 | Text that starts like one of the formats but can't be read | “song.ustx” looks like an OpenUtau project, but it's damaged. Save it again in OpenUtau. |
 | No notes | “song.ustx” has no notes to sing. |
-| Over 25 MB | “song.ustx” is over 25 MB, too large to open here. |
+| Over a limit in Decision 2 | “song.ustx” is too large to open here. |
 
 (The first message says "a UTAU song" and "UTAU" for a `.ust`.) A file cut off at a point where what is left still reads as YAML opens with the notes it has. A `.ustx` from a newer OpenUtau is read as far as its known fields go, since files grow by adding fields.
 

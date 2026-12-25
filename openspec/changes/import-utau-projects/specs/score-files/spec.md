@@ -2,13 +2,18 @@
 
 ### Requirement: The app opens UTAU and OpenUtau songs
 
-The system SHALL open UTAU (.ust) and OpenUtau (.ustx) project files wherever it opens a MusicXML score: the Upload button, a file dropped on the window on desktop, and the `load_score_from_url` agent tool. It SHALL recognise them by their content, not their file name. Each track with notes SHALL become a part with the track's name, and the notes, rests, words, tempo changes and time signatures SHALL be kept, so that the parts are listed, shown in the score view, sung, edited and downloaded as those of a MusicXML score are.
+The system SHALL open UTAU (.ust) and OpenUtau (.ustx) project files wherever it opens a MusicXML score: the Upload button, a file dropped on the window on desktop, and the `load_score_from_url` agent tool. It SHALL recognise them by their content, not their file name. Each track with notes SHALL become one part with the track's name, in the file's order, holding the notes of all the track's voice parts at their own positions, and the notes, rests, words, tempo changes and time signatures SHALL be kept, so that the parts are listed, shown in the score view, sung, edited and downloaded as those of a MusicXML score are.
 
 #### Scenario: Uploading an OpenUtau project with several tracks
 
 - **GIVEN** the app at 390 × 844, 844 × 390 or 1440 × 900
 - **WHEN** the user uploads a .ustx with two tracks named "Lead" and "Harmony"
 - **THEN** two parts with those names are listed, the score view shows both, and both can be played together
+
+#### Scenario: Several voice parts on one track
+
+- **WHEN** a .ustx has a track "Lead" with one voice part at bar 1 and another at bar 9
+- **THEN** one part named "Lead" is listed, with the first voice part's notes from bar 1, rests, and the second's from bar 9
 
 #### Scenario: Uploading a UTAU song in Shift-JIS
 
@@ -27,7 +32,7 @@ The system SHALL open UTAU (.ust) and OpenUtau (.ustx) project files wherever it
 
 ### Requirement: Imported words are sung one syllable per note
 
-The system SHALL give each note of an imported song at most one syllable: an English word continued over "+" notes SHALL be split between them, a word with more syllables than notes SHALL share its last note, and a note that only holds a syllable SHALL be sung on its own pitch without a new one. Japanese lyrics in Latin letters SHALL be sung as Japanese.
+The system SHALL write an imported song so that each written note carries at most one syllable: an English word continued over "+" notes SHALL be split between them; when a word has more syllables than notes, its last note SHALL be replaced by notes of equal length on the same pitch, one for each syllable left, that together last as long as the original; and a note that only holds a syllable SHALL be sung on its own pitch without a new one. Japanese lyrics in Latin letters SHALL be sung as Japanese.
 
 #### Scenario: A word over two notes
 
@@ -36,8 +41,8 @@ The system SHALL give each note of an imported song at most one syllable: an Eng
 
 #### Scenario: Two syllables on one note
 
-- **WHEN** a .ustx has "really" on one note and "me" on the next
-- **THEN** "me" is sung on its own note
+- **WHEN** a .ustx has "really" on a quarter note on C4 and "me" on the next note
+- **THEN** the score has "real" and "ly" on two eighth notes on C4, and "me" is sung on its own note
 
 #### Scenario: Japanese in Latin letters
 
@@ -60,12 +65,22 @@ When fewer than 95% of a song's note starts and ends lie on a 64th note or a 32n
 
 ### Requirement: The app says what an import leaves out or why it fails
 
-When an imported song has pitch bends, vibrato, expressions or an audio track, the system SHALL say once, as a status message, that they aren't used. When a file that starts like a UTAU or OpenUtau song can't be opened, has no notes or is over 25 MB, the system SHALL end the loading state, keep the current score and show a message that names the file and says what to do.
+When an imported song has pitch bends, vibrato, expressions or audio tracks, the system SHALL say once, as a status message, which of those four it has and that they aren't used; when it has none of them, it SHALL show no such message. When a file that starts like a UTAU or OpenUtau song can't be read, has no notes, or passes a size limit (25 MB, 100 levels of nesting, any YAML alias, 64 tracks, 50,000 notes or 2,000 bars), the system SHALL end the loading state, keep the current score and show a message that names the file and says why.
 
 #### Scenario: A song with vibrato
 
 - **WHEN** the user uploads a .ustx whose notes have vibrato
-- **THEN** its parts are listed, and a status message says that pitch bends, vibrato and the original singer aren't used here
+- **THEN** its parts are listed, and a status message says "Not used here: vibrato."
+
+#### Scenario: A song with only an audio track beside its notes
+
+- **WHEN** the user uploads a .ustx with plain notes and an audio track
+- **THEN** the status message names audio tracks and nothing else
+
+#### Scenario: A file built to exhaust the browser
+
+- **WHEN** the user uploads a small .ustx with thousands of nested lists, or aliases that repeat each other, or one note a billion ticks away
+- **THEN** it is refused in under a second with a message, and the page keeps working
 
 #### Scenario: A damaged project
 
