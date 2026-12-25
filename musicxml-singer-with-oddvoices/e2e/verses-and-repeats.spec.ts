@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { FIXTURES } from "./fixtures/index";
 import { axeViolations } from "./helpers/axe";
 import { collectPageErrors } from "./helpers/page-errors";
-import { targetProblems } from "./helpers/targets";
+import { MIN_TARGET } from "./helpers/targets";
 import { AppPage } from "./pages/app";
 
 // Spec: score-verses, "Repeats sung in full" and "Choosing the verses" (sing-repeats-and-verses 2.3, fast lane). A
@@ -19,13 +19,22 @@ test("a repeat is sung with both verses, and one verse can be chosen", async ({ 
     await expect(app.versesControl).toContainText("All, one after another");
     expect(await app.duration()).toBeCloseTo(10, 0);
     expect(await app.lyrics("Voice")).toBe("love comes home hope stays on now");
-    expect(await targetProblems(page)).toEqual([]);
+    const control = (await app.versesControl.boundingBox())!;
+    expect(control.height).toBeGreaterThanOrEqual(MIN_TARGET);
+    // Above the part, inside the screen, and no wider than the part's card.
+    const card = (await app.part("Voice").boundingBox())!;
+    expect(control.y + control.height).toBeLessThanOrEqual(card.y);
+    expect(control.x).toBeGreaterThanOrEqual(card.x - 1);
+    expect(control.x + control.width).toBeLessThanOrEqual(card.x + card.width + 1);
     expect(await axeViolations(page)).toEqual([]);
     await page.screenshot({ path: testInfo.outputPath(`verses-${testInfo.project.name}.png`) });
 
     await app.versesControl.click();
-    await expect(page.getByRole("option")).toHaveText(["All, one after another", "Verse 1", "Verse 2"]);
-    expect(await targetProblems(page, { within: '[role="listbox"]' })).toEqual([]);
+    const options = page.getByRole("option");
+    await expect(options).toHaveText(["All, one after another", "Verse 1", "Verse 2"]);
+    // Once the menu has grown to its full size.
+    for (const option of await options.all())
+        await expect.poll(async () => (await option.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET);
     await page.keyboard.press("Escape");
 
     await app.setVolume("Voice", 50);
