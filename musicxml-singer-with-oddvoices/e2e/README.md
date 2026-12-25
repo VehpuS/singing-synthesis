@@ -57,6 +57,22 @@ The cloud development environment has Chromium only; the WebKit projects run in 
 
 Reports and traces are uploaded as artifacts when a job fails.
 
+#### Reading the results
+
+On a pull request, the list of checks has one line for each kind of test: "Type check and lint", "Unit tests", "Build
+WebAssembly modules and app, Sinsy smoke test", and the two browser lanes. For the counts, open any of them and choose
+**Summary** at the top left. That page has a section for each kind of test:
+
+- **Unit tests:** passed, failed and skipped by folder (`src/oddVoiceJSON`, `src/components`…); open "Every test file"
+  for each file.
+- **Browser tests:** the same by browser and screen; open "Every test file, by browser and screen" for each file, and
+  the list under it for why tests were skipped.
+- Failed and flaky tests come first, with the first line of the error. Failures are also marked on the pull request's
+  changed files.
+
+`scripts/ci/test-summary.mjs` writes these from the JSON reports of Vitest and Playwright. In CI, what passing code
+prints to the console is left out of the unit tests' log; to see it, re-run the job with "Enable debug logging" ticked.
+
 ## Setting up the full lane
 
 `npm run e2e:full` checks its prerequisites first and says how to get what is missing:

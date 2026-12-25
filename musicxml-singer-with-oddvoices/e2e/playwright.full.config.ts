@@ -57,7 +57,15 @@ export default defineConfig({
     fullyParallel: false,
     forbidOnly: !!process.env.CI,
     retries: 0,
-    reporter: process.env.CI ? [["list"], ["html", { open: "never", outputFolder: "../playwright-report" }]] : "list",
+    // In CI: "github" marks failures on the pull request, and scripts/ci/test-summary.mjs reads the JSON report.
+    reporter: process.env.CI
+        ? [
+              ["list"],
+              ["github"],
+              ["html", { open: "never", outputFolder: "../playwright-report" }],
+              ["json", { outputFile: "../test-results/e2e-full.json" }],
+          ]
+        : "list",
     outputDir: "../test-results/e2e-full",
     use: {
         baseURL: `http://localhost:${PORT}`,
