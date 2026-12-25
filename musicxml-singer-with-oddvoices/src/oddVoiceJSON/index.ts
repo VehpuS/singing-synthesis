@@ -444,42 +444,35 @@ export const musicXMLToEvents = (
                             const newTextString = getTextNode(textEl as OrderedXMLNode<string, TextNode>)?.trim() ?? "";
                             if (newTextString) newLyricLang ??= getAttributeValue(textEl, "xml:lang");
                             if (!newTextString || LYRICS_TO_CONSIDER_AS_CONTINUATIONS.includes(newTextString)) {
-                                console.log("Lyrics are continuation strings, no need to add them", {
-                                    lyricEl,
-                                    newTextString,
-                                    LYRICS_TO_CONSIDER_AS_CONTINUATIONS,
+                                // The word before goes on: like a note with no lyric, this one holds it on its own pitch
+                                // (e2e-browser-tests F.14).
+                                if (lastPartVoiceChord && !lastPartVoiceChordIsRest) return;
+                                // Another verse gave this note its word.
+                                if (newLyricText) return;
+                                // Nothing is being sung (the note follows a rest, or starts the part), so it needs a sound:
+                                // the end of the previous lyric from its last consonant, or "ah" with no lyric before.
+                                const lastLyric =
+                                    previousLyricText ||
+                                    last(split(partChordLyricsTexts[`${partIdx}_${currChordLvl}`], " ")) ||
+                                    "";
+                                const lastConsonantIndex = findLastIndex(
+                                    lastLyric,
+                                    (c) => !includes(VOWELS_WITHOUT_Y, c)
+                                );
+                                const heldLyric = lastLyric
+                                    ? lastLyric.slice(Math.max(lastConsonantIndex, 0))
+                                    : NO_LYRICS_SYLLABLE;
+                                newLyricText = lastLyric ? ` ${heldLyric}` : heldLyric;
+                                lyricsEvents.push({
+                                    time: timeElapsedForPartAndVoice,
+                                    partIdx,
+                                    partName,
+                                    measureIdx,
+                                    voice: currentVoice,
+                                    chordLevel: currChordLvl,
+                                    lyric: heldLyric,
+                                    continuesPrevious: false,
                                 });
-                                if (didChangeFrequency) {
-                                    // But if this is a new sound, add it, with the last vowel of the previous lyric. Or add ah if nothing is found
-                                    const lastLyric =
-                                        previousLyricText ||
-                                        last(split(partChordLyricsTexts[`${partIdx}_${currChordLvl}`], " ")) ||
-                                        "ah";
-                                    const lastVowelIndex = findLastIndex(
-                                        lastLyric,
-                                        (c) => !includes(VOWELS_WITHOUT_Y, c)
-                                    );
-                                    const continuationLyricString =
-                                        lastVowelIndex !== -1 ? lastLyric.slice(lastVowelIndex) : lastLyric;
-                                    newLyricText += continuationLyricString;
-                                    console.log("Adding continuation lyric", {
-                                        lyricEl,
-                                        newTextString,
-                                        newLyricText,
-                                        partChordLyrics: partChordLyricsTexts[`${partIdx}_${currChordLvl}`],
-                                    });
-                                    lyricsEvents.push({
-                                        time: timeElapsedForPartAndVoice,
-                                        partIdx,
-                                        partName,
-                                        measureIdx,
-                                        voice: currentVoice,
-                                        chordLevel: currChordLvl,
-                                        lyric: continuationLyricString,
-                                        continuesPrevious: !lastPartVoiceChordIsRest,
-                                    });
-                                    continuesPreviousLyric = !lastPartVoiceChordIsRest;
-                                }
                                 return;
                             }
 
