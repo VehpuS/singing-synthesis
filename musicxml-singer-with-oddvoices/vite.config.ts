@@ -78,6 +78,10 @@ export default defineConfig(({ command, mode }) => {
             setupFiles: "./src/tests/setup.ts",
             // Playwright scenarios run with `npm run e2e`, not Vitest.
             exclude: [...configDefaults.exclude, "e2e/**/*.spec.ts"],
+            // The converter logs every note, which buried the results in CI under 300,000 lines. Warnings and errors
+            // still show, and re-running the job with GitHub's "Enable debug logging" shows everything.
+            onConsoleLog: (_log: string, type: "stdout" | "stderr") =>
+                process.env.CI && process.env.RUNNER_DEBUG !== "1" && type === "stdout" ? false : undefined,
         },
         worker: {
             // The oddvoices worker imports an ES module, so the worker bundle must be an ES module too.

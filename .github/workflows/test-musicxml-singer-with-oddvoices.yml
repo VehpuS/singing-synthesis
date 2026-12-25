@@ -32,9 +32,11 @@ defaults:
     run:
         working-directory: ./musicxml-singer-with-oddvoices
 
+# One job for each kind of test, so the pull request's list of checks names them. Each writes its results to the run's
+# Summary page (scripts/ci/test-summary.mjs); see "Reading the results" in e2e/README.md.
 jobs:
-    test:
-        name: Type check, lint and unit tests
+    static-checks:
+        name: Type check and lint
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
@@ -53,11 +55,32 @@ jobs:
               run: npm run typecheck:e2e
             - name: Lint
               run: npm run lint
+
+    test:
+        name: Unit tests
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: "npm"
+                  cache-dependency-path: "musicxml-singer-with-oddvoices/package-lock.json"
+            - name: Install dependencies
+              run: npm ci
             - name: Unit tests
-              run: npx vitest run
+              # The github-actions reporter marks failures on the pull request; naming reporters turns off the default.
+              run: >-
+                  npx vitest run --reporter=default --reporter=github-actions
+                  --reporter=json --outputFile.json=test-results/unit.json
+            - name: Summarize the results
+              if: ${{ !cancelled() }}
+              run: node scripts/ci/test-summary.mjs vitest "Unit tests" test-results/unit.json | tee -a "$GITHUB_STEP_SUMMARY"
 
     build-wasm:
-        name: Build WebAssembly module and app
+        name: Build WebAssembly modules and app, Sinsy smoke test
         runs-on: ubuntu-latest
         steps:
             - name: Checkout
@@ -91,8 +114,14 @@ jobs:
             - name: Verify the browser tests' fake synthesizers are not in the production build
               run: npm run check:no-fake-client
             - name: Smoke-test the Sinsy module under Node
+              id: smoke
               # Sings a 3-second score twice in fresh instances: WAV format, length and identical output.
               run: npm run test:sinsy-smoke
+            - name: Summarize the smoke test
+              if: ${{ !cancelled() && steps.smoke.outcome != 'skipped' }}
+              run: |
+                  echo "## ${{ steps.smoke.outcome == 'success' && '✅ Sinsy smoke test: passed' || '❌ Sinsy smoke test: failed' }}" >> "$GITHUB_STEP_SUMMARY"
+                  echo "The Sinsy WebAssembly module sings a short score, and reads words aloud, under Node." >> "$GITHUB_STEP_SUMMARY"
             - name: Report the Sinsy module's size
               run: |
                   ls -la src/sinsy/js
@@ -166,6 +195,9 @@ jobs:
               run: npx playwright install-deps chromium webkit
             - name: Browser tests
               run: npm run e2e
+            - name: Summarize the results
+              if: ${{ !cancelled() }}
+              run: node scripts/ci/test-summary.mjs playwright "Browser tests, fast lane (fake synthesis)" test-results/e2e-fast.json | tee -a "$GITHUB_STEP_SUMMARY"
             - name: Upload the pictures of the open Voice menu
               if: always()
               uses: actions/upload-artifact@v4
@@ -272,6 +304,9 @@ jobs:
               run: npx playwright install-deps chromium
             - name: Browser tests
               run: npm run e2e:full
+            - name: Summarize the results
+              if: ${{ !cancelled() }}
+              run: node scripts/ci/test-summary.mjs playwright "Browser tests, full lane (real synthesis)" test-results/e2e-full.json | tee -a "$GITHUB_STEP_SUMMARY"
             - name: Upload report and traces
               if: failure()
               uses: actions/upload-artifact@v4
