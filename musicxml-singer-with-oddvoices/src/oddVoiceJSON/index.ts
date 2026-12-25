@@ -99,9 +99,9 @@ const parseTempoChangesFromMeasureChild = ({
     if (isMeasureAttributes(measureChild)) {
         const divisionsEl = findChildByTagName(measureChild, "divisions") as OrderedXMLNode<string, TextNode>;
         const divisionsText = getTextNode(divisionsEl);
-        if (divisionsText) {
+        if (Number(divisionsText)) {
             console.info(`Found new divisions ${divisionsText}`);
-            currentDivisions = parseInt(divisionsText, 10);
+            currentDivisions = parseInt(divisionsText!, 10);
             tempoEvents.push({
                 time: timeElapsed,
                 partIdx,
@@ -339,7 +339,7 @@ export const musicXMLToEvents = (
                         console.log("Not a note / is a rest", { measureChild, measureChildIdx });
                         const durationEl = findChildByTagName(measureChild, "duration");
                         if (durationEl) {
-                            if (!durationText) {
+                            if (!durationText || !Number(durationText)) {
                                 throw new Error(`No duration text content: ${JSON.stringify(durationEl)}`);
                             }
                             const isBackup = getTagName(measureChild) === "backup";
@@ -625,7 +625,7 @@ export const musicXMLToEvents = (
                         // Update the lyrics for the part
                         partChordLyricsTexts[`${partIdx}_${currChordLvl}`] += newLyricText;
 
-                        if (!durationText) {
+                        if (!durationText || !Number(durationText)) {
                             throw new Error(`No duration element found: ${JSON.stringify(measureChild)}`);
                         }
                         const duration = parseFloat(durationText);
@@ -708,6 +708,10 @@ export const splitHasNoLyrics = (splitNoteEvents: MusicXmlNoteEvent[]): boolean 
 const isNonLatinSyllable = (lyrics: string | undefined): boolean =>
     Boolean(lyrics && /\p{L}/u.test(lyrics) && !modifyLyricsForOddvoices(lyrics).trim());
 
+/** True when a note has a lyric with no letter oddvoices can read: another alphabet, or only digits or punctuation. */
+const isUnreadableSyllable = (lyrics: string | undefined): boolean =>
+    Boolean(lyrics?.trim() && !modifyLyricsForOddvoices(lyrics).trim());
+
 /** True when some note of the part has words that oddvoices cannot read, so it sings them on {@link NO_LYRICS_SYLLABLE}. */
 export const splitHasNonLatinLyrics = (splitNoteEvents: MusicXmlNoteEvent[]): boolean =>
     splitNoteEvents.some((e) => !e.isRest && isNonLatinSyllable(e.lyrics));
@@ -729,11 +733,12 @@ export const generateOddVoiceJsonForSplit = ({
             e.chordLevel === splitParams.chordLevel
     );
     // A part with no words at all is sung on "ah", one syllable per note, instead of staying silent.
-    // So is each syllable written in letters oddvoices cannot read, so every note still has a syllable.
+    // So is each syllable with no letters oddvoices can read ("2", or another alphabet), so every note still has a
+    // syllable and the words after it stay on their own notes.
     const splitNoteEvents = splitHasNoLyrics(scoreNoteEvents)
         ? map(scoreNoteEvents, (e) => (e.isRest ? e : { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}`, lyricsChanged: true }))
         : map(scoreNoteEvents, (e) =>
-              !e.isRest && isNonLatinSyllable(e.lyrics) ? { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}` } : e
+              !e.isRest && isUnreadableSyllable(e.lyrics) ? { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}` } : e
           );
 
     partJson.lyrics = modifyLyricsForOddvoices(

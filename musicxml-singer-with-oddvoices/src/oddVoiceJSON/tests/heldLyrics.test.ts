@@ -1,50 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createSplitOddVoiceJsonInputsFromMusicXml } from "..";
-import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
-import { generateUscoreForSplit } from "../../sinsyInput";
 import { LYRICS_TO_CONSIDER_AS_CONTINUATIONS } from "../lyricsHelpers";
-import { EventType } from "../oddVoiceHelpers";
+import { A4, C4, E4, G4, REST, chordNote, note, read } from "./smallScores";
 
 // Notes whose lyric only says that the word before goes on ("-", "_", "..." or an empty text; e2e-browser-tests F.14).
-
-const C4 = 262;
-const E4 = 330;
-const G4 = 392;
-const A4 = 440;
-
-/** A one-beat note; `lyrics` are its verses, in order. With no lyrics it has no lyric element at all. */
-const note = (step: string, ...lyrics: string[]) =>
-    `<note><pitch><step>${step}</step><octave>4</octave></pitch><duration>1</duration><voice>1</voice>${lyrics
-        .map((text, i) => `<lyric number="${i + 1}"><syllabic>single</syllabic><text>${text}</text></lyric>`)
-        .join("")}</note>`;
-const chordNote = (step: string) => note(step).replace("<note>", "<note><chord/>");
-const REST = "<note><rest/><duration>1</duration><voice>1</voice></note>";
-
-/** The parts of a one-bar score, at the default 120 bpm: half a second a beat. */
-const read = (...notes: string[]) =>
-    createSplitOddVoiceJsonInputsFromMusicXml(
-        parseXmlText(
-            `<?xml version="1.0" encoding="UTF-8"?>
-<score-partwise version="3.1">
-<part-list><score-part id="P1"><part-name>Soprano</part-name></score-part></part-list>
-<part id="P1"><measure number="1">
-<attributes><divisions>1</divisions><clef><sign>G</sign><line>2</line></clef></attributes>
-${notes.join("\n")}
-</measure></part>
-</score-partwise>`
-        )
-    ).map(({ output, splitParams, unparsedPartEvents }) => ({
-        lyrics: output.lyrics,
-        events: output.events,
-        /** [seconds, Hz] of each pitch the voice moves to. */
-        pitches: output.events
-            .filter((e) => e.type === EventType.SetTargetFrequency)
-            .map((e) => [e.time, Math.round(e.frequency)]),
-        /** When a new syllable starts. */
-        starts: output.events.filter((e) => e.type === EventType.NoteOn).map((e) => e.time),
-        uscore: generateUscoreForSplit({ splitParams, noteEvents: unparsedPartEvents.noteEvents }).split("\n").slice(1),
-    }));
 
 describe("a note whose lyric is a continuation mark", () => {
     it("moves the held word to the note's pitch", () => {
