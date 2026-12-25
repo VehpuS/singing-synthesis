@@ -47,6 +47,8 @@ Lyrics that aren't in English are sung in their language by whichever voice the 
 - For one part: open the part's **More actions** menu (⋮) and choose **Lyrics language**.
 - For one word, such as a Spanish line in an English song: open **Edit lyrics** on a part sung in another language, then under **Language of each word**, tap the word and pick its language.
 
+If the score has several verses under the same notes, the first is sung. To hear another, type its words in **Edit lyrics**.
+
 **Edit lyrics** also changes the words: edit the text and choose **Save**, and the part is sung again. **Restore generated lyrics** brings back the lyrics from the score.
 
 An **OddVoices** voice (air, cicada or quake) also sings words that aren't English, with English sounds: the app looks up how each syllable sounds in the lyrics' language, as Sinsy would say it, and the part's card says so. Some sounds come out approximate. The first time, this downloads Sinsy's pronouncer and the language's dictionary, as Sinsy does. If that fails, the part is sung as written and its card offers **Retry**.

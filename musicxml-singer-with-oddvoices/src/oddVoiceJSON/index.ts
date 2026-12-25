@@ -26,7 +26,6 @@ import {
     DEFAULT_TEMPO,
     convertMusicXmlElementToHertz,
     durationToSeconds,
-    isLyric,
     isMeasureAttributes,
     isMeasureDirection,
     isMeasureNote,
@@ -38,6 +37,7 @@ import {
     modifyLyricsForOddvoices,
     VOWELS_WITHOUT_Y,
 } from "./lyricsHelpers";
+import { findSungLyrics } from "./verses";
 import {
     MeasureSound,
     MusicXmlJson,
@@ -175,6 +175,8 @@ export const musicXMLToEvents = (
         allPartMeasures,
         (part) => findAllChildrenByTagName(part, "measure") as unknown as Measure[]
     );
+
+    const sungLyricsPerPart = map(allPartsMeasures, findSungLyrics);
 
     const tempoEvents: MusicXmlTempoEvent[] = [];
     const noteEvents: MusicXmlNoteEvent[] = [];
@@ -430,11 +432,8 @@ export const musicXMLToEvents = (
                             frequency !== lastPartVoiceChordFrequency ||
                             isUnpitched !== lastPartVoiceChordIsUnpitched;
 
-                        forEach(getAllChildren(measureChild), (lyricEl) => {
-                            if (!isLyric(lyricEl)) {
-                                // No lyric element
-                                return;
-                            }
+                        // At most one: a score's verses are never sung together.
+                        forEach(compact([sungLyricsPerPart[partIdx]?.get(measureChild)]), (lyricEl) => {
                             const textEl = findChildByTagName(lyricEl, "text");
                             if (!textEl) {
                                 console.log("No text in the lyric", { lyricEl });
@@ -442,13 +441,11 @@ export const musicXMLToEvents = (
                             }
 
                             const newTextString = getTextNode(textEl as OrderedXMLNode<string, TextNode>)?.trim() ?? "";
-                            if (newTextString) newLyricLang ??= getAttributeValue(textEl, "xml:lang");
+                            if (newTextString) newLyricLang = getAttributeValue(textEl, "xml:lang");
                             if (!newTextString || LYRICS_TO_CONSIDER_AS_CONTINUATIONS.includes(newTextString)) {
                                 // The word before goes on: like a note with no lyric, this one holds it on its own pitch
                                 // (e2e-browser-tests F.14).
                                 if (lastPartVoiceChord && !lastPartVoiceChordIsRest) return;
-                                // Another verse gave this note its word.
-                                if (newLyricText) return;
                                 // Nothing is being sung (the note follows a rest, or starts the part), so it needs a sound:
                                 // the end of the previous lyric from its last consonant, or "ah" with no lyric before.
                                 const lastLyric =

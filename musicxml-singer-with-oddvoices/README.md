@@ -40,6 +40,8 @@ Every way of opening a score (Upload, drop on desktop, the samples, `?sample=` l
 
 `load_score_from_url` reads the downloaded bytes the same way (with its 5 MB download limit); `load_musicxml` takes uncompressed text only. See the `open-compressed-mxl` OpenSpec change.
 
+When a score writes several verses under the same notes, each voice sings its first (`src/oddVoiceJSON/verses.ts`). A note that only a later verse has a word for holds the word before it, except in a passage where the first verse has nothing for a whole measure or more, such as a refrain or a second ending: that is sung with the first verse written there.
+
 ## How synthesis works (performance notes)
 
 Each part is read from the score into two inputs (`src/oddVoiceJSON/`, `src/sinsyInput/`): the oddvoices JSON and Sinsy's score text ("uscore"). A routing client (`src/oddvoices/routingClient.ts`) sends a part to the engine its voice belongs to, so parts can mix engines.
