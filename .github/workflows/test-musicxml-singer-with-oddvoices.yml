@@ -198,12 +198,14 @@ jobs:
             - name: Summarize the results
               if: ${{ !cancelled() }}
               run: node scripts/ci/test-summary.mjs playwright "Browser tests, fast lane (fake synthesis)" test-results/e2e-fast.json | tee -a "$GITHUB_STEP_SUMMARY"
-            - name: Upload the pictures of the open Voice menu
+            - name: Upload the pictures of the open Voice menu and the Verses control
               if: always()
               uses: actions/upload-artifact@v4
               with:
-                  name: voice-menu-screenshots
-                  path: musicxml-singer-with-oddvoices/test-results/e2e/**/voice-menu-*.png
+                  name: screenshots
+                  path: |
+                      musicxml-singer-with-oddvoices/test-results/e2e/**/voice-menu-*.png
+                      musicxml-singer-with-oddvoices/test-results/e2e/**/verses-*.png
                   if-no-files-found: ignore
                   retention-days: 14
             - name: Upload report and traces
