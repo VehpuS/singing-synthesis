@@ -1,6 +1,6 @@
 # Tasks: Open UTAU and OpenUtau songs
 
-Plan only: nothing here starts until the user approves it. One choice is his: the package in design Decision 2 (js-yaml, recommended, or a reader of our own). The spike's samples passed his listening check on Dec 25 (design, "What the spike showed"), rounded timing included.
+The user approved the plan on Dec 26, with js-yaml (design Decision 2). The spike's samples passed his listening check on Dec 25 (design, "What the spike showed"), rounded timing included.
 
 Each numbered section is one PR. Test songs are written for this repo; no one else's song goes in it.
 
@@ -18,7 +18,7 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 ## 2. Reading the files (no visible change)
 
 - [ ] 2.1 `readUst`: sections, rests, tempo on notes, decimal comma, `Charset=`, UTF-8 and Shift-JIS, the previous and next note sections UTAU writes for plugins. Unit tests, with a small Shift-JIS file as bytes.
-- [ ] 2.2 `readUstx`, with the package chosen in Decision 2 (installing it needs the user's yes): versions before and after 0.6, several parts on one track, muted and empty tracks, overlaps, what was left out, lyrics that look like numbers or booleans. Unit tests.
+- [ ] 2.2 `readUstx`, with js-yaml (Decision 2): versions before and after 0.6, several parts on one track, muted and empty tracks, overlaps, what was left out, lyrics that look like numbers or booleans. Unit tests.
 - [ ] 2.3 Hostile and damaged input: a cut-off file, huge lengths and positions, tempo 0, a pitch out of range, deep nesting and repeated YAML aliases, a file over the limit. Each ends in a `ScoreFileError` within a second, by the bounds in Decision 2.
 
 ## 3. Open them in the app (the release)

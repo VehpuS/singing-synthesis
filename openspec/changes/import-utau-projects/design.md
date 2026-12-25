@@ -54,7 +54,7 @@ A file from the web can be hostile, so the reader sets bounds, and passing one i
 | **A. js-yaml (recommended)** | a new dependency, 22 KB gzipped in a lazy chunk | small; widely used |
 | B. A reader of our own for the YAML OpenUtau writes | no dependency; 150 lines or more with tests | quoted, folded and flow values are easy to get wrong, and files edited by hand or written by other tools vary |
 
-This is the user's choice: it adds a package. `.ust` needs no library: `TextDecoder` reads Shift-JIS in every browser the app supports. The encoding is the file's `Charset=` when the browser knows it, else UTF-8 when the bytes are valid UTF-8, else Shift-JIS.
+The user chose A on Dec 26. `.ust` needs no library: `TextDecoder` reads Shift-JIS in every browser the app supports. The encoding is the file's `Charset=` when the browser knows it, else UTF-8 when the bytes are valid UTF-8, else Shift-JIS.
 
 ## Decision 3: Tracks become parts
 
