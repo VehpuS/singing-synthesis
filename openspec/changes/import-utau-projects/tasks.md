@@ -1,6 +1,6 @@
 # Tasks: Open UTAU and OpenUtau songs
 
-Plan only: nothing here starts until the user approves it. Two choices are his: the package in design Decision 2 (js-yaml, recommended, or a reader of our own), and whether rounded timing (Decision 4) sounds right in the spike's samples.
+Plan only: nothing here starts until the user approves it. One choice is his: the package in design Decision 2 (js-yaml, recommended, or a reader of our own). The spike's samples passed his listening check on Dec 25 (design, "What the spike showed"), rounded timing included.
 
 Each numbered section is one PR. Test songs are written for this repo; no one else's song goes in it.
 
@@ -32,7 +32,7 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 - [ ] 5.1 iPhone, Safari and the Home Screen app: pick a .ustx and a .ust from Files. Neither is greyed out, and the parts appear.
 - [ ] 5.2 Android, Chrome: the same from the file picker.
 - [ ] 5.3 A project saved by today's OpenUtau, and a .ust saved by UTAU itself (Shift-JIS). Iepre may have files to offer.
-- [ ] 5.4 Listen to one English and one Japanese song on Air and on Sinsy.
+- [ ] 5.4 Listen to one English and one Japanese song on Air and on Sinsy, opened by the app itself. (The spike's samples came from a throwaway converter; this checks that the real one sounds as good.)
 
 ## Follow-ups
 

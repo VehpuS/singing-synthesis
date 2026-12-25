@@ -20,6 +20,7 @@ A throwaway converter read about 30 public files. Songs were opened on the live 
 
 - English OpenUtau files write whole words and continue them with "+": 283 of 1,544 words in the English songs. OddVoices gives each started note one syllable, so "really" on one note takes the next note as well and the next word is never sung in its place (checked with the live engine: "really me" and "really zoo" on two notes give the same audio). Words must be split.
 - Sinsy lands within half a semitone on 95 to 100% of notes in every song. Air slides between pitches: on notes of 0.4 s or longer it is on pitch, but on notes under 0.2 s its median error is 0.7 of a semitone. Fast songs will sound less in tune on Air. This is the voice's behaviour on any fast score, not the import's (follow-up F.2).
+- **Sound quality: passed.** The user listened to the samples (Dec 25: 11 clips of the four songs, on Air and on Sinsy, the Russian song with rounded and with original timing) and they sound good to him. So the import can be built on both engines as they are; truer pitch on Air's short notes (F.2) is an improvement, not a condition.
 - On Air, a Japanese "ん" on a note of its own is sung "ah", since OddVoices needs a vowel (Decision 5).
 
 ## Decision 1: Turn the file into MusicXML text, where .mxl is unpacked
@@ -70,7 +71,7 @@ If at least 95% of the note starts and ends lie on a 64th or a 32nd-triplet, the
 
 The rounded times are what is sung as well as what is shown, so the score, the current lyric and the sound agree.
 
-Alternatives: sing the original times and show rounded ones (two scores to keep in step; follow-up F.4 if the user hears a difference he minds); no rounding (the score is unreadable); always round to sixteenths (spoils songs written with triplets and grace-like short notes).
+Alternatives: sing the original times and show rounded ones (two scores to keep in step; the user heard both in the spike's samples and raised no objection to the rounded one, so this stays follow-up F.4); no rounding (the score is unreadable); always round to sixteenths (spoils songs written with triplets and grace-like short notes).
 
 ## Decision 5: One syllable per note
 
