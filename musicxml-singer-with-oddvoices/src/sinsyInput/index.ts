@@ -1,5 +1,6 @@
 import type { MusicXmlNoteEvent } from "../musicXmlParsing/types";
 import { NO_LYRICS_SYLLABLE, type SplitParams, splitHasNoLyrics } from "../oddVoiceJSON";
+import { numberLyric } from "../oddVoiceJSON/lyricsHelpers";
 import { TICKS_PER_SECOND } from "./constants";
 import { DEFAULT_LYRICS_LANGUAGE, type LyricsContext, scriptOf, wordLanguage } from "./lyricsLanguage";
 import { SINSY_LANGUAGES } from "../sinsy/sinsyDictionaries";
@@ -88,8 +89,11 @@ export const syllableForEspeak = (syllable: string) => syllable.replace(HEBREW_L
  * (ecantorix.c once sang a syllable that starts with a capital louder; since sinsy-languages L.7 case doesn't change
  * how loud a syllable is.)
  * Spaces and hyphens would split the uscore line, so they go too ("ol-" and " der" become "ol" and "der").
+ * A number alone stays: eSpeak reads it as its word in the language (sing-repeats-and-verses 3.1). Beside letters it goes,
+ * since it numbers the verse there ("1. Praise").
  */
 export const cleanSyllableForSinsy = (lyrics: string | undefined, language: string = DEFAULT_LYRICS_LANGUAGE): string =>
+    numberLyric(lyrics) ??
     (isEnglish(language)
         ? (lyrics ?? "")
               .normalize("NFD")

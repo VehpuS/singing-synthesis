@@ -111,6 +111,9 @@ export const GUIDE: readonly GuideSection[] = [
                 ],
             },
             p(
+                "Repeats are sung in full, each time with its own verse. When the score has several verses, **Verses** above the parts sings all of them one after another, or just one. Changing it puts the score's own lyrics back."
+            ),
+            p(
                 "**Edit lyrics** also changes the words: edit the text and choose **Save**, and the part is sung again. **Restore generated lyrics** brings back the lyrics from the score."
             ),
             p(

@@ -1,6 +1,7 @@
 import { createSplitOddVoiceJsonInputsFromMusicXml } from "../../oddVoiceJSON";
 import { Voice, voiceEngine } from "../../oddvoices/oddvoicesUtils";
 import { needsPronunciation } from "../../oddvoices/pronouncedLyrics";
+import { type PlayOrder, type VerseChoice, readPlayOrder } from "../../musicXmlParsing/playOrder";
 import { parseXmlText } from "../../musicXmlParsing/xmlHelpers";
 import {
     generateUscoreForSplit,
@@ -51,6 +52,14 @@ export type ScorePart = ReturnType<typeof createSplitOddVoiceJsonInputsFromMusic
     wordLanguageOverrides?: Readonly<Record<number, string>>;
 };
 export type ScoreParts = ScorePart[];
+
+/** How a score with several verses can be sung, and how it is (openspec/changes/sing-repeats-and-verses). */
+export type ScoreVerses = Required<Pick<PlayOrder, "choices" | "choice">>;
+
+/** Whether the user changed a part's words, or the language of any of them, in "Edit lyrics". */
+export const hasEditedLyrics = (
+    part: Pick<ScorePart, "output" | "generatedLyrics" | "wordLanguageOverrides">
+): boolean => part.output.lyrics !== part.generatedLyrics || part.wordLanguageOverrides !== undefined;
 
 /** A word of a part's lyrics as "Edit lyrics" lists it: its syllables, and the language Sinsy sings it in. */
 export interface LyricsWord {
@@ -196,17 +205,22 @@ export const lyricsWords = (
 };
 
 /**
- * A MusicXML file's parts, ready to synthesize, and the language guessed for its lyrics; or the message to show when
- * the file can't be used.
+ * A MusicXML file's parts, ready to synthesize, the language guessed for its lyrics and, when it has several verses,
+ * how they are sung (`verses` chooses; the score's usual way without it); or the message to show when the file can't be
+ * used.
  */
 export const readScore = (
     fileName: string,
-    text: string
-): { parts: ScoreParts; lyricsLanguage: string } | { error: string } => {
+    text: string,
+    verses?: VerseChoice
+): { parts: ScoreParts; lyricsLanguage: string; verses?: ScoreVerses } | { error: string } => {
     let parts: ScoreParts;
+    let order: PlayOrder;
     let lyricsLanguage: string;
     try {
-        const splits = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(text));
+        const score = parseXmlText(text);
+        order = readPlayOrder(score, verses);
+        const splits = createSplitOddVoiceJsonInputsFromMusicXml(score, order.measures);
         const lyrics = splits
             .flatMap((part) => part.unparsedPartEvents.noteEvents.map((e) => e.lyrics ?? ""))
             .join(" ");
@@ -225,7 +239,8 @@ export const readScore = (
         };
     }
     if (parts.length === 0) return { error: `“${fileName}” has no parts to sing.` };
-    return { parts, lyricsLanguage };
+    const { choices, choice } = order;
+    return { parts, lyricsLanguage, ...(choice === undefined ? {} : { verses: { choices, choice } }) };
 };
 
 /**

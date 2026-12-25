@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { lyricsWords, readScore, withEditedLyrics, withLyricsLanguage } from "./readScore";
+import { hasEditedLyrics, lyricsWords, readScore, withEditedLyrics, withLyricsLanguage } from "./readScore";
 
 import SATB_SHORT from "../../../e2e/fixtures/satb-short.musicxml?raw";
+import TWO_VERSES from "../../../e2e/fixtures/two-verses.musicxml?raw";
 import NOT_MUSICXML from "../../../e2e/fixtures/not-musicxml.xml?raw";
 
 describe("readScore", () => {
@@ -47,6 +48,28 @@ describe("readScore", () => {
         // English parts show the oddvoices lyrics in "Edit lyrics" for both engines.
         expect(soprano.generatedLyrics).toBe(generated);
         expect(soprano.sinsyScoreLyrics).toBeUndefined();
+    });
+
+    it("sings a score's verses by its repeats, or the way that is asked for (sing-repeats-and-verses)", () => {
+        const every = readScore("two-verses.musicxml", TWO_VERSES);
+        if (!("parts" in every)) throw new Error("expected parts");
+        expect(every.verses).toEqual({ choices: ["every", 1, 2], choice: "every" });
+        expect(every.parts[0].output.lyrics).toBe("love comes home hope stays on now");
+        const second = readScore("two-verses.musicxml", TWO_VERSES, 2);
+        if (!("parts" in second)) throw new Error("expected parts");
+        expect(second.verses?.choice).toBe(2);
+        expect(second.parts[0].output.lyrics).toBe("hope stays on now");
+        const one = readScore("satb-short.musicxml", SATB_SHORT);
+        expect("verses" in one).toBe(false);
+    });
+
+    it("tells lyrics the user edited from the score's own", () => {
+        const result = readScore("satb-short.musicxml", SATB_SHORT);
+        if (!("parts" in result)) throw new Error("expected parts");
+        const [soprano] = result.parts;
+        expect(hasEditedLyrics(soprano)).toBe(false);
+        expect(hasEditedLyrics(withEditedLyrics(soprano, "zed zed"))).toBe(true);
+        expect(hasEditedLyrics(withEditedLyrics(soprano, soprano.generatedLyrics, { 0: "es" }))).toBe(true);
     });
 
     it("sings an English score in English (sinsy-languages 5.1)", () => {

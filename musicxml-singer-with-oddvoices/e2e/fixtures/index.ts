@@ -19,6 +19,11 @@ export const FIXTURES = {
     sixParts: fromHere("six-parts.musicxml"),
     /** One part, "Women", with two voices on one staff (4 s; voice 1 starts on C5, voice 2 on A4). */
     twoVoices: fromHere("two-voices.musicxml"),
+    /**
+     * One part, "Voice", with two verses and a repeat with two endings: 10 s as the repeat is written ("love comes home
+     * hope stays on now"), 6 s once through with one verse.
+     */
+    twoVerses: fromHere("two-verses.musicxml"),
     /** Well-formed XML that is not a MusicXML score. */
     notMusicXml: fromHere("not-musicxml.xml"),
     /** One part whose chords split into three levels. */

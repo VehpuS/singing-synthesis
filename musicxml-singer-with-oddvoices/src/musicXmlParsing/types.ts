@@ -187,7 +187,10 @@ export interface MusicXmlNoteEvent {
     time: number;
     partIdx: number;
     partName: string;
+    /** The measure's place in the order the measures are sung, repeats included. */
     measureIdx: number;
+    /** Its place in the written score, when a repeat makes that another one. */
+    writtenMeasureIdx?: number;
     voice: number;
     chordLevel: number;
     frequency?: number;

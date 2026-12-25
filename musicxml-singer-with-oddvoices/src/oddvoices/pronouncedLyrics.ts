@@ -5,7 +5,7 @@
 // sings it from X-SAMPA between slashes.
 
 import { EventType, type OddVoiceJSON } from "../oddVoiceJSON/oddVoiceHelpers";
-import { modifyLyricsForOddvoices } from "../oddVoiceJSON/lyricsHelpers";
+import { modifyLyricsForOddvoices, numberWord } from "../oddVoiceJSON/lyricsHelpers";
 import { NO_LYRICS_SYLLABLE } from "../oddVoiceJSON";
 import { isEnglish, syllablesOfUscore } from "../sinsyInput";
 import { xsampaSyllable } from "./ipaToXsampa";
@@ -36,8 +36,9 @@ export const pronunciationKey = (uscore: string): string => {
     return syllables.map(({ syllable, language }) => `${language}:${syllable}`).join(" ");
 };
 
-/** A syllable as oddvoices reads it today: its letters a to z, or "ah" when it has none. */
-const asWritten = (syllable: string) => modifyLyricsForOddvoices(syllable).trim() || NO_LYRICS_SYLLABLE;
+/** A syllable as oddvoices reads it today: its letters a to z, a small number's word, or "ah" when it has neither. */
+const asWritten = (syllable: string) =>
+    modifyLyricsForOddvoices(syllable).trim() || (numberWord(syllable) ?? NO_LYRICS_SYLLABLE);
 
 /**
  * The part's oddvoices input with its lyrics rebuilt from its uscore: English syllables as written, others as their
