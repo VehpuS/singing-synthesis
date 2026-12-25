@@ -1,4 +1,5 @@
 import { readScore } from "../components/App/readScore";
+import type { VerseChoice } from "../musicXmlParsing/playOrder";
 import type {
   ReadScoreResult,
   ScoreReaderRequest,
@@ -32,9 +33,10 @@ export const nextPaint = () =>
 const readOnPage = async (
   fileName: string,
   text: string,
+  verses?: VerseChoice,
 ): Promise<ReadScoreResult> => {
   await nextPaint();
-  return readScore(fileName, text);
+  return readScore(fileName, text, verses);
 };
 
 export type WorkerFactory = () => Worker;
@@ -67,10 +69,14 @@ export class ScoreReader {
     return !!this.createWorker && !this.broken;
   }
 
-  read(fileName: string, text: string): Promise<ReadScoreResult> {
+  read(
+    fileName: string,
+    text: string,
+    verses?: VerseChoice,
+  ): Promise<ReadScoreResult> {
     const worker = this.ensureWorker();
-    if (!worker) return readOnPage(fileName, text);
-    const request = { id: this.nextId++, fileName, text };
+    if (!worker) return readOnPage(fileName, text, verses);
+    const request = { id: this.nextId++, fileName, text, verses };
     return new Promise((resolve) => {
       this.pending.set(request.id, { request, resolve });
       worker.postMessage(request);
@@ -111,9 +117,8 @@ export class ScoreReader {
         `The score reader failed on ${pending.request.fileName}; reading it on the page`,
         response.failed,
       );
-      void readOnPage(pending.request.fileName, pending.request.text).then(
-        pending.resolve,
-      );
+      const { fileName, text, verses } = pending.request;
+      void readOnPage(fileName, text, verses).then(pending.resolve);
     }
   }
 
@@ -126,12 +131,17 @@ export class ScoreReader {
     const held = [...this.pending.values()];
     this.pending.clear();
     for (const { request, resolve } of held)
-      void readOnPage(request.fileName, request.text).then(resolve);
+      void readOnPage(request.fileName, request.text, request.verses).then(
+        resolve,
+      );
   }
 }
 
 let shared: ScoreReader | undefined;
 
 /** Reads a score off the page where it can (one shared worker for the app). */
-export const readScoreOffPage = (fileName: string, text: string) =>
-  (shared ??= new ScoreReader()).read(fileName, text);
+export const readScoreOffPage = (
+  fileName: string,
+  text: string,
+  verses?: VerseChoice,
+) => (shared ??= new ScoreReader()).read(fileName, text, verses);

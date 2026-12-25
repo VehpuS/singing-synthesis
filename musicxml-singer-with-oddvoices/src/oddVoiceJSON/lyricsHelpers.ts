@@ -3,6 +3,19 @@ export const LYRICS_TO_CONSIDER_AS_CONTINUATIONS = ["", "-", "_", "..."];
 export const VOWELS_WITHOUT_Y = ["a", "e", "i", "o", "u"];
 export const LETTERS_TO_CONSIDER_APPENDING = [...VOWELS_WITHOUT_Y, "h"];
 
+/** The number a lyric consists of ("2", or "2." and the like), of up to four digits; undefined for any other lyric. */
+export const numberLyric = (lyrics: string | undefined): string | undefined =>
+    /^[^\p{L}\p{N}]*([0-9]{1,4})[^\p{L}\p{N}]*$/u.exec(lyrics ?? "")?.[1];
+
+/**
+ * Numbers as oddvoices sings them, each on one syllable, since a note has room for one ("seven" would take the next
+ * note's too). Longer numbers have no such word.
+ */
+const NUMBER_WORDS = ["oh", "one", "two", "three", "four", "five", "six", "sev'n", "eight", "nine", "ten", "lev'n", "twelve"];
+
+/** A lyric that is a small number, as an English word on one syllable; undefined for any other lyric. */
+export const numberWord = (lyrics: string | undefined): string | undefined => NUMBER_WORDS[Number(numberLyric(lyrics) ?? NaN)];
+
 export const modifyLyricsForOddvoices = (lyrics: string): string => {
     let modifiedLyrics = lyrics;
     // Remove all non-alphabetic characters except whitespace, hyphens and apostrophes

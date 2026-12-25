@@ -132,8 +132,8 @@ All commands run in `musicxml-singer-with-oddvoices`. Follow `openspec/changes/C
   - Fixed: `findSungLyrics` (`src/oddVoiceJSON/verses.ts`) picks each voice's first verse. Where the first verse has nothing for a whole measure or more (a refrain or a second ending written in another verse's line), that passage sings the first verse it has. Known limit: a first-verse melisma over a whole measure where another verse has words sings those words there. Tests in `src/oddVoiceJSON/tests/verses.test.ts`.
 - [x] F.16 A lyric that is only a number (`<text>2</text>`, counting songs) makes the whole score "not a MusicXML score this app can read": the XML parser returns numbers for such text and `musicXMLToEvents` calls `trim()` on it. Seen while fixing F.14. Likely fix: `parseTagValue: false` in `src/musicXmlParsing/xmlHelpers.ts` with the numeric fields (voice) parsed where they are read, or a `String()` around lyric text.
   - Fixed: the parser leaves all text as text (`parseTagValue: false`), and divisions, durations and voices are turned into numbers where they are read. The words "true" and "false" broke a score the same way. A lyric with no letters ("2") is sung "ah" on both engines; on oddvoices such a lyric, or a lone "?", used to take the next note's word. Tests in `src/oddVoiceJSON/tests/numberLyrics.test.ts`.
-- [ ] F.17 Choose which verse to sing (or sing them one after the other). F.15 always sings the first; the guide says to type another verse's words in Edit lyrics.
-- [ ] F.18 Sing a number as its word in the lyrics' language ("2" as "two" or "zwei") instead of "ah". One-syllable numbers fit a note; "7" and "11" to "19" in English don't.
+- [x] F.17 Choose which verse to sing (or sing them one after the other). F.15 always sings the first. Done in the change `sing-repeats-and-verses`, with repeats sung in full.
+- [x] F.18 Sing a number as its word in the lyrics' language ("2" as "two" or "zwei") instead of "ah". One-syllable numbers fit a note; "7" and "11" to "19" in English don't. Done in `sing-repeats-and-verses` (its Decision 4).
 
 ## Workflow follow-up
 

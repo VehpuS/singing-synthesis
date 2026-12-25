@@ -40,7 +40,7 @@ Every way of opening a score (Upload, drop on desktop, the samples, `?sample=` l
 
 `load_score_from_url` reads the downloaded bytes the same way (with its 5 MB download limit); `load_musicxml` takes uncompressed text only. See the `open-compressed-mxl` OpenSpec change.
 
-When a score writes several verses under the same notes, each voice sings its first (`src/oddVoiceJSON/verses.ts`). A note that only a later verse has a word for holds the word before it, except in a passage where the first verse has nothing for a whole measure or more, such as a refrain or a second ending: that is sung with the first verse written there.
+The measures are then put in the order they are sung (`src/musicXmlParsing/playOrder.ts`): repeats, first and second endings, da capo, dal segno, coda and fine are followed, and a repeated passage with more verses than two is sung once for each (unless the score says how often). Each time through takes its own verse (`src/oddVoiceJSON/verses.ts`); a note that this verse has no word for holds the word before it, except in a passage where the verse has nothing for a whole measure or more, such as a refrain, which is sung with the words it has. With several verses, **Verses** above the parts (`src/components/ScoreVersesControl`) sings one of them once through, or all of them, by reading the score again. The score view stays as written. See the `sing-repeats-and-verses` OpenSpec change.
 
 ## How synthesis works (performance notes)
 

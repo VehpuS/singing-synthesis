@@ -4,7 +4,8 @@ import { filter, forEach } from "lodash";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { appStatus } from "../StatusArea/appStatus";
 import { useGenerateAudio } from "./useGenerateAudio";
-import { withLyricsLanguage, type ScoreParts } from "./readScore";
+import type { VerseChoice } from "../../musicXmlParsing/playOrder";
+import { withLyricsLanguage, type ScoreParts, type ScoreVerses } from "./readScore";
 import { readScoreFile, ScoreFileError } from "../../scoreFiles";
 import { readScoreOffPage } from "../../scoreReading";
 
@@ -48,6 +49,9 @@ export const useSinger = () => {
     language: string;
     guessed: boolean;
   }>();
+
+  // How a score with several verses is sung (sing-repeats-and-verses); undefined for a score with one.
+  const [scoreVerses, setScoreVersesState] = React.useState<ScoreVerses>();
 
   // Goes up with each new score, so playback stops and releases the previous score's parts.
   const [scoreVersion, setScoreVersion] = React.useState(0);
@@ -125,6 +129,7 @@ export const useSinger = () => {
           language: result.lyricsLanguage,
           guessed: true,
         });
+        setScoreVersesState(result.verses);
         // In the same commit as the parts, so the skeletons are replaced by them.
         setReadingScore(null);
       });
@@ -144,6 +149,7 @@ export const useSinger = () => {
     setRawFile("");
     setCustomVoicePerPart([]);
     setScoreLanguageState(undefined);
+    setScoreVersesState(undefined);
     setReadingScore(null);
     setUploadError(null);
   }, [resetForNewScore]);
@@ -188,6 +194,30 @@ export const useSinger = () => {
       );
     },
     [scoreLanguage],
+  );
+
+  /**
+   * Sings a score with several verses another way: its parts are read again from the score, so lyrics the user edited go,
+   * while voices, languages and the mix stay. The parts keep their audio until they are sung again.
+   */
+  const setScoreVerses = React.useCallback(
+    async (choice: VerseChoice) => {
+      const load = ++latestLoad.current;
+      const result = await readScoreOffPage("score", rawFile, choice);
+      // Another score was chosen meanwhile; or, never expected of a score that is open, it can't be read.
+      if (load !== latestLoad.current || "error" in result) return;
+      setScoreVersesState(result.verses);
+      setOddVoiceOutputs((current) =>
+        result.parts.map((part, i) => {
+          const override = current[i]?.lyricsLanguageOverride;
+          if (override) return withLyricsLanguage(part, override, override);
+          return scoreLanguage && scoreLanguage.language !== part.lyricsLanguage
+            ? withLyricsLanguage(part, scoreLanguage.language)
+            : part;
+        }),
+      );
+    },
+    [rawFile, scoreLanguage],
   );
 
   // Synthesis runs in a web worker; generateAudioForPart skips parts whose input hasn't changed. A score can be listed
@@ -268,6 +298,9 @@ export const useSinger = () => {
     scoreLanguage,
     setScoreLanguage,
     setPartLanguage,
+    /** How a score with several verses is sung, and the other ways it can be; undefined for a score with one. */
+    scoreVerses,
+    setScoreVerses,
     status,
   };
 };

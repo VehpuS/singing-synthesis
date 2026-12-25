@@ -29,6 +29,7 @@ import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { ScoreLanguageControl } from "../LanguageDialog/ScoreLanguageControl";
+import { ScoreVersesControl } from "../ScoreVersesControl";
 import { ScorePane } from "../ScorePane";
 import { ScoreAppearanceControl } from "../ScorePane/ScoreAppearanceControl";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
@@ -43,7 +44,11 @@ import {
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
 import { useSinger, type LoadOutcome } from "./useSinger";
 import { useSampleLink } from "./useSampleLink";
-import { lyricsWords, wordsFollowLanguage } from "./readScore";
+import {
+  hasEditedLyrics,
+  lyricsWords,
+  wordsFollowLanguage,
+} from "./readScore";
 import { CHOIR_SAMPLE, type SampleScore } from "../../samples";
 import { AgentTools } from "../../agentTools/AgentTools";
 import { HelpDialog } from "../../help/HelpDialog";
@@ -314,6 +319,13 @@ function App() {
                   language={singer.scoreLanguage.language}
                   guessed={singer.scoreLanguage.guessed}
                   onChange={singer.setScoreLanguage}
+                />
+              )}
+              {singer.scoreVerses && (
+                <ScoreVersesControl
+                  verses={singer.scoreVerses}
+                  editedLyrics={oddVoiceOutputs.some(hasEditedLyrics)}
+                  onChange={(choice) => void singer.setScoreVerses(choice)}
                 />
               )}
               {map(oddVoiceOutputs, (oddVoiceOutput, i) => (

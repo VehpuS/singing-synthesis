@@ -18,11 +18,9 @@ export const note = (step: string, ...lyrics: string[]) =>
 export const chordNote = (step: string) => note(step).replace("<note>", "<note><chord/>");
 export const REST = "<note><rest/><duration>1</duration><voice>1</voice></note>";
 
-/** The parts of a one-part score with these measures, at the default 120 bpm: half a second a beat. */
-export const readMeasures = (...measures: string[][]) =>
-    createSplitOddVoiceJsonInputsFromMusicXml(
-        parseXmlText(
-            `<?xml version="1.0" encoding="UTF-8"?>
+/** The MusicXML text of a one-part score with these measures, at the default 120 bpm: half a second a beat. */
+export const scoreText = (...measures: string[][]) =>
+    `<?xml version="1.0" encoding="UTF-8"?>
 <score-partwise version="3.1">
 <part-list><score-part id="P1"><part-name>Soprano</part-name></score-part></part-list>
 <part id="P1">
@@ -35,9 +33,12 @@ ${notes.join("\n")}
     )
     .join("\n")}
 </part>
-</score-partwise>`
-        )
-    ).map(({ output, splitParams, unparsedPartEvents }) => ({
+</score-partwise>`;
+
+/** What both engines are given for each part of such a score. */
+export const readMeasures = (...measures: string[][]) => {
+    const parts = createSplitOddVoiceJsonInputsFromMusicXml(parseXmlText(scoreText(...measures)));
+    return parts.map(({ output, splitParams, unparsedPartEvents }) => ({
         lyrics: output.lyrics,
         events: output.events,
         /** [seconds, Hz] of each pitch the voice moves to. */
@@ -48,6 +49,7 @@ ${notes.join("\n")}
         starts: output.events.filter((e) => e.type === EventType.NoteOn).map((e) => e.time),
         uscore: generateUscoreForSplit({ splitParams, noteEvents: unparsedPartEvents.noteEvents }).split("\n").slice(1),
     }));
+};
 
 /** The parts of a one-measure score. */
 export const read = (...notes: string[]) => readMeasures(notes);

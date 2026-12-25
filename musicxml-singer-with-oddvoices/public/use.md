@@ -47,7 +47,7 @@ Lyrics that aren't in English are sung in their language by whichever voice the 
 - For one part: open the part's **More actions** menu (⋮) and choose **Lyrics language**.
 - For one word, such as a Spanish line in an English song: open **Edit lyrics** on a part sung in another language, then under **Language of each word**, tap the word and pick its language.
 
-If the score has several verses under the same notes, the first is sung. To hear another, type its words in **Edit lyrics**.
+Repeats are sung in full, each time with its own verse. When the score has several verses, **Verses** above the parts sings all of them one after another, or just one. Changing it puts the score's own lyrics back.
 
 **Edit lyrics** also changes the words: edit the text and choose **Save**, and the part is sung again. **Restore generated lyrics** brings back the lyrics from the score.
 

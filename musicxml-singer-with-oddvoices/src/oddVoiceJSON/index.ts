@@ -35,9 +35,11 @@ import {
     LYRICS_TO_CONSIDER_AS_CONTINUATIONS,
     LETTERS_TO_CONSIDER_APPENDING,
     modifyLyricsForOddvoices,
+    numberWord,
     VOWELS_WITHOUT_Y,
 } from "./lyricsHelpers";
 import { findSungLyrics } from "./verses";
+import { type PlayedMeasure, readPlayOrder } from "../musicXmlParsing/playOrder";
 import {
     MeasureSound,
     MusicXmlJson,
@@ -144,8 +146,10 @@ const parseTempoChangesFromMeasureChild = ({
     };
 };
 
+/** What the notes, tempo changes and words of a score sound like, in the order its measures are sung. */
 export const musicXMLToEvents = (
-    parsedMusicXml: MusicXmlJson
+    parsedMusicXml: MusicXmlJson,
+    playedMeasures: PlayedMeasure[] = readPlayOrder(parsedMusicXml).measures
 ): {
     noteEvents: MusicXmlNoteEvent[];
     tempoEvents: MusicXmlTempoEvent[];
@@ -171,18 +175,21 @@ export const musicXMLToEvents = (
     );
     const allPartMeasures = findAllChildrenByTagName<"part">(scorePartwise, "part");
 
-    const allPartsMeasures = map(
-        allPartMeasures,
-        (part) => findAllChildrenByTagName(part, "measure") as unknown as Measure[]
-    );
+    // From here on `measureIdx` counts the measures as they are sung, repeats included.
+    const allPartsMeasures = map(allPartMeasures, (part) => {
+        const written = findAllChildrenByTagName(part, "measure") as unknown as Measure[];
+        return map(playedMeasures, ({ measureIdx }) => written[measureIdx]);
+    });
 
-    const sungLyricsPerPart = map(allPartsMeasures, findSungLyrics);
+    const sungLyricsPerPart = map(allPartsMeasures, (measures) => findSungLyrics(measures, map(playedMeasures, "verse")));
 
     const tempoEvents: MusicXmlTempoEvent[] = [];
     const noteEvents: MusicXmlNoteEvent[] = [];
     const lyricsEvents: MusicXmlLyricsEvent[] = [];
 
-    const numMeasures = Math.max(...map(allPartsMeasures, (measuresInPart) => measuresInPart.length));
+    const numMeasures = playedMeasures.length;
+    // The tempo and divisions each part had when a written measure was first sung, for going back to it.
+    const stateAtFirst = map(allPartMeasures, () => new Map<number, { tempo: number; divisions: number }>());
 
     const partChordLyricsTexts: Dictionary<string> = {};
 
@@ -220,6 +227,12 @@ export const musicXMLToEvents = (
                 0
             );
             const timeElapsedPerPartAndVoice: Dictionary<Dictionary<number>> = {};
+            const writtenIdx = playedMeasures[measureIdx].measureIdx;
+            const goesBack = measureIdx > 0 && writtenIdx <= playedMeasures[measureIdx - 1].measureIdx;
+            const stateThere = goesBack ? stateAtFirst[partIdx]?.get(writtenIdx) : undefined;
+            if (stateThere) {
+                tempoEvents.push({ time: timeElapsedAtStartOfMeasure, partIdx, partName, measureIdx, ...stateThere });
+            }
             let currentDivisions =
                 findLast(tempoEvents, (e) => e.measureIdx <= measureIdx && !isNaN(Number(e.tempo)))?.divisions ?? 1;
 
@@ -227,6 +240,9 @@ export const musicXMLToEvents = (
             let currentTempo =
                 findLast(tempoEvents, (e) => e.measureIdx <= measureIdx && !isNaN(Number(e.tempo)))?.tempo ??
                 DEFAULT_TEMPO;
+            if (stateAtFirst[partIdx] && !stateAtFirst[partIdx].has(writtenIdx)) {
+                stateAtFirst[partIdx].set(writtenIdx, { tempo: currentTempo, divisions: currentDivisions });
+            }
 
             const currentChordDurationPerPartAndVoice: Dictionary<Dictionary<number>> = {};
             let currChordLvl = 1;
@@ -433,7 +449,7 @@ export const musicXMLToEvents = (
                             isUnpitched !== lastPartVoiceChordIsUnpitched;
 
                         // At most one: a score's verses are never sung together.
-                        forEach(compact([sungLyricsPerPart[partIdx]?.get(measureChild)]), (lyricEl) => {
+                        forEach(compact([sungLyricsPerPart[partIdx]?.[measureIdx]?.get(measureChild)]), (lyricEl) => {
                             const textEl = findChildByTagName(lyricEl, "text");
                             if (!textEl) {
                                 console.log("No text in the lyric", { lyricEl });
@@ -682,6 +698,10 @@ export const musicXMLToEvents = (
             });
         }
     }
+    forEach(noteEvents, (event) => {
+        const writtenIdx = playedMeasures[event.measureIdx].measureIdx;
+        if (writtenIdx !== event.measureIdx) event.writtenMeasureIdx = writtenIdx;
+    });
     return {
         noteEvents,
         tempoEvents,
@@ -730,12 +750,12 @@ export const generateOddVoiceJsonForSplit = ({
             e.chordLevel === splitParams.chordLevel
     );
     // A part with no words at all is sung on "ah", one syllable per note, instead of staying silent.
-    // So is each syllable with no letters oddvoices can read ("2", or another alphabet), so every note still has a
-    // syllable and the words after it stay on their own notes.
+    // So is each syllable with no letters oddvoices can read (another alphabet, a "?"), so every note still has a
+    // syllable and the words after it stay on their own notes. A small number is sung as its word.
     const splitNoteEvents = splitHasNoLyrics(scoreNoteEvents)
         ? map(scoreNoteEvents, (e) => (e.isRest ? e : { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}`, lyricsChanged: true }))
         : map(scoreNoteEvents, (e) =>
-              !e.isRest && isUnreadableSyllable(e.lyrics) ? { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}` } : e
+              !e.isRest && isUnreadableSyllable(e.lyrics) ? { ...e, lyrics: ` ${numberWord(e.lyrics) ?? NO_LYRICS_SYLLABLE}` } : e
           );
 
     partJson.lyrics = modifyLyricsForOddvoices(
@@ -825,7 +845,8 @@ export const generateOddVoiceJsonForSplit = ({
 };
 
 export const createSplitOddVoiceJsonInputsFromMusicXml = (
-    parsedMusicXml: MusicXmlJson
+    parsedMusicXml: MusicXmlJson,
+    playedMeasures?: PlayedMeasure[]
 ): Array<{
     output: OddVoiceJSON;
     splitParams: SplitParams;
@@ -855,7 +876,7 @@ export const createSplitOddVoiceJsonInputsFromMusicXml = (
         )
     );
 
-    const parsedEvents = musicXMLToEvents(parsedMusicXml);
+    const parsedEvents = musicXMLToEvents(parsedMusicXml, playedMeasures);
     return map(splitsToGenerate, (splitParams: SplitParams) => {
         const splitNoteEvents = filter(
             parsedEvents?.noteEvents,

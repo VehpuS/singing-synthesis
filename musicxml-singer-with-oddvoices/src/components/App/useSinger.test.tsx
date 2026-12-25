@@ -96,6 +96,66 @@ describe("useSinger loadScore", () => {
   });
 });
 
+describe("useSinger verses (sing-repeats-and-verses)", () => {
+  const twoVerses = () =>
+    fs.readFileSync(
+      resolve(__dirname, "../../../e2e/fixtures/two-verses.musicxml"),
+      "utf8",
+    );
+  const lyrics = (singer: ReturnType<typeof useSinger>) =>
+    singer.oddVoiceOutputs[0].output.lyrics;
+
+  it("sings another verse, keeping the voice and the chosen language", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadScore("two-verses.musicxml", twoVerses());
+    });
+    expect(result.current.scoreVerses?.choice).toBe("every");
+    expect(lyrics(result.current)).toBe("love comes home hope stays on now");
+    act(() => {
+      result.current.setCustomVoicePerPart([Voice.sinsy]);
+      result.current.setScoreLanguage("es");
+    });
+    const version = result.current.scoreVersion;
+    await act(() => result.current.setScoreVerses(2));
+    expect(result.current.scoreVerses?.choice).toBe(2);
+    expect(lyrics(result.current)).toBe("hope stays on now");
+    expect(result.current.oddVoiceOutputs[0].lyricsLanguage).toBe("es");
+    expect(result.current.customVoicePerPart).toEqual([Voice.sinsy]);
+    // Not a new score: playback keeps the mix.
+    expect(result.current.scoreVersion).toBe(version);
+  });
+
+  it("keeps a part's own language", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadScore("two-verses.musicxml", twoVerses());
+    });
+    act(() => result.current.setPartLanguage(0, "de"));
+    await act(() => result.current.setScoreVerses(1));
+    expect(result.current.oddVoiceOutputs[0]).toMatchObject({
+      lyricsLanguage: "de",
+      lyricsLanguageOverride: "de",
+    });
+  });
+
+  it("has no verses to choose for a score with one, or once the score is closed", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadScore("two-verses.musicxml", twoVerses());
+    });
+    act(() => result.current.closeScore());
+    expect(result.current.scoreVerses).toBeUndefined();
+    await act(async () => {
+      await result.current.loadScore(
+        "satb-short.musicxml",
+        sample("satb-short.musicxml"),
+      );
+    });
+    expect(result.current.scoreVerses).toBeUndefined();
+  });
+});
+
 describe("useSinger loading state (score-loading-skeleton)", () => {
   it("names the score being read from the moment it is chosen until its parts are listed", async () => {
     const { result } = renderHook(() => useSinger());
