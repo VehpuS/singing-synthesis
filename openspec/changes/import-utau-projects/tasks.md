@@ -1,0 +1,43 @@
+# Tasks: Open UTAU and OpenUtau songs
+
+Plan only: nothing here starts until the user approves it. Two choices are his: the package in design Decision 2 (js-yaml, recommended, or a reader of our own), and whether rounded timing (Decision 4) sounds right in the spike's samples.
+
+Each numbered section is one PR. Test songs are written for this repo; no one else's song goes in it.
+
+## 1. From a song to MusicXML (no visible change)
+
+- [ ] 1.1 The song model and `toMusicXml.ts` (Decision 3): bars from time signatures, notes cut at bar lines and tied, dots and triplets, clef, key and spelling, tempo changes inside a note, escaped text, part names. Unit tests read the result back with `readScore`: pitches, times, words and tempo match the model; every bar adds up.
+- [ ] 1.2 Rounding (Decision 4). Unit tests: a song on the grid is unchanged, triplets survive, a hand-timed song gets sixteenths with no note lost and no overlap.
+- [ ] 1.3 `lyrics.ts` (Decision 5): brackets, sound pairs, kana, "ん", pinyin, splitting over "+", dividing the last note, holds. Unit tests: tables for kana and for 100 or so English words, and one check that every part's `noteOn` count equals its syllables.
+
+## 2. Reading the files (no visible change)
+
+- [ ] 2.1 `readUst`: sections, rests, tempo on notes, decimal comma, `Charset=`, UTF-8 and Shift-JIS, the previous and next note sections UTAU writes for plugins. Unit tests, with a small Shift-JIS file as bytes.
+- [ ] 2.2 `readUstx`, with the package chosen in Decision 2 (installing it needs the user's yes): versions before and after 0.6, several parts on one track, muted and empty tracks, overlaps, what was left out, lyrics that look like numbers or booleans. Unit tests.
+- [ ] 2.3 Hostile and damaged input: a cut-off file, huge lengths and positions, tempo 0, a pitch out of range, deep nesting and repeated YAML aliases, a file over the limit. Each ends in a `ScoreFileError` quickly.
+
+## 3. Open them in the app (the release)
+
+- [ ] 3.1 `scoreTextFromBytes` recognises both formats and loads the module on demand (Decision 1); messages and the left-out line (Decision 6). Unit tests in `useSinger.test.tsx`; check in `vite build` that the reader is its own chunk and the main chunk doesn't grow by more than 1 KB.
+- [ ] 3.2 `load_score_from_url` opens both. Unit tests in `AgentTools.test.tsx`.
+- [ ] 3.3 Browser scenarios, fast lane: upload one of each at the three viewports, drop one on desktop, upload a damaged one with a score loaded. axe on the left-out line. Full lane: one short song sung on Air and on Sinsy, checking pitch and length as `score-audio-pipeline` does.
+
+## 4. Say so (after section 5 passes)
+
+- [ ] 4.1 The guide, `use.md`, the empty state, `content.ts`, the tool descriptions, a new skill version, `npm run agent-docs`, and "How a score is read" in the README (Decision 7).
+- [ ] 4.2 Draft a reply to issue 88 for the user, and close it once he has posted or approved it.
+
+## 5. Manual checks (the user, on the live site after section 3)
+
+- [ ] 5.1 iPhone, Safari and the Home Screen app: pick a .ustx and a .ust from Files. Neither is greyed out, and the parts appear.
+- [ ] 5.2 Android, Chrome: the same from the file picker.
+- [ ] 5.3 A project saved by today's OpenUtau, and a .ust saved by UTAU itself (Shift-JIS). Iepre may have files to offer.
+- [ ] 5.4 Listen to one English and one Japanese song on Air and on Sinsy.
+
+## Follow-ups
+
+- [ ] F.1 Ordinary MusicXML has the same problem as Decision 5's step 5: a word of two syllables on one note ("heaven", "every") makes OddVoices sing its second syllable on the next note, and every later word in the part comes one note late. Checked with the live engine in the spike. The fix belongs in the oddvoices input (`generateOddVoiceJsonForSplit`), for all scores.
+- [ ] F.2 Air slides between pitches and doesn't reach the written pitch on notes under 0.2 s (median error 0.7 of a semitone in the spike's fast song). Look at a shorter slide for short notes.
+- [ ] F.3 Pitch bends and vibrato on OddVoices voices, from `pitch`, `vibrato` and the `pitd` curve, as `setTargetFrequency` events.
+- [ ] F.4 Sing hand-timed songs at their original times while the score shows rounded ones.
+- [ ] F.5 Choose which tracks to load from a project with many doubled tracks (one test song has seven).
