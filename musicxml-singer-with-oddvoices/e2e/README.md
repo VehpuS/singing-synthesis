@@ -61,7 +61,8 @@ Reports and traces are uploaded as artifacts when a job fails.
 
 On a pull request, the list of checks has one line for each kind of test: "Type check and lint", "Unit tests", "Build
 WebAssembly modules and app, Sinsy smoke test", and the two browser lanes. For the counts, open any of them and choose
-**Summary** at the top left. That page has a section for each kind of test:
+**Summary** at the top left. That page has a section for each kind of test, below the diagram and the annotations (you
+need to be signed in to GitHub to see them):
 
 - **Unit tests:** passed, failed and skipped by folder (`src/oddVoiceJSON`, `src/components`…); open "Every test file"
   for each file.
