@@ -404,6 +404,13 @@ export class AppPage {
     await this.page.getByRole("option", { name: option, exact: true }).click();
   }
 
+  /** The line above the parts that says what the app left out of a song from a singing editor. */
+  get importNote(): Locator {
+    return this.page
+      .getByRole("status")
+      .filter({ hasText: "Opened with its notes and words." });
+  }
+
   /** The dialog that asks before edited lyrics are replaced by another choice of verses. */
   get replaceLyricsDialog(): Locator {
     return this.page.getByRole("dialog", { name: "Replace your lyrics?" });

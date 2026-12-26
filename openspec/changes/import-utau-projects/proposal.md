@@ -10,7 +10,7 @@ One person has asked so far, so this change is kept small: the notes and words, 
 
 ## What Changes
 
-- `readScoreFile` recognises a `.ust` or `.ustx` file by its content and turns it into MusicXML text, in a module loaded only when such a file arrives (as the .mxl reader is). Everything after that (parts, mixer, voices, lyric editing, score view, WAV export) is unchanged.
+- `openScoreFile` recognises a `.ust` or `.ustx` file by its content and turns it into MusicXML text, in a module loaded only when such a file arrives (as the .mxl reader is). Everything after that (parts, mixer, voices, lyric editing, score view, WAV export) is unchanged.
 - Kept from the file: tracks as parts with their names, notes, rests, tempo changes, time signatures, key, words, and the language OpenUtau's phonemizer names.
 - Words are written one syllable per note: English words over "+" notes are split, Japanese in Latin letters becomes kana, and sound-pair lyrics ("a か") become the syllable.
 - Songs timed by hand are rounded to sixteenth notes, so the score can be read.

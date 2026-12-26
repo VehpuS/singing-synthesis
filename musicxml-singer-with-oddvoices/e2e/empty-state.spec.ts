@@ -110,11 +110,11 @@ test("desktop: a MusicXML file dropped anywhere on the page loads like an upload
     }, text);
     const target = page.getByRole("banner"); // anywhere, not only the empty state's box
     await target.dispatchEvent("dragenter", { dataTransfer: transfer });
-    await expect(page.getByText("Drop the MusicXML file to load it")).toBeVisible();
+    await expect(page.getByText("Drop the file to load it")).toBeVisible();
     await target.dispatchEvent("dragover", { dataTransfer: transfer });
     await target.dispatchEvent("drop", { dataTransfer: transfer });
 
-    await expect(page.getByText("Drop the MusicXML file to load it")).toHaveCount(0);
+    await expect(page.getByText("Drop the file to load it")).toHaveCount(0);
     await app.expectPartNames(["Women, voice 1", "Women, voice 2"]);
     await app.waitAllReady();
     expect(errors).toEqual([]);

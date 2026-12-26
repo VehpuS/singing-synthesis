@@ -40,6 +40,10 @@ export const SCORE_OUTPUT_SCHEMA = {
             },
             required: ["code", "name", "guessed"],
         },
+        import_note: {
+            type: "string",
+            description: "Present when the open song came from a singing editor and the app left something out of it",
+        },
         parts: {
             type: "array",
             items: {
