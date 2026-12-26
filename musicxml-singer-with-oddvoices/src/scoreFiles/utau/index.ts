@@ -5,8 +5,8 @@ import { toMusicXml } from "./toMusicXml";
 
 /**
  * A song from UTAU or OpenUtau as MusicXML text, the way .mxl files are unpacked, so everything after opening a file
- * stays as it is (openspec/changes/import-utau-projects, Decision 1). Its readers and the app don't use it yet
- * (sections 2 and 3).
+ * stays as it is (openspec/changes/import-utau-projects, Decision 1). `readUst` and `readUstx` give the song. The app
+ * doesn't open these files yet (section 3).
  */
 export const songToMusicXml = (song: Song): string => {
     const rounded = roundSong({

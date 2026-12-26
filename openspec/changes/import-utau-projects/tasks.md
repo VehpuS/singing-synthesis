@@ -17,9 +17,9 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 
 ## 2. Reading the files (no visible change)
 
-- [ ] 2.1 `readUst`: sections, rests, tempo on notes, decimal comma, `Charset=`, UTF-8 and Shift-JIS, the previous and next note sections UTAU writes for plugins. Unit tests, with a small Shift-JIS file as bytes.
-- [ ] 2.2 `readUstx`, with js-yaml (Decision 2): versions before and after 0.6, several parts on one track, muted and empty tracks, overlaps, what was left out, lyrics that look like numbers or booleans. Unit tests.
-- [ ] 2.3 Hostile and damaged input: a cut-off file, huge lengths and positions, tempo 0, a pitch out of range, deep nesting and repeated YAML aliases, a file over the limit. Each ends in a `ScoreFileError` within a second, by the bounds in Decision 2.
+- [x] 2.1 `readUst`: sections, rests, tempo on notes, decimal comma, `Charset=`, UTF-8 and Shift-JIS, the previous and next note sections UTAU writes for plugins. Unit tests, with a small Shift-JIS file as bytes.
+- [x] 2.2 `readUstx`, with js-yaml (Decision 2): versions before and after 0.6, several parts on one track, muted and empty tracks, overlaps, what was left out, lyrics that look like numbers or booleans. Unit tests.
+- [x] 2.3 Hostile and damaged input: a cut-off file, huge lengths and positions, tempo 0, a pitch out of range, deep nesting and repeated YAML aliases, a file over the limit. Each ends in a `ScoreFileError` within a second, by the bounds in Decision 2.
 
 ## 3. Open them in the app (the release)
 
@@ -47,3 +47,4 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 - [ ] F.4 Sing hand-timed songs at their original times while the score shows rounded ones.
 - [ ] F.5 Choose which tracks to load from a project with many doubled tracks (one test song has seven).
 - [ ] F.6 Beams for eighths and shorter in imported songs, if the unbeamed score view proves hard to read.
+- [ ] F.7 Reading a very long song is slow, for MusicXML too: 1,000 notes take 0.2 s in `readScore` and 8,000 take 2 s, since each measure looks through every note so far. It runs in the score reader worker, so the page stays usable, but a song near the 50,000-note limit would take minutes.

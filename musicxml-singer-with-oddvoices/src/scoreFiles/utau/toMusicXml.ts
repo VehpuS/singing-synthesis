@@ -19,6 +19,10 @@ interface Bar extends Omit<TimeSignature, "bar"> {
     start: number;
     end: number;
     isNewSignature: boolean;
+    /** The tempo changes at its start or inside it. */
+    tempos: Tempo[];
+    /** The tempo it starts with, unless one changes there. */
+    tempoBefore?: number;
 }
 
 /** Average pitches below A3 are written in the bass clef. */
@@ -41,16 +45,28 @@ const printable = (text: string): string =>
     text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|\p{Surrogate}/gu, "");
 const escaped = (text: string): string => printable(text).replace(/[&<>"]/g, (char) => ESCAPES[char]);
 
-/** Bars up to the one the song ends in, each with its time signature. */
-const barsUntil = (end: number, signatures: readonly TimeSignature[]): Bar[] => {
+/** Bars up to the one the song ends in, each with its time signature and its tempos (in order of time). */
+const barsUntil = (end: number, signatures: readonly TimeSignature[], tempos: readonly Tempo[]): Bar[] => {
     const bars: Bar[] = [];
     let current = DEFAULT_SIGNATURE;
+    let nextTempo = 0;
     for (let start = 0; bars.length === 0 || start < end; start = bars[bars.length - 1].end) {
         const next = signatures.filter(({ bar }) => bar === bars.length).pop() ?? current;
         const isNewSignature = bars.length === 0 || next.beats !== current.beats || next.beatType !== current.beatType;
         const { beats, beatType } = next;
         current = { beats, beatType };
-        bars.push({ start, end: start + (TICKS_PER_WHOLE * beats) / beatType, beats, beatType, isNewSignature });
+        const barEnd = start + (TICKS_PER_WHOLE * beats) / beatType;
+        const first = nextTempo;
+        while (nextTempo < tempos.length && tempos[nextTempo].at < barEnd) nextTempo++;
+        bars.push({
+            start,
+            end: barEnd,
+            beats,
+            beatType,
+            isNewSignature,
+            tempos: tempos.slice(first, nextTempo),
+            tempoBefore: tempos[first - 1]?.bpm,
+        });
     }
     return bars;
 };
@@ -105,18 +121,17 @@ const tupletMarks = (values: readonly Written[]): Map<Written, "start" | "stop">
     return marks;
 };
 
-const partXml = (id: string, { notes }: SungTrack, bars: Bar[], tempos: Tempo[], fifths: number, isFirst: boolean) => {
+const partXml = (id: string, { notes }: SungTrack, bars: Bar[], fifths: number, isFirst: boolean) => {
     const averagePitch = notes.reduce((sum, { pitch }) => sum + pitch, 0) / notes.length;
     const clef = averagePitch < BASS_CLEF_BELOW ? "<sign>F</sign><line>4</line>" : "<sign>G</sign><line>2</line>";
     let nextNote = 0;
-    let nextTempo = 0;
 
     const barXml = (bar: Bar, i: number): string => {
         // What sounds in the bar, note or rest, cut where the tempo changes.
         const spans: Array<{ start: number; end: number; note?: SungNote }> = [];
         let at = bar.start;
         const add = (end: number, note?: SungNote) => {
-            const cuts = tempos.map((tempo) => tempo.at).filter((time) => time > at && time < end);
+            const cuts = bar.tempos.map((tempo) => tempo.at).filter((time) => time > at && time < end);
             for (const cut of [...cuts, end]) {
                 if (cut > at) spans.push({ start: at, end: cut, note });
                 at = Math.max(at, cut);
@@ -170,16 +185,16 @@ const partXml = (id: string, { notes }: SungTrack, bars: Bar[], tempos: Tempo[],
             i === 0 ? `<clef>${clef}</clef>` : "",
         ].join("");
         // A bar the tempo changes inside starts with the tempo it has until then, for the parts read after this one.
-        const changesInside = tempos.some((tempo) => tempo.at > bar.start && tempo.at < bar.end);
-        const before = tempos.filter((tempo) => tempo.at < bar.start).pop();
+        const changesInside = bar.tempoBefore !== undefined && bar.tempos.length > 0 && bar.tempos[0].at > bar.start;
         const content = [
             attributes && `<attributes>${attributes}</attributes>`,
-            changesInside && before && tempos[nextTempo].at > bar.start ? tempoXml(before.bpm, false) : "",
+            changesInside ? tempoXml(bar.tempoBefore!, false) : "",
         ];
+        let nextTempo = 0;
         for (const { note, values } of written) {
             for (const value of isWholeBarRest ? [{ start: 0, length: bar.end - bar.start }] : values) {
-                while (nextTempo < tempos.length && tempos[nextTempo].at <= bar.start + value.start) {
-                    content.push(tempoXml(tempos[nextTempo++].bpm, isFirst));
+                while (nextTempo < bar.tempos.length && bar.tempos[nextTempo].at <= bar.start + value.start) {
+                    content.push(tempoXml(bar.tempos[nextTempo++].bpm, isFirst));
                 }
                 content.push(valueXml(value, note));
             }
@@ -211,8 +226,7 @@ export const toMusicXml = (song: Omit<Song, "tracks"> & { tracks: readonly SungT
         .map(({ name, notes }, i) => ({ name: printable(name).replace(/\s+/g, " ").trim() || `Track ${i + 1}`, notes }))
         .filter(({ notes }) => notes.length > 0);
     const end = Math.max(0, ...tracks.map(({ notes }) => endOf(notes[notes.length - 1])));
-    const bars = barsUntil(end, song.timeSignatures);
-    const tempos = tempoChanges(song.tempos).filter(({ at }) => at < bars[bars.length - 1].end);
+    const bars = barsUntil(end, song.timeSignatures, tempoChanges(song.tempos));
     const fifths = FIFTHS[song.key ?? 0] ?? 0;
     const title = song.title?.trim();
     return [
@@ -224,7 +238,7 @@ export const toMusicXml = (song: Omit<Song, "tracks"> & { tracks: readonly SungT
             (name, i) => `<score-part id="P${i + 1}"><part-name>${escaped(name)}</part-name></score-part>`
         ),
         "</part-list>",
-        ...tracks.map((track, i) => partXml(`P${i + 1}`, track, bars, tempos, fifths, i === 0)),
+        ...tracks.map((track, i) => partXml(`P${i + 1}`, track, bars, fifths, i === 0)),
         "</score-partwise>",
         "",
     ].join("\n");
