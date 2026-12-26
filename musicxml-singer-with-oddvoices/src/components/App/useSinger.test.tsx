@@ -346,6 +346,65 @@ describe("useSinger closeScore", () => {
   });
 });
 
+// import-utau-projects 3.1
+describe("useSinger with a song from a singing editor", () => {
+  const project = fs.readFileSync(
+    resolve(__dirname, "../../../e2e/fixtures/night-train.ustx"),
+    "utf8",
+  );
+
+  it("lists its tracks as parts, and says what was left out until another score opens", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadFile(new File([project], "Night train.ustx"));
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(2));
+    expect(result.current.importNote).toBe(
+      "Opened with its notes and words. Not used here: pitch bends, vibrato, expressions and audio tracks.",
+    );
+
+    await act(async () => {
+      await result.current.loadScore(
+        "satb-short.musicxml",
+        sample("satb-short.musicxml"),
+      );
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
+    expect(result.current.importNote).toBeUndefined();
+  });
+
+  it("drops the line when the song is closed", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadFile(new File([project], "Night train.ustx"));
+    });
+    await waitFor(() => expect(result.current.importNote).toBeDefined());
+    act(() => result.current.closeScore());
+    expect(result.current.importNote).toBeUndefined();
+  });
+
+  it("keeps the open song and its line when a damaged one is chosen", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadFile(new File([project], "Night train.ustx"));
+    });
+    await waitFor(() => expect(result.current.importNote).toBeDefined());
+    const damaged = new File([project.replace("tracks:", "tracks: [")], "b.ustx");
+    await act(async () => {
+      await expect(result.current.loadFile(damaged)).resolves.toEqual({
+        loaded: false,
+        error: SCORE_FILE_MESSAGES.damagedSong("b.ustx", "OpenUtau"),
+      });
+    });
+    expect(result.current.uploadError).toBe(
+      SCORE_FILE_MESSAGES.damagedSong("b.ustx", "OpenUtau"),
+    );
+    expect(result.current.readingScore).toBeNull();
+    expect(result.current.oddVoiceOutputs).toHaveLength(2);
+    expect(result.current.importNote).toBeDefined();
+  });
+});
+
 // score-loading-skeleton F.3: a sample loaded before the singer was ready ended in an error Retry couldn't clear.
 describe("useSinger before the singer has loaded", () => {
   it("asks for the parts of a score loaded early only once the singer is ready", async () => {

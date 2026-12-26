@@ -65,7 +65,7 @@ test("a slow ?sample= link says which file it reads, shows skeleton parts, and p
 
   await expect(app.loadingRegion).toBeVisible();
   await expect(app.loadingRegion).toHaveAttribute("aria-busy", "true");
-  await expect(page.getByRole("status")).toHaveText(
+  await expect(page.getByRole("banner").getByRole("status")).toHaveText(
     "Reading “satb-short.musicxml”…",
   );
   await expect(app.parts).toHaveCount(0);

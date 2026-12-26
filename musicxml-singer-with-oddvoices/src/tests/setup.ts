@@ -7,7 +7,7 @@ afterEach(() => {
     cleanup();
 });
 
-// jsdom's Blob (and File) has no arrayBuffer(), which browsers have had since 2020; readScoreFile uses it
+// jsdom's Blob (and File) has no arrayBuffer(), which browsers have had since 2020; openScoreFile uses it
 // (openspec/changes/open-compressed-mxl).
 if (typeof Blob !== "undefined" && typeof Blob.prototype.arrayBuffer !== "function") {
     Blob.prototype.arrayBuffer = function arrayBuffer(this: Blob) {
