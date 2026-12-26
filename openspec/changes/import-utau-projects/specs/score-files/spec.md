@@ -65,7 +65,7 @@ When fewer than 95% of a song's note starts and ends lie on a 64th note or a 32n
 
 ### Requirement: The app says what an import leaves out or why it fails
 
-When an imported song has pitch bends, vibrato, expressions or audio tracks, the system SHALL say, in a line above the parts, which of those four it has and that they aren't used, and SHALL announce it to screen readers once, as a status message. The line SHALL stay while the song is open and SHALL be readable in full in every layout. When the song has none of them, the system SHALL show no such line. When a file that starts like a UTAU or OpenUtau song can't be read, has no notes, or passes a size limit (25 MB, 100 levels of nesting, any YAML alias, 64 tracks, 50,000 notes or 2,000 bars), the system SHALL end the loading state, keep the current score and show a message that names the file and says why.
+When an imported song has pitch bends, vibrato, expressions or audio tracks, the system SHALL say, in a line above the parts, which of those four it has and that they aren't used, and SHALL announce it to screen readers once, as a status message. The line SHALL stay while the song is open and SHALL be readable in full in every layout. When the song has none of them, the system SHALL show no such line. When a file that starts like a UTAU or OpenUtau song can't be read, has no notes, or passes a size limit (25 MB, 100 levels of nesting, any YAML alias, 64 tracks, 50,000 notes, 2,000 bars or 2,000 tempo changes), the system SHALL end the loading state, keep the current score and show a message that names the file and says why.
 
 #### Scenario: A song with vibrato
 

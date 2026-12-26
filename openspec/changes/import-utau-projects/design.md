@@ -47,14 +47,14 @@ A file from the web can be hostile, so the reader sets bounds, and passing one i
 - 25 MB of text, checked before parsing, as for .mxl;
 - `maxDepth: 100` (js-yaml's default, set explicitly): 100,000 nested lists are refused in 3 ms;
 - `maxAliases: 0`: OpenUtau writes no aliases, so any alias is refused, and a few lines can't stand for millions of values;
-- after parsing, on both formats: at most 64 tracks, 50,000 notes and 2,000 bars, a pitch from 0 to 127, a tempo from 10 to 1,000, and positions and lengths that are finite and not negative. The bar limit matters most: one note at a huge position would otherwise make millions of empty bars.
+- after parsing, on both formats: at most 64 tracks, 50,000 notes, 2,000 bars and 2,000 tempo changes, a pitch from 0 to 127, a tempo from 10 to 1,000, and positions and lengths that are finite and not negative. The bar limit matters most: one note at a huge position would otherwise make millions of empty bars.
 
 | Option | Cost | Risk |
 | --- | --- | --- |
 | **A. js-yaml (recommended)** | a new dependency, 22 KB gzipped in a lazy chunk | small; widely used |
 | B. A reader of our own for the YAML OpenUtau writes | no dependency; 150 lines or more with tests | quoted, folded and flow values are easy to get wrong, and files edited by hand or written by other tools vary |
 
-The user chose A on Dec 26. `.ust` needs no library: `TextDecoder` reads Shift-JIS in every browser the app supports. The encoding is the file's `Charset=` when the browser knows it, else UTF-8 when the bytes are valid UTF-8, else Shift-JIS.
+The user chose A on Dec 26. `.ust` needs no library: `TextDecoder` reads Shift-JIS in every browser the app supports. The encoding is the file's `Charset=` when the browser knows it, else UTF-8 when the bytes are valid UTF-8, else Shift-JIS. UTAU sometimes writes a tempo of 500,000 in the settings and the real one on the first note; the note's is taken then, as OpenUtau does.
 
 ## Decision 3: Tracks become parts
 

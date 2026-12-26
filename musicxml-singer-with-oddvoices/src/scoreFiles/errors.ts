@@ -14,7 +14,7 @@ export const MAX_INFLATED_SCORE_BYTES = 25 * 1024 * 1024;
 
 const EXPORT_HINT = "export it as uncompressed MusicXML (.musicxml)";
 
-/** The messages a compressed score file can end in, each naming the file. */
+/** The messages a compressed score or a song file can end in, each naming the file. */
 export const SCORE_FILE_MESSAGES = {
     damaged: (fileName: string) =>
         `“${fileName}” looks like a compressed MusicXML file, but it's damaged. Download it again, or ${EXPORT_HINT}.`,
@@ -24,4 +24,9 @@ export const SCORE_FILE_MESSAGES = {
     tooLarge: (fileName: string) => `“${fileName}” holds a score over 25 MB, too large to open here.`,
     noInflater: () =>
         "This browser can't open compressed .mxl files. Update it, or export the score as uncompressed MusicXML (.musicxml).",
+    // Songs from singing editors (openspec/changes/import-utau-projects, Decision 6).
+    damagedSong: (fileName: string, editor: "UTAU" | "OpenUtau") =>
+        `“${fileName}” looks like ${editor === "UTAU" ? "a UTAU song" : "an OpenUtau project"}, but it's damaged. Save it again in ${editor}.`,
+    noNotes: (fileName: string) => `“${fileName}” has no notes to sing.`,
+    songTooLarge: (fileName: string) => `“${fileName}” is too large to open here.`,
 };
