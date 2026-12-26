@@ -3,6 +3,7 @@ import { filter, forEach } from "lodash";
 
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { appStatus } from "../StatusArea/appStatus";
+import { lyricNotesFor } from "../../oddVoiceJSON/lyricNotes";
 import { useGenerateAudio } from "./useGenerateAudio";
 import type { VerseChoice } from "../../musicXmlParsing/playOrder";
 import { withLyricsLanguage, type ScoreParts, type ScoreVerses } from "./readScore";
@@ -230,7 +231,15 @@ export const useSinger = () => {
       if (oddVoiceJson) {
         const voice = customVoicePerPart?.[i] ?? Voice.air;
         void generateAudioForPart(
-          { oddVoiceJson, uscore: oddVoiceOutput.uscore },
+          {
+            oddVoiceJson,
+            lyricNotes: lyricNotesFor(
+              oddVoiceJson.lyrics,
+              oddVoiceOutput.generatedLyrics,
+              oddVoiceOutput.lyricNotes,
+            ),
+            uscore: oddVoiceOutput.uscore,
+          },
           i,
           voice,
         ).then((result) => {

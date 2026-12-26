@@ -5,7 +5,11 @@ import { Voice, allVoices, voiceEngine, voiceGroups } from "./oddvoicesUtils";
 import type { OddVoicesEngineClient, SinsyEngineClient, SynthesisInput } from "./synthesisClient";
 import { EventType } from "../oddVoiceJSON/oddVoiceHelpers";
 
-const INPUT: SynthesisInput = { oddVoiceJson: { lyrics: "la", events: [] }, uscore: "voice en\nnote 960 la 69 0 0 0 0 0" };
+const INPUT: SynthesisInput = {
+    oddVoiceJson: { lyrics: "la", events: [] },
+    lyricNotes: [{ words: 1, continuesWord: false }],
+    uscore: "voice en\nnote 960 la 69 0 0 0 0 0",
+};
 const ODDVOICES_WAV = new Uint8Array([1]);
 const SINSY_WAV = new Uint8Array([2]);
 
@@ -64,7 +68,7 @@ describe("createRoutingClient", () => {
         expect(await client.sing(INPUT, Voice.cicada)).toBe(ODDVOICES_WAV);
 
         expect(oddvoices.loadVoice).toHaveBeenCalledWith(Voice.cicada);
-        expect(oddvoices.sing).toHaveBeenCalledWith(INPUT.oddVoiceJson, Voice.cicada);
+        expect(oddvoices.sing).toHaveBeenCalledWith(INPUT.oddVoiceJson, Voice.cicada, INPUT.lyricNotes);
         expect(sinsy.create).not.toHaveBeenCalled();
     });
 
@@ -141,7 +145,7 @@ describe("createRoutingClient", () => {
         expect(sinsy.made[0].phonemes).toHaveBeenCalledTimes(1);
         expect(sinsy.made[0].phonemes).toHaveBeenCalledWith("he", ["לָה", "לוֹ"]);
         expect(sinsy.made[0].sing).not.toHaveBeenCalled();
-        expect(oddvoices.sing).toHaveBeenCalledWith({ ...HEBREW.oddVoiceJson, lyrics: "/lA/ /lA/" }, Voice.air);
+        expect(oddvoices.sing).toHaveBeenCalledWith({ ...HEBREW.oddVoiceJson, lyrics: "/lA/ /lA/" }, Voice.air, undefined);
     });
 
     it("sings the words as before, and says so, when their pronunciation can't be fetched", async () => {
@@ -151,7 +155,7 @@ describe("createRoutingClient", () => {
         const onPronunciationFailed = vi.fn();
         const client = createRoutingClient({ oddvoices, sinsy: sinsy.create, onPronunciationFailed });
         expect(await client.sing(HEBREW, Voice.air)).toBe(ODDVOICES_WAV);
-        expect(oddvoices.sing).toHaveBeenCalledWith(HEBREW.oddVoiceJson, Voice.air);
+        expect(oddvoices.sing).toHaveBeenCalledWith(HEBREW.oddVoiceJson, Voice.air, undefined);
         expect(onPronunciationFailed).toHaveBeenCalledWith(HEBREW, expect.any(Error));
         expect(client.pronunciationFailed(HEBREW)).toBe(true);
         expect(client.pronunciationFailed(INPUT)).toBe(false);
@@ -159,7 +163,7 @@ describe("createRoutingClient", () => {
         // Retry asks again.
         sinsy.state.failing = false;
         await client.sing(HEBREW, Voice.air);
-        expect(oddvoices.sing).toHaveBeenLastCalledWith({ ...HEBREW.oddVoiceJson, lyrics: "/lA/ /lA/" }, Voice.air);
+        expect(oddvoices.sing).toHaveBeenLastCalledWith({ ...HEBREW.oddVoiceJson, lyrics: "/lA/ /lA/" }, Voice.air, undefined);
         expect(client.pronunciationFailed(HEBREW)).toBe(false);
     });
 });

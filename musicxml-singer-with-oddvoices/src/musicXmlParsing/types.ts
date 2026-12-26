@@ -200,6 +200,8 @@ export interface MusicXmlNoteEvent {
     lyrics?: string;
     /** The language the score names for the note's lyric (`<text xml:lang>`), when it names one. */
     lyricsLang?: string;
+    /** The lyric goes on with the word of the note before (its `<syllabic>` is "middle" or "end"). */
+    continuesWord?: boolean;
     isStaccato?: boolean;
     isUnpitched?: boolean;
 }

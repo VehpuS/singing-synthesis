@@ -83,7 +83,7 @@ export const createRoutingClient = ({
                 unpronounced.add(input);
                 onPronunciationFailed?.(input, error);
             }
-            return oddvoices.sing(oddVoiceJson, voice);
+            return oddvoices.sing(oddVoiceJson, voice, input.lyricNotes);
         },
         pronunciationFailed: (input) => unpronounced.has(input),
         terminate() {

@@ -6,12 +6,16 @@ import createOddVoicesModule from "./js/oddvoices_wasm.mjs";
 import wasmUrl from "./js/oddvoices_wasm.wasm?url";
 import dataUrl from "./js/oddvoices_wasm.data?url";
 
+import type { OddVoiceJSON } from "../oddVoiceJSON/oddVoiceHelpers";
+import { fitSyllables } from "./fitSyllables";
 import type { WorkerRequest, WorkerResponse } from "./workerProtocol";
 
 interface OddVoicesModule {
     loadVoice: (name: string, path: string) => string;
     hasVoice: (name: string) => boolean;
     sing: (voiceName: string, json: string, lyrics: string) => string;
+    /** The phonemes the engine sings a word in lower case with, separated by spaces. */
+    pronounce: (word: string) => string;
     warmUp: () => void;
     outputPath: () => string;
     FS: {
@@ -80,7 +84,15 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
                 break;
             case "sing": {
                 await ensureVoice(module, request.voice, request.voiceUrl);
-                const error = module.sing(request.voice, request.json, "");
+                const { json, lyricNotes } = request;
+                const fitted = lyricNotes
+                    ? JSON.stringify(
+                          fitSyllables(JSON.parse(json) as OddVoiceJSON, lyricNotes, (word) =>
+                              module.pronounce(word).split(" ")
+                          )
+                      )
+                    : json;
+                const error = module.sing(request.voice, fitted, "");
                 if (error) {
                     throw new Error(error);
                 }
