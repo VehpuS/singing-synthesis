@@ -1,4 +1,5 @@
 import { OddVoiceJSON } from "../oddVoiceJSON/oddVoiceHelpers";
+import type { LyricNote } from "../oddVoiceJSON/lyricNotes";
 import { Voice, voiceUrlPrefix } from "./oddvoicesUtils";
 import type { WorkerRequest, WorkerResponse } from "./workerProtocol";
 import type { OddVoicesEngineClient } from "./synthesisClient";
@@ -53,12 +54,17 @@ export class OddVoicesClient implements OddVoicesEngineClient {
     }
 
     /** Synthesize the given JSON, loading the voice first if needed. Resolves with WAV file bytes. */
-    async sing(oddVoiceJson: OddVoiceJSON, voice: Voice): Promise<Uint8Array> {
+    async sing(
+        oddVoiceJson: OddVoiceJSON,
+        voice: Voice,
+        lyricNotes?: readonly LyricNote[]
+    ): Promise<Uint8Array> {
         const response = await this.request({
             type: "sing",
             voice,
             voiceUrl: OddVoicesClient.voiceUrl(voice),
             json: JSON.stringify(oddVoiceJson),
+            lyricNotes,
         });
         if (!response.wav || response.wav.byteLength === 0) {
             throw new Error("No audio was generated");

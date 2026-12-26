@@ -20,7 +20,9 @@ interface PartRequest {
 const isSameInput = (a: SynthesisInput, b: SynthesisInput, voice: Voice) =>
     voiceEngine(voice) === "sinsy"
         ? a.uscore === b.uscore
-        : isEqual(a.oddVoiceJson, b.oddVoiceJson) && pronunciationKey(a.uscore) === pronunciationKey(b.uscore);
+        : isEqual(a.oddVoiceJson, b.oddVoiceJson) &&
+          isEqual(a.lyricNotes, b.lyricNotes) &&
+          pronunciationKey(a.uscore) === pronunciationKey(b.uscore);
 
 /** Why a part's latest generation failed. Its previous audio, if any, is kept. */
 export interface PartGenerationError {

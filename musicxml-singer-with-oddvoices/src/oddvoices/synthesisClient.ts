@@ -1,10 +1,16 @@
 import { OddVoiceJSON } from "../oddVoiceJSON/oddVoiceHelpers";
+import type { LyricNote } from "../oddVoiceJSON/lyricNotes";
 import { Voice } from "./oddvoicesUtils";
 
 /** A part's input for every engine, both made when the score is read (`readScore`). */
 export interface SynthesisInput {
     /** What oddvoices sings. */
     oddVoiceJson: OddVoiceJSON;
+    /**
+     * Its notes that start a syllable, so oddvoices sings one on each (openspec/changes/oddvoices-words-on-time). Without
+     * them it sings the lyrics as it reads them.
+     */
+    lyricNotes?: readonly LyricNote[];
     /** What Sinsy sings (`generateUscoreForSplit`). */
     uscore: string;
 }
@@ -36,7 +42,7 @@ export interface SynthesisClient {
 export interface OddVoicesEngineClient {
     init(): Promise<void>;
     loadVoice(voice: Voice): Promise<void>;
-    sing(oddVoiceJson: OddVoiceJSON, voice: Voice): Promise<Uint8Array>;
+    sing(oddVoiceJson: OddVoiceJSON, voice: Voice, lyricNotes?: readonly LyricNote[]): Promise<Uint8Array>;
     terminate(): void;
 }
 

@@ -38,6 +38,7 @@ import {
     numberWord,
     VOWELS_WITHOUT_Y,
 } from "./lyricsHelpers";
+import { type LyricNote, lyricNotesOf } from "./lyricNotes";
 import { findSungLyrics } from "./verses";
 import { type PlayedMeasure, readPlayOrder } from "../musicXmlParsing/playOrder";
 import {
@@ -429,6 +430,7 @@ export const musicXMLToEvents = (
                         let newLyricText = "";
                         // The language the score names for this note's lyric (sinsy-languages 5.4), if any.
                         let newLyricLang: string | undefined;
+                        let continuesWord = false;
 
                         const timeElapsedForPartAndVoice =
                             timeElapsedPerPartAndVoice?.[partIdx]?.[currentVoice] ?? timeElapsedAtStartOfMeasure;
@@ -489,6 +491,10 @@ export const musicXMLToEvents = (
                                 return;
                             }
 
+                            const syllabicEl = findChildByTagName(lyricEl, "syllabic");
+                            const syllabicText = getTextNode(syllabicEl as OrderedXMLNode<string, TextNode>);
+                            continuesWord = syllabicText === "middle" || syllabicText === "end";
+
                             // If this is the first lyric, add it
                             if (!previousLyricText) {
                                 newLyricText += newTextString;
@@ -512,8 +518,6 @@ export const musicXMLToEvents = (
                                 return;
                             }
 
-                            const syllabicEl = findChildByTagName(lyricEl, "syllabic");
-                            const syllabicText = getTextNode(syllabicEl as OrderedXMLNode<string, TextNode>);
                             if (
                                 !syllabicText ||
                                 // Always add the first syllable
@@ -620,6 +624,15 @@ export const musicXMLToEvents = (
                                 // Only add this event if it doesn't exist yet
                                 if (!find(lyricsEvents, newLyricEvent)) {
                                     continuesPreviousLyric = Boolean(newLyricEvent.continuesPrevious);
+                                    continuesWord = Boolean(
+                                        findLast(
+                                            noteEvents,
+                                            (e) =>
+                                                e.partIdx === partIdx &&
+                                                e.voice === currentVoice &&
+                                                e.time === timeElapsedForPartAndVoice
+                                        )?.continuesWord
+                                    );
                                     newLyricText = `${continuesPreviousLyric ? "" : " "}${newLyricEvent.lyric ?? ""}`;
                                     console.log("Adding previous lyric", {
                                         measureChild,
@@ -681,6 +694,7 @@ export const musicXMLToEvents = (
                                 lyricsChanged,
                                 lyrics: newLyricText,
                                 ...(newLyricLang ? { lyricsLang: newLyricLang } : {}),
+                                ...(continuesWord ? { continuesWord } : {}),
                                 isStaccato: Boolean(staccatoEl),
                                 isUnpitched,
                             });
@@ -733,15 +747,14 @@ const isUnreadableSyllable = (lyrics: string | undefined): boolean =>
 export const splitHasNonLatinLyrics = (splitNoteEvents: MusicXmlNoteEvent[]): boolean =>
     splitNoteEvents.some((e) => !e.isRest && isNonLatinSyllable(e.lyrics));
 
-export const generateOddVoiceJsonForSplit = ({
+/** A split's notes and rests with the words oddvoices sings on them. */
+const oddVoicesNoteEvents = ({
     splitParams,
     noteEvents,
 }: {
     splitParams: SplitParams;
     noteEvents: MusicXmlNoteEvent[];
-}): OddVoiceJSON => {
-    const partJson: OddVoiceJSON = { lyrics: "", events: [] };
-
+}): MusicXmlNoteEvent[] => {
     const scoreNoteEvents = filter(
         noteEvents,
         (e) =>
@@ -752,11 +765,19 @@ export const generateOddVoiceJsonForSplit = ({
     // A part with no words at all is sung on "ah", one syllable per note, instead of staying silent.
     // So is each syllable with no letters oddvoices can read (another alphabet, a "?"), so every note still has a
     // syllable and the words after it stay on their own notes. A small number is sung as its word.
-    const splitNoteEvents = splitHasNoLyrics(scoreNoteEvents)
+    return splitHasNoLyrics(scoreNoteEvents)
         ? map(scoreNoteEvents, (e) => (e.isRest ? e : { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}`, lyricsChanged: true }))
         : map(scoreNoteEvents, (e) =>
               !e.isRest && isUnreadableSyllable(e.lyrics) ? { ...e, lyrics: ` ${numberWord(e.lyrics) ?? NO_LYRICS_SYLLABLE}` } : e
           );
+};
+
+export const generateOddVoiceJsonForSplit = (params: {
+    splitParams: SplitParams;
+    noteEvents: MusicXmlNoteEvent[];
+}): OddVoiceJSON => {
+    const partJson: OddVoiceJSON = { lyrics: "", events: [] };
+    const splitNoteEvents = oddVoicesNoteEvents(params);
 
     partJson.lyrics = modifyLyricsForOddvoices(
         map(reject(splitNoteEvents, "isRest"), (e) => e.lyrics ?? "")
@@ -850,6 +871,8 @@ export const createSplitOddVoiceJsonInputsFromMusicXml = (
 ): Array<{
     output: OddVoiceJSON;
     splitParams: SplitParams;
+    /** Its notes that start a syllable, so each can be sung as one (`fitSyllables`). */
+    lyricNotes: LyricNote[];
     /** The score gives this part no words, so it is sung on {@link NO_LYRICS_SYLLABLE}. */
     hasNoLyrics: boolean;
     /** Some of the part's words are written in letters oddvoices cannot read, so it sings them on "ah". */
@@ -888,6 +911,7 @@ export const createSplitOddVoiceJsonInputsFromMusicXml = (
         return {
             splitParams,
             output: generateOddVoiceJsonForSplit({ splitParams, ...parsedEvents }),
+            lyricNotes: lyricNotesOf(oddVoicesNoteEvents({ splitParams, ...parsedEvents })),
             hasNoLyrics: splitHasNoLyrics(splitNoteEvents),
             hasNonLatinLyrics: splitHasNonLatinLyrics(splitNoteEvents),
             unparsedPartEvents: {
