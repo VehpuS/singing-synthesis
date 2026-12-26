@@ -2,17 +2,19 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
-import { bandDb, parseWav } from "./helpers/audio-analysis";
+import { type Wav, bandDb, parseWav, rmsBetween, windowedRms } from "./helpers/audio-analysis";
 import { collectPageErrors } from "./helpers/page-errors";
 import { AppPage } from "./pages/app";
 
 // Spec: score-audio-pipeline, "Each note sings its own syllable" (oddvoices-words-on-time). Real synthesis: the engine
-// reads "tion" as two syllables and "heaven" is two on one note, and either made every later word come a note late.
+// reads "tion" as two syllables and "heaven" is two on one note, and either made every later word come a note late. It
+// also put a silence around each piece of a split word, which swallowed the "l" of "ce-le-bra-tion", and gave the end of
+// "our" so little time that it was all fade.
 
-const note = (text: string, syllabic: string) =>
-    "<note><pitch><step>A</step><octave>3</octave></pitch><duration>1</duration><voice>1</voice>" +
+const note = (text: string, syllabic: string, beats = 1) =>
+    `<note><pitch><step>A</step><octave>3</octave></pitch><duration>${beats}</duration><voice>1</voice>` +
     `<lyric><syllabic>${syllabic}</syllabic><text>${text}</text></lyric></note>`;
-/** A one-part score of one-second notes on A3. */
+/** A one-part score of notes on A3, a second a beat. */
 const score = (...notes: string[]) => `<?xml version="1.0" encoding="UTF-8"?>
 <score-partwise version="3.1">
 <part-list><score-part id="P1"><part-name>Voice</part-name></score-part></part-list>
@@ -45,3 +47,33 @@ for (const [name, notes] of Object.entries(SCORES)) {
         expect(errors).toEqual([]);
     });
 }
+
+/** The levels, in dBFS, of the 50 ms windows between two times, quietest first. */
+const levels = (wav: Wav, from: number, to: number) =>
+    rmsBetween(windowedRms(wav, 0.05), from, to, 0.05)
+        .map(({ dbfs }) => dbfs)
+        .sort((a, b) => a - b);
+const median = (values: number[]) => values[Math.floor(values.length / 2)];
+
+test("a split word is sung joined up, and the end of a word on one note is heard @full", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const app = new AppPage(page);
+    await app.open();
+    await app.uploadScoreText(
+        "words-joined-up.musicxml",
+        score(
+            ...[note("ce", "begin"), note("le", "middle"), note("bra", "middle"), note("tion", "end")],
+            ...[note("our", "single", 2), note("me", "single")]
+        )
+    );
+    await app.waitAllReady(150_000);
+    const wav = parseWav(await readFile((await (await app.downloadAudio("Voice")).path())!));
+
+    // From "ce" into "le": 8 dB down in the "l". With a silence between them it was 34 dB.
+    const joint = levels(wav, 0.6, 1.1)[0] - median(levels(wav, 1.2, 1.5));
+    expect(joint, "“ce” leads into “le” with no silence").toBeGreaterThan(-20);
+    // The last half second of "our", before it fades: at most 7 dB down. It was up to 25 dB.
+    const ending = levels(wav, 5.5, 5.8)[0] - median(levels(wav, 4.5, 5));
+    expect(ending, "the “er” of “our” is heard").toBeGreaterThan(-15);
+    expect(errors).toEqual([]);
+});

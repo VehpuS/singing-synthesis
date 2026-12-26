@@ -7,6 +7,7 @@ import wasmUrl from "./js/oddvoices_wasm.wasm?url";
 import dataUrl from "./js/oddvoices_wasm.data?url";
 
 import type { OddVoiceJSON } from "../oddVoiceJSON/oddVoiceHelpers";
+import { evenLoudness } from "./evenLoudness";
 import { fitSyllables } from "./fitSyllables";
 import type { WorkerRequest, WorkerResponse } from "./workerProtocol";
 
@@ -41,6 +42,16 @@ const modulePromise: Promise<OddVoicesModule> = (async () => {
     return module;
 })();
 
+let dictionary: Set<string> | undefined;
+/** The words of the engine's pronunciation dictionary (cmudict, a word and its phonemes a line), in lower case. */
+const dictionaryWords = (module: OddVoicesModule): Set<string> => {
+    if (!dictionary) {
+        const lines = new TextDecoder().decode(module.FS.readFile("oddvoices/cmudict-0.7b")).split("\n");
+        dictionary = new Set(lines.map((line) => line.slice(0, line.indexOf(" ")).toLowerCase()));
+    }
+    return dictionary;
+};
+
 const voiceLoads = new Map<string, Promise<void>>();
 
 const ensureVoice = (module: OddVoicesModule, voice: string, url: string): Promise<void> => {
@@ -52,6 +63,7 @@ const ensureVoice = (module: OddVoicesModule, voice: string, url: string): Promi
                 throw new Error(`Failed to fetch voice ${voice}: ${response.status} ${response.statusText}`);
             }
             const data = new Uint8Array(await response.arrayBuffer());
+            evenLoudness(data);
             const path = `/${voice}.voice`;
             module.FS.writeFile(path, data);
             const error = module.loadVoice(voice, path);
@@ -87,9 +99,10 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
                 const { json, lyricNotes } = request;
                 const fitted = lyricNotes
                     ? JSON.stringify(
-                          fitSyllables(JSON.parse(json) as OddVoiceJSON, lyricNotes, (word) =>
-                              module.pronounce(word).split(" ")
-                          )
+                          fitSyllables(JSON.parse(json) as OddVoiceJSON, lyricNotes, {
+                              pronounce: (word) => module.pronounce(word).split(" "),
+                              isWord: (word) => dictionaryWords(module).has(word),
+                          })
                       )
                     : json;
                 const error = module.sing(request.voice, fitted, "");

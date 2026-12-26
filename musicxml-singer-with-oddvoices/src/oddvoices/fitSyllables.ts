@@ -1,7 +1,8 @@
-// Lyrics for an oddvoices voice that sing exactly one syllable for each note it starts
-// (openspec/changes/oddvoices-words-on-time). oddvoices moves on by one vowel a note, and reads each piece of a split
-// word by itself: "tion" as "tie-own", two vowels, so every later word came a note late. So did a word of two syllables
-// on one note ("heaven"). It runs in the oddvoices worker, where the engine says how it reads a word.
+// Lyrics for an oddvoices voice that sing exactly one syllable for each note it starts, and a split word joined up
+// (openspec/changes/oddvoices-words-on-time). oddvoices moves on by one vowel a note, and takes each piece of a split
+// word for a word of its own. It read "tion" as "tie-own", two vowels, so every later word came a note late, as after a
+// word of two syllables on one note ("heaven"). And it put a silence around each piece, which swallowed consonants: the
+// "l" of "ce-le-bra-tion" was hardly there. It runs in the oddvoices worker, where the engine says how it reads a word.
 
 import { type OddVoiceJSON, EventType, createdOddVoiceJSONEvent } from "../oddVoiceJSON/oddVoiceHelpers";
 import { type LyricNote, lyricPieces } from "../oddVoiceJSON/lyricNotes";
@@ -11,14 +12,28 @@ import { ODDVOICES_VOWELS } from "./ipaToXsampa";
 /** A word of the lyrics, as the text of each note it is sung on. */
 type SungWord = string[];
 
-/** The engine's phonemes (X-SAMPA) for a word in lower case, from its dictionary or by its letters. */
-export type Pronounce = (word: string) => string[];
+/** What a note, or a part of one, sings on one vowel. */
+interface Syllable {
+    phonemes: string[];
+    /** Whether it begins a word, so that nothing leads into it from the one before. */
+    startsWord: boolean;
+}
+
+/** How the engine reads text in lower case. */
+export interface EngineReadings {
+    /** Its phonemes (X-SAMPA) for a word, from its dictionary or by its letters. */
+    pronounce: (word: string) => string[];
+    /** Whether its dictionary has the word. */
+    isWord: (word: string) => boolean;
+}
 
 const SILENCE = "_";
 const SCHWA = "@";
 
 /** On a note of several syllables, the longest that each is sung but the one that is held, in seconds. */
 const SHORT_SYLLABLE_SECONDS = 0.25;
+/** The same for the last one. The voices fade out over about half a second: in less, the "er" of "our" was all fade. */
+const LAST_SYLLABLE_SECONDS = 0.5;
 
 const isVowel = (phoneme: string) => ODDVOICES_VOWELS.has(phoneme);
 const vowelCount = (phonemes: string[]) => phonemes.filter(isVowel).length;
@@ -83,41 +98,79 @@ const onNotes = (syllables: string[][], notes: number): string[][][] | undefined
     return extra === 0 ? perNote : undefined;
 };
 
-/** What each note of a word sings: its syllables as phonemes, or undefined to leave it as written. */
-const fitWord = (word: SungWord, pronounce: Pronounce): Array<string[][] | undefined> => {
+/** A note's syllables, each with the one vowel that the engine moves on by: "shh" gets one, and the "fr" of "fr-om". */
+const withVowels = (syllables: Syllable[], next: Syllable[] | undefined): Syllable[] =>
+    syllables.map((it) => {
+        if (it.phonemes.some(isVowel)) return it;
+        const following = next?.[0].phonemes[0] ?? "";
+        if (isVowel(following)) return { ...it, phonemes: [...it.phonemes, following] };
+        return { ...it, phonemes: [...it.phonemes.slice(0, -1), SCHWA, ...it.phonemes.slice(-1)] };
+    });
+
+/** What each note of a word sings, or undefined to leave the word as written: on one note, with one vowel. */
+const fitWord = (word: SungWord, { pronounce, isWord }: EngineReadings): Syllable[][] | undefined => {
     // Between slashes is a pronunciation, from another language (pronouncedLyrics.ts) or the user.
     const asRead = (text: string) => (text.startsWith("/") ? text : text.toLowerCase().replace(/[^a-z']/g, ""));
     const read = (text: string) => pronounce(asRead(text)).filter((phoneme) => phoneme !== SILENCE);
-    const readings = word.map((text) => text.split(" ").map(read));
-    const counts = readings.map((words) => vowelCount(words.flat()));
-    if (counts.every((count) => count === 1)) return word.map(() => undefined);
+    if (word.length === 1 && vowelCount(word[0].split(" ").flatMap(read)) === 1) return undefined;
 
-    if (word.length > 1 && !word.some((text) => /[/ ]/.test(text))) {
-        const whole = onNotes(cutAtSyllables(read(word.join(""))), word.length);
-        if (whole) return whole;
-    }
-    return readings.map((words, i) => {
-        if (counts[i] < 2) return undefined;
-        const syllables = words.flatMap(cutAtSyllables);
-        const isSeveral = /[/ ]/.test(word[i]) || englishSyllables(word[i]).length > 1;
-        if (isSeveral || onNotes(syllables, 1)) return syllables;
-        // "ba" is "B.A." to the dictionary. No word ends in two apostrophes, so with them it is read by its letters.
-        const byLetters = read(`${word[i]}''`);
-        if (byLetters.findIndex(isVowel) === byLetters.length - 1 && startsSyllable(byLetters.slice(0, -1))) {
-            return [byLetters.map((phoneme) => (phoneme === "{}" ? "A" : phoneme))];
+    /** The syllables of the most notes from this one that spell a word of the dictionary, or undefined for one note. */
+    const wholeWordFrom = (note: number): string[][][] | undefined => {
+        for (let end = word.length; end > note + 1; end--) {
+            const texts = word.slice(note, end);
+            // "la-la" is two of one syllable, whatever the dictionary has as "lala" ("lah-luh") or "aa" ("A.A.").
+            const isRepeated = texts.every((text) => asRead(text) === asRead(texts[0]));
+            if (isRepeated || texts.some((text) => /[/ ]/.test(text)) || !isWord(asRead(texts.join("")))) continue;
+            const whole = onNotes(cutAtSyllables(read(texts.join(""))), texts.length);
+            if (whole) return whole;
         }
-        return word.length > 1 ? [onOneVowel(words.flat())] : syllables;
-    });
+        return undefined;
+    };
+    /** A note read by itself: the syllables of each of the words on it. */
+    const pieceAt = (note: number): string[][][] => {
+        const words = word[note].split(" ").map((text) => cutAtSyllables(read(text)));
+        const syllables = words.flat();
+        if (syllables.length < 2) return words;
+        const isSeveral = /[/ ]/.test(word[note]) || englishSyllables(word[note]).length > 1;
+        if (isSeveral || onNotes(syllables, 1)) return words;
+        // "ba" is "B.A." to the dictionary. No word ends in two apostrophes, so with them it is read by its letters.
+        const byLetters = read(`${word[note]}''`);
+        if (byLetters.findIndex(isVowel) === byLetters.length - 1 && startsSyllable(byLetters.slice(0, -1))) {
+            return [[byLetters.map((phoneme) => (phoneme === "{}" ? "A" : phoneme))]];
+        }
+        return word.length > 1 ? [[onOneVowel(syllables.flat())]] : words;
+    };
+
+    const perNote: Syllable[][] = [];
+    while (perNote.length < word.length) {
+        const note = perNote.length;
+        const whole = wholeWordFrom(note)?.map((syllables) => [syllables]);
+        for (const words of whole ?? [pieceAt(note)]) {
+            const isFirstNote = perNote.length === 0;
+            perNote.push(
+                words.flatMap((syllables, w) =>
+                    syllables.map((phonemes, i) => ({ phonemes, startsWord: i === 0 && (w > 0 || isFirstNote) }))
+                )
+            );
+        }
+    }
+    return perNote.map((syllables, note) => withVowels(syllables, perNote[note + 1]));
 };
 
-/** When each syllable of a note starts: the first full vowel is held, and the others are short. */
-const syllableTimes = (syllables: string[][], start: number, end: number): number[] => {
-    const short = Math.min(SHORT_SYLLABLE_SECONDS, (end - start) / syllables.length);
-    const held = Math.max(
-        syllables.findIndex((syllable) => syllable.some((phoneme) => isVowel(phoneme) && phoneme !== SCHWA)),
-        0
-    );
-    return syllables.map((_, i) => (i <= held ? start + i * short : end - (syllables.length - i) * short));
+/** Vowels that seldom carry a word's weight when another does. */
+const WEAK_VOWELS = new Set([SCHWA, "@`", "I", "i"]);
+const hasFullVowel = ({ phonemes }: Syllable) => phonemes.some((p) => isVowel(p) && !WEAK_VOWELS.has(p));
+/** Whether a syllable may lead up to a heavier one: "a-way", "be-low", but not "win-dow". */
+const isLight = ({ phonemes }: Syllable) => phonemes.includes(SCHWA) || /^i$/i.test(phonemes[phonemes.length - 1]);
+
+/** When each syllable of a note starts: the one with the word's weight is held, and the others are short. */
+const syllableTimes = (syllables: Syllable[], start: number, end: number): number[] => {
+    const share = (end - start) / syllables.length;
+    const short = Math.min(SHORT_SYLLABLE_SECONDS, share);
+    const last = Math.min(LAST_SYLLABLE_SECONDS, share);
+    // The dictionary's stress doesn't get past the engine, so this goes by the vowels.
+    const held = syllables.findIndex((it, i) => !isLight(it) || !syllables.slice(i + 1).some(hasFullVowel));
+    return syllables.map((_, i) => (i <= held ? start + i * short : end - last - (syllables.length - 1 - i) * short));
 };
 
 /** The lyrics word by word, or undefined when they don't line up with the notes. */
@@ -135,35 +188,55 @@ const wordsOf = (lyrics: string, notes: readonly LyricNote[]): SungWord[] | unde
 };
 
 /**
- * The part's input with one syllable for each note it starts (`notes`, in order). A word the engine reads right stays
- * as written. One it doesn't is sung as the engine reads the whole word, a syllable a note; one with more syllables than
- * notes has its note divided between them. The input comes back as it is when nothing needs fitting, or when its lyrics
- * don't line up with the notes.
+ * The part's input with one syllable for each note it starts (`notes`, in order). A word on one note that the engine
+ * reads with one vowel stays as written. Any other is sung as its dictionary has the whole word, a syllable a note, and
+ * joined up from note to note; one with more syllables than notes has its note divided between them. The input comes
+ * back as it is when nothing needs fitting, or when its lyrics don't line up with the notes.
  */
-export const fitSyllables = (input: OddVoiceJSON, notes: readonly LyricNote[], pronounce: Pronounce): OddVoiceJSON => {
+export const fitSyllables = (
+    input: OddVoiceJSON,
+    notes: readonly LyricNote[],
+    engine: EngineReadings
+): OddVoiceJSON => {
     const starts = input.events.flatMap((event, i) => (event.type === EventType.NoteOn ? [i] : []));
     const words = starts.length === notes.length ? wordsOf(input.lyrics, notes) : undefined;
     if (!words) return input;
-    const fitted = words.flatMap((word) => fitWord(word, pronounce));
+    const fitted = words.flatMap((word) => fitWord(word, engine) ?? word.map(() => undefined));
     if (fitted.every((syllables) => !syllables)) return input;
 
-    const added = fitted.flatMap((syllables, i) => {
-        if (!syllables || syllables.length < 2) return [];
-        const { time } = input.events[starts[i]];
-        const end = input.events.slice(starts[i]).find((event) => event.type === EventType.NoteOff)?.time ?? time;
-        return syllableTimes(syllables, time, end)
-            .slice(1)
-            .flatMap((time) => [
-                createdOddVoiceJSONEvent({ eventType: EventType.NoteOff, time }),
-                createdOddVoiceJSONEvent({ eventType: EventType.NoteOn, time }),
-            ]);
+    const timeOf = (note: number) => input.events[starts[note]].time;
+    // The next note stops the one before as it starts. A rest stops it sooner.
+    const ends = starts.map(
+        (start, note) =>
+            input.events.slice(start, starts[note + 1]).find((event) => event.type === EventType.NoteOff)?.time ??
+            timeOf(Math.min(note + 1, starts.length - 1))
+    );
+    const added = fitted.flatMap((syllables, note) =>
+        syllables && syllables.length > 1
+            ? syllableTimes(syllables, timeOf(note), ends[note])
+                  .slice(1)
+                  .flatMap((time) => [
+                      createdOddVoiceJSONEvent({ eventType: EventType.NoteOff, time }),
+                      createdOddVoiceJSONEvent({ eventType: EventType.NoteOn, time }),
+                  ])
+            : []
+    );
+    // Each word as phonemes between slashes, its syllables with a dot between them, which the engine passes over. After
+    // a rest a word starts again: joined to what follows, the engine would sing the next vowel in the rest.
+    const lyrics: string[] = [];
+    words.flat().forEach((text, note) => {
+        const isAfterRest = note === 0 || ends[note - 1] < timeOf(note) - 1e-6;
+        const syllables = fitted[note];
+        if (!syllables) lyrics.push(text);
+        syllables?.forEach(({ phonemes, startsWord }, i) => {
+            const sung = phonemes.join("");
+            if (startsWord || (i === 0 && isAfterRest)) lyrics.push(`/${sung}/`);
+            else lyrics.push(`${lyrics.pop()?.slice(0, -1)}.${sung}/`);
+        });
     });
     return {
         ...input,
-        lyrics: words
-            .flat()
-            .map((text, i) => fitted[i]?.map((syllable) => `/${syllable.join("")}/`).join(" ") ?? text)
-            .join(" "),
+        lyrics: lyrics.join(" "),
         // The sort is stable: events at one time keep their order.
         events: added.length > 0 ? [...input.events, ...added].sort((a, b) => a.time - b.time) : input.events,
     };
