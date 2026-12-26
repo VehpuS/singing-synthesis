@@ -61,7 +61,8 @@ The user chose A on Dec 26. `.ust` needs no library: `TextDecoder` reads Shift-J
 - Each track with notes is one part in the app, in the file's track order. All its `voice_parts` are merged into it: their notes, each moved by its own part's `position`, sorted by start time. They are blocks of the same singer's line, so they are never separate parts.
 - The part is named by `track_name`, or by its first voice part's name when the track has none, or "Track 2" by its place. Repeated names get a number ("Verse 2"). Muted tracks are kept. A `.ust` is one part named by `ProjectName`, or by the file.
 - A singer sings one note at a time. Within a track, whether the notes come from one voice part or two, a note that starts before the last one ends cuts that one short; of two notes that start together, the longer is kept.
-- Bars come from the time signatures (4/4 for a `.ust`). Notes are cut at bar lines and tied. Every length is written as standard values, with dots and triplets.
+- Bars come from the time signatures (4/4 for a `.ust`). Notes are cut at bar lines and tied. Every length is written as standard values, with dots and triplets. No beams are written, as songs are often engraved without them (follow-up F.6).
+- Every part carries every tempo change, and a bar the tempo changes inside also starts with the tempo it has until then: the app reads each part's times from its own directions, and takes the last tempo of a bar from any part. Only the first part shows them.
 - Clef by the part's average pitch: bass clef below A3 (MIDI 57). `key` gives the key signature and the spelling of black keys.
 - The phonemizer's name gives the lyrics' `xml:lang` (Japanese, Chinese, Korean, Russian, English and so on), which the app already follows. A phonemizer that names no language leaves it to the app's guess.
 
@@ -78,11 +79,11 @@ Alternatives: sing the original times and show rounded ones (two scores to keep 
 `lyrics.ts` runs per track, in this order:
 
 1. Drop phoneme hints in brackets at the end ("love [l ah v]" is "love"; "[l ah v]" alone is sung on "ah").
-2. Sound pairs from VCV and CVVC voicebanks ("a か", "- か") become the syllable ("か"). A pure transition ("a k") holds the note before.
+2. Sound pairs from VCV and CVVC voicebanks ("a か", "- か") become the syllable ("か"). A pure transition ("a k") or an ending ("a R") holds the note before. English is left out, where the second is a word ("oh my").
 3. Japanese in Latin letters becomes kana, from a table in the module (about 150 entries). It applies when the phonemizer is Japanese, or when a `.ust`'s lyrics are nearly all Japanese syllables. A lone "ん" or "n" joins the syllable before it: that syllable is written with it ("か" + "ん" is "かん") and held over both notes, so OddVoices has a vowel.
 4. Chinese in Latin letters with a Chinese phonemizer is tagged as pinyin (`cmn-Latn-pinyin`, which eSpeak reads).
-5. A word followed by n "+" notes is split into up to n + 1 syllables, marked begin, middle and end; notes left over hold the last one. A word with more syllables than notes has its last note divided: that note is written as several notes on the same pitch, one for each syllable left, equal in length to within a tick and adding up to the original. So every written note has at most one syllable, and OddVoices never runs behind. The split is a small set of rules for English (vowel groups, silent "e", common endings), tested against a table of words from ordinary songs. Other languages' words over "+" notes hold the word.
-6. "+~", "+*", "-" and "ー" hold the syllable. They are written as notes with no lyric element, not as "-".
+5. A word followed by n "+" notes is split into up to n + 1 syllables, marked begin, middle and end; notes left over hold the last one. A word with more syllables than notes has its last note divided: that note is written as several notes on the same pitch, one for each syllable left, equal in length to within 10 ticks (the finest the score can write; 10 ms at 120) and adding up to the original. So every written note has at most one syllable, and OddVoices never runs behind. The split is a small set of rules for English (vowel groups, silent "e", common endings), tested against a table of words from ordinary songs. Other languages' words over "+" notes hold the word.
+6. "+~", "+*", "-" and "ー" hold the syllable. They are written as notes with no lyric element, not as "-". With nothing before them to hold, at the start or after a rest, they are sung on "ah" ("あ" in Japanese).
 
 Alternatives for step 5: a hyphenation library (hyphenation points are where a line may break, not where syllables are sung, and it is 30 KB or more for English); OddVoices' own dictionary (it is inside the WebAssembly module, out of the reader's reach).
 

@@ -12,7 +12,7 @@ Asked for by the user on Dec 25 in PR 143, which holds all of it.
 
 - [x] 2.1 `readScore`, the score reader worker and `useSinger().setScoreVerses` take the choice. Unit tests: `readScore.test.ts`, `useSinger.test.tsx`.
 - [x] 2.2 `ScoreVersesControl` above the parts, with the question about edited lyrics. Unit tests beside it.
-- [ ] 2.3 Browser scenarios in the fast lane at every reference viewport (`e2e/verses-and-repeats.spec.ts`): length, lyrics, one verse, edited lyrics, axe and 44 px targets. The fixture `two-verses.musicxml` also goes through the full lane's audio check. Verify on CI.
+- [x] 2.3 Browser scenarios in the fast lane at every reference viewport (`e2e/verses-and-repeats.spec.ts`): length, lyrics, one verse, edited lyrics, axe and 44 px targets. The fixture `two-verses.musicxml` also goes through the full lane's audio check. Verify on CI.
 
 ## 3. Numbers
 

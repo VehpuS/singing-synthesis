@@ -32,7 +32,7 @@ The system SHALL open UTAU (.ust) and OpenUtau (.ustx) project files wherever it
 
 ### Requirement: Imported words are sung one syllable per note
 
-The system SHALL write an imported song so that each written note carries at most one syllable: an English word continued over "+" notes SHALL be split between them; when a word has more syllables than notes, its last note SHALL be replaced by notes of equal length on the same pitch, one for each syllable left, that together last as long as the original; and a note that only holds a syllable SHALL be sung on its own pitch without a new one. Japanese lyrics in Latin letters SHALL be sung as Japanese.
+The system SHALL write an imported song so that each written note carries at most one syllable: an English word continued over "+" notes SHALL be split between them; when a word has more syllables than notes, its last note SHALL be replaced by notes on the same pitch, equal in length to within 10 ms at 120, one for each syllable left, that together last as long as the original; and a note that only holds a syllable SHALL be sung on its own pitch without a new one. Japanese lyrics in Latin letters SHALL be sung as Japanese.
 
 #### Scenario: A word over two notes
 
@@ -56,7 +56,7 @@ When fewer than 95% of a song's note starts and ends lie on a 64th note or a 32n
 #### Scenario: A song timed by hand
 
 - **WHEN** the user uploads a .ustx whose notes start a few hundredths of a second off the beat
-- **THEN** the score view shows no value shorter than a sixteenth, and every word of the song is there
+- **THEN** the score view shows no value shorter than a sixteenth, but where a note is divided between syllables, and every word of the song is there
 
 #### Scenario: A song on the grid
 
