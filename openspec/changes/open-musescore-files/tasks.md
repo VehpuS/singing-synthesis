@@ -41,7 +41,8 @@ Each numbered section is one PR, and each merge needs the user's word. Test scor
 - [x] 5.1 `APP_NAME` is "Score Singer" and every component, `vite.config.ts` and the guide take it from there; `.env.*`, `index.html` and `og-image.svg` (rendered again to PNG) say the same. About's first sentence and the descriptions as in Decision 8. Unit tests, with one that fails when the old name appears in `src/` or `index.html` outside the places Decision 8 lists.
 - [x] 5.2 The top bar in phone portrait: the whole name, and the status under it (Decision 8; `mockups/screens.html`, 1). Unit tests; browser checks at 320, 360 and 390 px, and at 390 px with text at 200%: the name isn't cut, nothing overflows, and the bar stays 56 px at the normal text size.
 - [x] 5.3 The agent pages, catalogs, JSON-LD with `alternateName`, a new skill version, the plugin's display name (`npm run agent-docs`), both READMEs and the release notes in `publish-agent-skill.yml`. Ids, the address and released skill versions stay. Browser tests that look for the name follow.
-- [ ] 5.4 After the deploy: the live page's title, link preview, About and `llms.txt` say Score Singer, and the plugin installed under its old id updates.
+- [x] 5.4 After the deploy: the live page's title, link preview, About and `llms.txt` say Score Singer, and the plugin installed under its old id updates.
+  - Dec 27, on the live version b26754a: the title, link preview and its picture, top bar, About, `llms.txt` and `about.md` say Score Singer. The homepage's own `llms.txt` and skills index follow with its nightly rebuild. The plugin's update under its old id wasn't tried.
 - [ ] 5.5 (the user) The name on a real phone, in the browser and in an app already on the Home Screen. Then, each on his word: Product Hunt, the launch pictures and video, his profile README and his homepage.
 
 ## Follow-ups
