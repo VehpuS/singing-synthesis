@@ -12,7 +12,7 @@ Each numbered section is one PR, and each merge needs the user's word. Test scor
 - [ ] 1.2 Words: every verse, syllables, hold lines, Hebrew with vowel points, joined syllables written as MuseScore's export writes them. Unit tests.
 - [ ] 1.3 Order and time: repeats with their counts, endings, D.C., D.S., coda and fine, tempo marks (hidden, mid-note, "a tempo", "Tempo I"), short and long bars, local time signatures, repeat signs written out, ottavas. Unit tests, some through `readPlayOrder`.
 - [ ] 1.4 Looks: clefs, key signatures and spelling, beams, title, part names, percussion as unpitched, cue notes (Decision 5). Unit tests.
-- [ ] 1.5 The checks and the messages (Decision 6): damaged, old, newer, no notes, over the limit, a DOCTYPE, deep nesting, a bar that doesn't add up, a note element the reader doesn't know. Each ends in a `ScoreFileError` within a second.
+- [ ] 1.5 The checks and the messages (Decision 6): damaged, old, newer, no notes, over the limit (unpacked from a `.mscz`, and as a plain `.mscx`, before parsing), a DOCTYPE, deep nesting, a bar that doesn't add up, a note element the reader doesn't know. Each ends in a `ScoreFileError` within a second.
 - [ ] 1.6 Against MuseScore itself: for each pair in `src/oddVoiceJSON/tests`, `readScore` gives the same parts, notes, times and words from the `.mscz` as from the `.musicxml`. A script (`scripts/compare-musescore.mjs`, not run on CI) does the same over a local copy of the OpenScore Lieder corpus and prints what differs; record its result here, with the time the largest song takes in a browser slowed four times.
 
 ## 2. Open them in the app (the release)

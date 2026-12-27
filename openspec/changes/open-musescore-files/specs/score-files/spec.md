@@ -22,13 +22,21 @@ The system SHALL open scores saved by MuseScore 3 and 4, compressed (.mscz) or n
 
 ### Requirement: A MuseScore score is the same as its MusicXML export
 
-Parts, notes, rests, words in every verse, repeats and endings SHALL be those of the MusicXML that MuseScore exports from the same score, so that the parts are listed, shown in the score view, sung, edited and downloaded in the same way.
+Parts, notes, rests, words in every verse, repeats and endings SHALL be those of the MusicXML that MuseScore exports from the same score, so that the parts are listed, shown in the score view, sung, edited and downloaded in the same way. Besides tempo (below), two things SHALL differ from the export, because the app would sing the export wrong:
+
+- a transposing part is written at the pitch it sounds, where the export writes the pitch on the page with a `<transpose>`;
+- the notes of a staff with its own time signature last as long as MuseScore plays them against the other staves.
 
 #### Scenario: The same score as MusicXML
 
 - **GIVEN** a score saved as .mscz and exported from the same MuseScore as .musicxml
 - **WHEN** the user opens each
-- **THEN** every part has the same notes, words and length in both
+- **THEN** every part has the same notes, words and length in both, apart from the two differences above
+
+#### Scenario: A transposing part
+
+- **WHEN** a .mscz has a part written a tone above its sounding pitch
+- **THEN** it is sung at its sounding pitch
 
 #### Scenario: Hebrew words
 
@@ -42,7 +50,7 @@ Parts, notes, rests, words in every verse, repeats and endings SHALL be those of
 
 ### Requirement: Tempo follows MuseScore's playback
 
-The system SHALL use every tempo mark that MuseScore plays, whether the score shows it or not. A mark of the kind "a tempo" or "Tempo I" that follows its text SHALL return to the earlier tempo, whatever number is stored with it.
+The system SHALL use every tempo mark that sets a new speed at one place, whether the score shows it or not. A mark of the kind "a tempo" or "Tempo I" that follows its text SHALL return to the earlier tempo, whatever number is stored with it. Gradual changes (rit., accel.) are not covered: the music keeps its speed through them, as it does for MusicXML.
 
 #### Scenario: A hidden tempo mark
 
@@ -65,7 +73,7 @@ When one staff has its own time signature against the others, the system SHALL m
 
 ### Requirement: The app never shows a wrong or an empty MuseScore score
 
-Before it shows a MuseScore score, the system SHALL check that every part's bars line up and that every note in the file was read. When a check fails, or the file is damaged, was saved by a version before MuseScore 3, has no notes, or holds over 25 MB of score text, the system SHALL end the loading state, keep the current score and show a message that names the file, says why, and says what to do in MuseScore when there is something to do.
+Before it shows a MuseScore score, the system SHALL check that every part's bars line up and that every note in the file was read. When a check fails, or the file is damaged, was saved by a version before MuseScore 3, has no notes, or holds over 25 MB of score text, compressed or not, the system SHALL end the loading state, keep the current score and show a message that names the file, says why, and says what to do in MuseScore when there is something to do.
 
 #### Scenario: A score from an old MuseScore
 

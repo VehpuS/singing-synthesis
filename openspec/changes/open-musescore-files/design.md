@@ -31,7 +31,7 @@ A throwaway reader (266 lines, not in this repo) was compared with MuseScore's o
 `openScore` (`src/scoreFiles/index.ts`) gains two cases:
 
 - a zip whose entries hold a `.mscx` outside `Excerpts/`: the score its container lists, or the only one, is unpacked with the app's own zip reader (`zip.ts`), under the 25 MB limit that .mxl has. A zip with none stays an .mxl.
-- text that starts with `<` and whose root element is `museScore`: an uncompressed `.mscx`.
+- text that starts with `<` and whose root element is `museScore`: an uncompressed `.mscx`. It is held to the same 25 MB, by the file's size, before any of it is parsed.
 
 Both load `src/scoreFiles/museScore/` with a dynamic `import()`. The text is parsed with the browser's `DOMParser`, which `mxl.ts` already uses. A file with a `<!DOCTYPE` is refused before parsing, since MuseScore writes none and one can hide entities that expand without end.
 
@@ -90,7 +90,7 @@ When a check fails, or an element the notes depend on can't be read, the file is
 | A check above fails | “Evening song.mscz” has something this app can't read yet. In MuseScore, export it as MusicXML (File → Export) and upload that file. |
 | No notes | “Evening song.mscz” has no notes to sing. (as for songs today) |
 | Over 25 MB | “Evening song.mscz” holds a score over 25 MB, too large to open here. (as for .mxl today) |
-| A browser without `deflate-raw` | This browser can't open .mscz files. Update it, or export the score from MuseScore as uncompressed MusicXML (.musicxml). |
+| A browser without `deflate-raw` | This browser can't open “Evening song.mscz”. Update it, or export the score from MuseScore as uncompressed MusicXML (.musicxml). |
 
 Nothing is left out that a MusicXML export would have kept, so there is no line above the parts, as there is for UTAU songs.
 
