@@ -1,16 +1,10 @@
 import { MAX_INFLATED_SCORE_BYTES, SCORE_FILE_MESSAGES, ScoreFileError } from "../errors";
-import { decodeScoreText } from "../mxl";
-import { NoInflaterError, readZipEntries, readZipEntry, ZipTooLargeError, type ZipEntry } from "../zip";
+import { decodeScoreText, museScoreEntry } from "../mxl";
+import { NoInflaterError, readZipEntries, readZipEntry, ZipTooLargeError } from "../zip";
 import { FractionError } from "./fraction";
 import { OldScoreError, UnreadableScoreError } from "./problems";
 import { readMscx } from "./readMscx";
 import { toMusicXml } from "./toMusicXml";
-
-/** The score in a .mscz: the only .mscx outside its folders, which hold the parts and the thumbnail. */
-const isMainScore = ({ name }: ZipEntry) => /^[^/]+\.mscx$/i.test(name);
-
-/** Whether a zip's entries are those of a MuseScore score. */
-export const isMscz = (entries: ZipEntry[]) => entries.some(isMainScore);
 
 /** The message for a score that can't be opened: anything that isn't known here comes from a file that is damaged. */
 const asScoreFileError = (error: unknown, fileName: string): ScoreFileError => {
@@ -47,7 +41,7 @@ export const openMscx = (text: string, fileName: string): string => {
 /** The same for a .mscz, the zip that MuseScore saves by default. */
 export const openMscz = async (bytes: Uint8Array, fileName: string): Promise<string> => {
     try {
-        const main = readZipEntries(bytes).find(isMainScore);
+        const main = museScoreEntry(readZipEntries(bytes));
         if (!main) throw new ScoreFileError(SCORE_FILE_MESSAGES.damagedMuseScore(fileName));
         return openMscx(decodeScoreText(await readZipEntry(bytes, main, MAX_INFLATED_SCORE_BYTES)), fileName);
     } catch (error) {
