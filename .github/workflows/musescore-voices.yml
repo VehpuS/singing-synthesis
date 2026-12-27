@@ -1,0 +1,113 @@
+name: MuseScore voices
+
+# Builds the singing voices for MuseScore Studio (musescore-voices/), has them sing, and on a Mac has MuseScore itself
+# export a score with them. The built folder is kept with the run, to install from.
+on:
+    pull_request:
+        paths:
+            - ".github/workflows/musescore-voices.yml"
+            - "musescore-voices/**"
+            - "musicxml-singer-with-oddvoices/src/musescoreVoices/**"
+            - "musicxml-singer-with-oddvoices/src/oddVoiceJSON/**"
+            - "musicxml-singer-with-oddvoices/src/oddvoices/**"
+            - "musicxml-singer-with-oddvoices/src/sinsy/**"
+            - "musicxml-singer-with-oddvoices/src/sinsyInput/**"
+    push:
+        branches: ["main"]
+        paths:
+            - ".github/workflows/musescore-voices.yml"
+            - "musescore-voices/**"
+            - "musicxml-singer-with-oddvoices/src/musescoreVoices/**"
+            - "musicxml-singer-with-oddvoices/src/oddVoiceJSON/**"
+            - "musicxml-singer-with-oddvoices/src/oddvoices/**"
+            - "musicxml-singer-with-oddvoices/src/sinsy/**"
+            - "musicxml-singer-with-oddvoices/src/sinsyInput/**"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: musescore-voices-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    build:
+        name: Build and sing (${{ matrix.name }})
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - { name: Mac, os: macos-15, architectures: "arm64;x86_64" }
+                    - { name: Linux, os: ubuntu-24.04, architectures: "" }
+        runs-on: ${{ matrix.os }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 20
+                  cache: "npm"
+                  cache-dependency-path: "musicxml-singer-with-oddvoices/package-lock.json"
+            - name: Fetch the submodules and the pronunciation dictionary (Git LFS)
+              run: |
+                  git lfs install
+                  git submodule update --init --recursive
+                  git -C musicxml-singer-with-oddvoices/src/oddvoices/cpp/oddvoices lfs pull --include cmudict-0.7b
+            - name: Install the app's dependencies
+              working-directory: musicxml-singer-with-oddvoices
+              run: npm ci
+            - name: Build
+              working-directory: musescore-voices
+              run: |
+                  cmake -B build -DCMAKE_OSX_ARCHITECTURES="${{ matrix.architectures }}"
+                  cmake --build build -j 4
+            - name: Sing as MuseScore would ask it to
+              working-directory: musescore-voices
+              run: ctest --test-dir build --output-on-failure --verbose
+            - name: Keep the built folder
+              uses: actions/upload-artifact@v4
+              with:
+                  name: MuseScore-singing-voices-${{ matrix.name }}
+                  path: musescore-voices/build/musescore-voices
+                  retention-days: 30
+
+    musescore-on-mac:
+        name: MuseScore exports a score with the voices (Mac)
+        needs: build
+        runs-on: macos-15
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Get the built folder
+              uses: actions/download-artifact@v4
+              with:
+                  name: MuseScore-singing-voices-Mac
+                  path: voices
+            - name: Install MuseScore Studio
+              run: brew install --cask musescore
+            - name: Install the voices as a person would
+              run: |
+                  bash voices/install-mac.sh
+                  ls "$HOME/Applications"
+            - name: Export with MuseScore, and listen for the notes
+              run: |
+                  library="$HOME/Library/Application Support/MuseScore singing voices/libMuseSamplerCoreLib.dylib"
+                  app="$(ls -d /Applications/MuseScore*.app)"
+                  "$app/Contents/MacOS/mscore" --version || true
+                  MUSESAMPLER_PATH="$library" "$app/Contents/MacOS/mscore" -o "$RUNNER_TEMP/line.wav" musescore-voices/tests/line.musicxml
+                  # Without the library, MuseScore would play the same notes with its own choir sound.
+                  grep -rh "MuseSampler successfully inited" "$HOME/Library/Application Support/MuseScore"/*/logs
+                  node musescore-voices/tests/check-export.mjs "$RUNNER_TEMP/line.wav"
+            - name: Keep the export, to listen to
+              if: ${{ !cancelled() }}
+              uses: actions/upload-artifact@v4
+              with:
+                  name: line-sung-by-musescore-on-mac
+                  path: ${{ runner.temp }}/line.wav
+                  if-no-files-found: ignore
+            - name: Remove the voices again
+              run: |
+                  bash voices/install-mac.sh --remove
+                  test ! -e "$HOME/Library/Application Support/MuseScore singing voices"
