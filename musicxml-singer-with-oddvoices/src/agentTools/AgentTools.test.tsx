@@ -282,6 +282,29 @@ describe("AgentTools", () => {
         fetchMock.mockRestore();
     });
 
+    it("opens MuseScore scores by address, compressed or not", async () => {
+        const app = start();
+        await waitFor(() => expect(app.tools.has("load_score_from_url")).toBe(true));
+        const fetchMock = vi.spyOn(globalThis, "fetch");
+        const score = fs.readFileSync(resolve(__dirname, "../../e2e/fixtures/evening-song.mscx"), "utf8");
+        const mscz = await makeZip([{ name: "Evening song.mscx", data: score }]);
+
+        for (const [name, body] of [
+            ["evening.mscz", mscz],
+            ["evening.mscx", score],
+        ] as const) {
+            fetchMock.mockResolvedValueOnce(new Response(body, { status: 200 }));
+            const opened = summaryOf(await app.call("load_score_from_url", { url: `https://example.com/${name}` }));
+            expect(opened.parts.map(({ part }) => part)).toEqual(["Soprano", "Alto", "Tenor", "Bass"]);
+            expect(opened).not.toHaveProperty("import_note");
+        }
+
+        fetchMock.mockResolvedValueOnce(new Response(score.replace("4.60", "2.06"), { status: 200 }));
+        const old = await app.call("load_score_from_url", { url: "https://example.com/old.mscx" });
+        expect(old).toMatchObject({ isError: true, text: SCORE_FILE_MESSAGES.oldMuseScore("old.mscx") });
+        fetchMock.mockRestore();
+    });
+
     describe("with the choir sample loaded", () => {
         const loaded = async (contextOptions?: Parameters<typeof fakeContextFactory>[0]) => {
             const app = start(contextOptions);

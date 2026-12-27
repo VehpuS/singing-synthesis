@@ -18,9 +18,10 @@ Each numbered section is one PR, and each merge needs the user's word. Test scor
 
 ## 2. Open them in the app (the release)
 
-- [ ] 2.1 `openScore` recognises `.mscz` and `.mscx` and loads the module on demand (Decision 1), with the messages. An .mxl still opens as before. Unit tests in `openScore.test.ts` and `useSinger.test.tsx`; check in `vite build` that the reader is its own chunk of at most 12 KB gzipped, and the main chunk doesn't grow by more than 1 KB.
-- [ ] 2.2 `load_score_from_url` opens both. Unit tests in `AgentTools.test.tsx`.
-- [ ] 2.3 Browser scenarios, fast lane: upload a `.mscz` at the three viewports, drop one on desktop, upload a damaged and an old one with a score loaded. Full lane: one short score sung on Air and on Sinsy, checking pitch and length as `score-audio-pipeline` does.
+- [x] 2.1 `openScore` recognises `.mscz` and `.mscx` and loads the module on demand (Decision 1), with the messages. An .mxl still opens as before. Unit tests in `openScore.test.ts` and `useSinger.test.tsx`; check in `vite build` that the reader is its own chunk of at most 12 KB gzipped, and the main chunk doesn't grow by more than 1 KB.
+  - The reader is a chunk of its own of 9.5 KB gzipped, loaded only for a MuseScore file. The main chunk is the same size as before.
+- [x] 2.2 `load_score_from_url` opens both. Unit tests in `AgentTools.test.tsx`.
+- [x] 2.3 Browser scenarios, fast lane: upload a `.mscz` at the three viewports, drop one on desktop, upload a damaged and an old one with a score loaded. Full lane: one short score sung on Air and on Sinsy, checking pitch and length as `score-audio-pipeline` does.
 
 ## 3. Manual checks (the user, on the live site after section 2)
 

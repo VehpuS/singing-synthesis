@@ -469,3 +469,43 @@ describe("useSinger before the singer has loaded", () => {
     }
   });
 });
+
+// open-musescore-files 2.1
+describe("useSinger with a MuseScore score", () => {
+  const score = fs.readFileSync(
+    resolve(__dirname, "../../../e2e/fixtures/evening-song.mscx"),
+    "utf8",
+  );
+
+  it("lists its parts, and keeps them when an old or a damaged one is chosen", async () => {
+    const { result } = renderHook(() => useSinger());
+    const mscz = await makeZip([{ name: "Evening song.mscx", data: score }]);
+    await act(async () => {
+      await result.current.loadFile(new File([mscz], "Evening song.mscz"));
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
+    expect(result.current.importNote).toBeUndefined();
+
+    const refused = [
+      [
+        new File([score.replace("4.60", "2.06")], "Old.mscx"),
+        SCORE_FILE_MESSAGES.oldMuseScore("Old.mscx"),
+      ],
+      [
+        new File([mscz.subarray(0, mscz.length / 2)], "Cut.mscz"),
+        SCORE_FILE_MESSAGES.damagedMuseScore("Cut.mscz"),
+      ],
+    ] as const;
+    for (const [file, message] of refused) {
+      await act(async () => {
+        await expect(result.current.loadFile(file)).resolves.toEqual({
+          loaded: false,
+          error: message,
+        });
+      });
+      expect(result.current.uploadError).toBe(message);
+      expect(result.current.readingScore).toBeNull();
+      expect(result.current.oddVoiceOutputs).toHaveLength(4);
+    }
+  });
+});
