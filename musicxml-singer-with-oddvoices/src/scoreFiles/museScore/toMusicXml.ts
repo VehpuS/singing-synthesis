@@ -45,8 +45,8 @@ const markXml = (mark: Mark): { types: string[]; sound: string } => {
     switch (mark.kind) {
         case "tempo": {
             const sound = `tempo="${mark.bpm}"`;
-            // A hidden mark sets the tempo and shows nothing.
-            if (mark.hidden) return { types: ["<words></words>"], sound };
+            // A hidden mark sets the tempo and shows nothing. The score view can't draw a direction with empty words.
+            if (mark.hidden) return { types: ['<other-direction print-object="no">tempo</other-direction>'], sound };
             const words = mark.words || !mark.metronome ? [tag("words", escapeXml(mark.words))] : [];
             return { types: [...words, ...(mark.metronome ? [metronomeXml(mark.metronome)] : [])], sound };
         }

@@ -137,6 +137,8 @@ describe("the tempo of a MuseScore score", () => {
         const xml = oneVoice(bar(tempo(120) + whole(60)), bar(hidden + whole(62)), bar(whole(64)));
         expect(startsOf(partsOf(xml)[0])).toEqual([0, 2, 6]);
         expect(xml).not.toContain("slower");
+        // The score view can't draw a direction with empty words.
+        expect(measureOf(xml, 2).querySelector("words")).toBeNull();
     });
 
     it("leaves out marks that aren't played", () => {
