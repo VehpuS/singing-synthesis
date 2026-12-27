@@ -90,7 +90,6 @@ private:
     std::map<int, Listener> m_listeners;
     int m_nextListener = 1;
     ScorePtr m_score = std::make_shared<Score>();
-    bool m_hasLooked = false;
     bool m_isStopping = false;
     /// The file the score came from, and when it was written.
     std::filesystem::path m_path;
