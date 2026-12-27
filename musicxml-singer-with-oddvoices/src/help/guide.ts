@@ -50,7 +50,7 @@ export const GUIDE: readonly GuideSection[] = [
                 "MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files and compressed .mxl files. It can't read PDFs or pictures of sheet music."
             ),
             p(
-                "The app also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). Its own voices sing their notes and words. Pitch bends, vibrato and the editor's other expressions aren't used."
+                "The app also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). OddVoices or Sinsy sings their notes and words. Pitch bends, vibrato and the editor's other expressions aren't used."
             ),
             p(
                 "To hear another sample or start on another score, choose **Choose another score** below the parts. The page goes back to the start, where the samples and Upload are."

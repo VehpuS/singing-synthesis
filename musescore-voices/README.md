@@ -1,6 +1,6 @@
 # Score Singer in MuseScore Studio
 
-The app's voices as sounds in [MuseScore Studio](https://musescore.org/): Air, Cicada and Quake (OddVoices) and Sinsy sing a score's own lyrics as it plays. They are instrument plugins (VST3) that you choose in the mixer, beside the sounds you have. They sing your changes as you make them, and they are in the audio you export.
+The voices used in the app, as sounds in [MuseScore Studio](https://musescore.org/). Air, Cicada and Quake are from [OddVoices](https://oddvoices.org/), and Sinsy is built from [Sinsy-NG](https://github.com/740291272/Sinsy-NG) and [eSpeak NG](https://github.com/espeak-ng/espeak-ng): the voices are those projects' work. They sing a score's own lyrics as it plays. They are instrument plugins (VST3) that you choose in the mixer, beside the sounds you have. They sing your changes as you make them, and they are in the audio you export.
 
 They are free, and they are for learning notes. For a voice that sounds better, and pays the singer behind it, see [If you can pay, pay for the singers](../README.md#if-you-can-pay-pay-for-the-singers).
 
@@ -8,7 +8,7 @@ They are free, and they are for learning notes. For a voice that sounds better, 
 
 You need MuseScore Studio 4.7 or later. It works on Apple silicon and Intel.
 
-1. Get the folder: from the latest run of the [Score Singer in MuseScore](https://github.com/VehpuS/singing-synthesis/actions/workflows/musescore-voices.yml) workflow, download **Score-Singer-for-MuseScore-Mac** and unzip it. Or build it (below).
+1. Download **Score-Singer-for-MuseScore-Mac.zip** from the [newest release](https://github.com/VehpuS/singing-synthesis/releases?q=%22Score+Singer+for+MuseScore%22&expanded=true) and unzip it. Or build it (below).
 2. Quit MuseScore. In Terminal, go to that folder and run:
 
    ```sh
@@ -18,6 +18,20 @@ You need MuseScore Studio 4.7 or later. It works on Apple silicon and Intel.
 The files aren't signed by a registered Apple developer. The installer takes the "downloaded" mark off its own copies, so that macOS lets MuseScore load them.
 
 To take it off again, run `bash install-mac.sh --remove`. The installer adds the voices and an add-on, and sets MuseScore to start the add-on with each score. The rest of MuseScore, Muse Sounds, Cantai and your other sounds stay as they are, and all of them can play in one score.
+
+## Install on Linux
+
+1. Download **Score-Singer-for-MuseScore-Linux.zip** from the [newest release](https://github.com/VehpuS/singing-synthesis/releases?q=%22Score+Singer+for+MuseScore%22&expanded=true) and unzip it. It is built on Ubuntu 24.04, for 64-bit Intel and AMD computers. On an older system, build it (below).
+   The small window needs a few libraries: `sudo apt install libxcb-cursor0 libxcb-util1 libxcb-xkb1 libxkbcommon-x11-0 libpangocairo-1.0-0`.
+2. Quit MuseScore. In the unzipped folder, run:
+
+   ```sh
+   mkdir -p ~/.vst3 ~/Documents/MuseScore4/Plugins
+   cp -r "Score Singer" ~/.vst3/
+   cp -r score-singer ~/Documents/MuseScore4/Plugins/
+   ```
+
+For each score you open, choose **Score Singer** in the **Plugins** menu.
 
 ## Use it
 
@@ -53,7 +67,11 @@ cmake --build build -j 4
 ctest --test-dir build --output-on-failure
 ```
 
-The folder to install is `build/score-singer/`. On Linux, copy `Score Singer/` to `~/.vst3/` and `score-singer/` to `~/Documents/MuseScore4/Plugins/`, and choose **Plugins**, **Score Singer** for each score you open.
+The folder to install is `build/score-singer/`, from step 2 above.
+
+## Release it
+
+Raise the version in `CMakeLists.txt` and write `release-notes.md`. Once that is on main and the [workflow](../.github/workflows/musescore-voices.yml) has built and tried it, the workflow makes the release.
 
 ## How it works
 
