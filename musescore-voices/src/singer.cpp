@@ -76,7 +76,7 @@ Audio readWav(const std::string& path)
     return audio;
 }
 
-/// A directory for the engines' files, gone when the process ends.
+/// A directory for the engines' files while they sing one phrase, so that a singer that is stopped leaves none.
 class ScratchDirectory {
 public:
     ScratchDirectory()
@@ -136,7 +136,8 @@ private:
             if (!loading->hasInitFinished()) throw std::runtime_error("cannot load the voice " + name);
             voice = std::move(loading);
         }
-        const std::string wav = m_scratch.file("phrase.wav");
+        const ScratchDirectory scratch;
+        const std::string wav = scratch.file("phrase.wav");
         const auto [ok, error] = oddvoices::frontend::singJSON(*voice, g2p(), json, wav, "");
         if (!ok) throw std::runtime_error(error);
         return readWav(wav);
@@ -144,9 +145,9 @@ private:
 
     Audio singSinsy(const std::string& uscore)
     {
-        std::string in = m_scratch.file("phrase.uscore"), out = m_scratch.file("phrase.wav");
+        const ScratchDirectory scratch;
+        std::string in = scratch.file("phrase.uscore"), out = scratch.file("phrase.wav");
         std::ofstream(in, std::ios::binary) << uscore;
-        unlink(out.c_str());
         std::string sinsy = "--sinsy";
         char* arguments[] = { m_program.data(), sinsy.data(), in.data(), out.data(), nullptr };
         pid_t child = 0;
@@ -274,7 +275,6 @@ private:
 
     std::string m_program;
     std::string m_data;
-    ScratchDirectory m_scratch;
     std::unique_ptr<oddvoices::g2p::G2P> m_g2p;
     std::set<std::string> m_words;
     std::map<std::string, std::unique_ptr<oddvoices::Voice>> m_voices;
