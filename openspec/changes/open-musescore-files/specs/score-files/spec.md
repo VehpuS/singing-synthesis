@@ -22,21 +22,13 @@ The system SHALL open scores saved by MuseScore 3 and 4, compressed (.mscz) or n
 
 ### Requirement: A MuseScore score is the same as its MusicXML export
 
-Parts, notes, rests, words in every verse, repeats and endings SHALL be those of the MusicXML that MuseScore exports from the same score, so that the parts are listed, shown in the score view, sung, edited and downloaded in the same way. Besides tempo (below), two things SHALL differ from the export, because the app would sing the export wrong:
-
-- a transposing part is written at the pitch it sounds, where the export writes the pitch on the page with a `<transpose>`;
-- the notes of a staff with its own time signature last as long as MuseScore plays them against the other staves.
+Parts, notes, rests, words in every verse, repeats and endings SHALL be those of the MusicXML that MuseScore exports from the same score, so that the parts are listed, shown in the score view, sung, edited and downloaded in the same way. The requirements on tempo, sounding pitch and local time signatures below are the only exceptions.
 
 #### Scenario: The same score as MusicXML
 
 - **GIVEN** a score saved as .mscz and exported from the same MuseScore as .musicxml
 - **WHEN** the user opens each
-- **THEN** every part has the same notes, words and length in both, apart from the two differences above
-
-#### Scenario: A transposing part
-
-- **WHEN** a .mscz has a part written a tone above its sounding pitch
-- **THEN** it is sung at its sounding pitch
+- **THEN** every part has the same notes, words and length in both, apart from those exceptions
 
 #### Scenario: Hebrew words
 
@@ -61,6 +53,15 @@ The system SHALL use every tempo mark that sets a new speed at one place, whethe
 
 - **WHEN** a .mscz starts at 76, changes to 92, and then has "Tempo I"
 - **THEN** the music from there on is sung at 76
+
+### Requirement: Parts are sung at their sounding pitch
+
+The system SHALL sing a transposing part at the pitch it sounds, where MuseScore's MusicXML export writes the pitch on the page with a `<transpose>`.
+
+#### Scenario: A transposing part
+
+- **WHEN** a .mscz has a part written a tone above its sounding pitch
+- **THEN** it is sung at its sounding pitch
 
 ### Requirement: Parts stay together under a local time signature
 
