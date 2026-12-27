@@ -14,6 +14,7 @@ The test (Dec 27; design, "What the test showed") wrote a small trial reader fro
 - The reader checks its own result: when the parts don't line up bar by bar, or notes in the file didn't arrive, the app says it can't read the file yet and how to export it, rather than showing a wrong or empty score.
 - The start page, the guide and the agent pages name `.mscz`. The main button says "Upload score" instead of "Upload MusicXML", since a MuseScore file isn't MusicXML.
 - `load_score_from_url` opens these files too; a new skill version.
+- The app is called **Score Singer** everywhere, in a PR of its own that can merge first (design Decision 8). "MusicXML Singer" names one format of four, and phones show "Singer". The user asked on Dec 27 for one name that fits every format, and chose this one.
 
 Out of scope:
 
@@ -34,3 +35,8 @@ Every screen that changes is drawn in `mockups/screens.html` (phone portrait and
 - `score-files`: opens .mscz and .mscx files.
 - `agent-tools`: `load_score_from_url` opens them too.
 - `user-guide`: the guide and the start page name them.
+- `app-layout`: the top bar shows the whole name in every layout.
+
+### New Capabilities
+
+- `app-name`: one name wherever the app is named; links and installs made under the old name keep working.

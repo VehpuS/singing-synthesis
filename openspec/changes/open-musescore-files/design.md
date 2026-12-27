@@ -81,7 +81,7 @@ webmscore showed how this fails: a file in a newer format gave an empty score an
 - every voice's notes and rests fit its bar, and every part's bar has the same length;
 - the number of notes written is the number of `<Note>` elements in the score's staves (repeat signs aside).
 
-When a check fails, or an element the notes depend on can't be read, the file is refused with a message. Errors go through `ScoreFileError` and the existing alert above the parts, and the current score stays (`mockups/screens.html`, 2):
+When a check fails, or an element the notes depend on can't be read, the file is refused with a message. Errors go through `ScoreFileError` and the existing alert above the parts, and the current score stays (`mockups/screens.html`, 3):
 
 | Case | Message |
 | --- | --- |
@@ -96,7 +96,7 @@ Nothing is left out that a MusicXML export would have kept, so there is no line 
 
 ## Decision 7: Where the format is named
 
-The words, as drawn in `mockups/screens.html` (1 and 3):
+The words, as drawn in `mockups/screens.html` (2 and 4):
 
 | Where | Words |
 | --- | --- |
@@ -107,11 +107,45 @@ The words, as drawn in `mockups/screens.html` (1 and 3):
 | Guide, "Free scores to try" | Download the score's MuseScore file (.mscz) or MusicXML file (.musicxml or .mxl), then choose **Upload score** or drop it on the window. |
 | Guide, "When something goes wrong", "The file doesn't open" | A score saved by MuseScore 1 or 2 opens after you save it again in MuseScore 3 or 4. |
 
-**For the user to decide with the mockups: the button.** "Upload MusicXML" was kept when UTAU songs came, because nearly every visitor had MusicXML. Many visitors have a MuseScore file, and that button tells them they can't use it. Recommended: "Upload score", drawn in the mockups. The app keeps its name.
+**For the user to decide with the mockups: the button.** "Upload MusicXML" was kept when UTAU songs came, because nearly every visitor had MusicXML. Many visitors have a MuseScore file, and that button tells them they can't use it. Recommended: "Upload score", drawn in the mockups.
 
 `load_score_from_url`'s description, `content.ts` and the skill (a new minor version) name `.mscz` too. `load_musicxml` stays for MusicXML text.
 
+## Decision 8: One name, Score Singer
+
+The user chose the name on Dec 27 from three (the others were Pocket Choir and Choirling). A search of the web, the app stores, GitHub and Product Hunt that day found no music app called Score Singer, only two small projects named "Solfege Score Singer" on GitHub. Trademark registers and web addresses weren't checked.
+
+**What changes**, in one PR:
+
+| Where | From | To |
+| --- | --- | --- |
+| Top bar, landscape and desktop | MusicXML Singer | Score Singer |
+| Top bar, phone portrait | Singer | Score Singer, with the status under it |
+| About: its heading, dialog and first sentence | MusicXML Singer sings every part of a MusicXML choir score | Score Singer, formerly MusicXML Singer, sings every part of a choir score |
+| "A newer version of … is ready", the Help guide, the page title, `.env.*`, link previews and `og-image` | MusicXML Singer | Score Singer |
+| The link preview's last line and the one-line description | your MusicXML score; a MusicXML choir score | your own score; a choir score |
+| Agent pages, catalogs, JSON-LD, the skill (a new minor version), the plugin's display name | MusicXML Singer | Score Singer, with "MusicXML Singer" as JSON-LD `alternateName` and once in `about.md`, so a search for the old name still finds it |
+| Both READMEs, `.agents/skills`, the skill release's notes | MusicXML Singer | Score Singer |
+
+The name is written once for the app and the agent pages (`APP_NAME`), and the components read it instead of repeating it. "MusicXML" stays wherever it means the format, and in the skill's description, which is how assistants find it.
+
+**The phone's top bar.** With a score open, 210 px are left beside the three icons at 390 px. "Score Singer" on the same row as the status would take 112 of them. So on an upright phone the status moves to a second line under the name, inside the same 56 px bar: the name shows whole, and the status gets 190 px of text where it has about 125 today, enough for "Generating audio · 2 of 4". The row grows with the reader's text size instead of cutting it. At 320 px the name still fits (140 px beside the icons). Landscape and desktop keep one row.
+
+**What keeps the old name, on purpose:**
+
+- The address (`vehpus.github.io/singing-synthesis`), the repository, the folder `musicxml-singer-with-oddvoices` and the package name. Shared links, Product Hunt's link and the deployment depend on them.
+- The plugin's id, `musicxml-singer@vehpus`, and the skill's id, `singing-synthesis`. People have installed them under those ids, and a new id would leave those installs without updates.
+- Tool names (`load_musicxml`), and skill versions already released.
+- Finished plans and their mockups in `openspec/`, which record what was true then.
+- An icon already on someone's Home Screen: the phone keeps the label it was added with.
+
+**Outside this repository**, after the new name is live, each on the user's own word: Product Hunt's page and pictures, the launch video, his GitHub profile README and his homepage.
+
+Alternatives: keep the old name and only fix the phone (still names one format); rename the address too (GitHub Pages doesn't redirect a renamed repository's site, so every shared link would break).
+
 ## Rollout
+
+0. The new name (section 5) is independent of the reader and can merge first.
 
 1. The reader merges first, with its tests, connected to nothing. Visitors see no change.
 2. One PR connects it to Upload, drop and `load_score_from_url`, with the messages and browser tests. This is the release: reverting that one PR turns the feature off.

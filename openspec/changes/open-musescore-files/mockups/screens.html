@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MuseScore import screens</title>
-<meta name="claude:search" content="A static mockup of the screens that change in the MusicXML Singer web app when it opens MuseScore's own files (.mscz): the start page with its button, the error messages and the Help guide. Switches choose phone portrait, phone landscape or desktop, light or dark, and whether new parts are outlined. A design review board.">
+<title>Score Singer and MuseScore files: screens</title>
+<meta name="claude:search" content="A static mockup of the screens that change in the Score Singer web app (until now MusicXML Singer) when it takes its new name and opens MuseScore's own files (.mscz): the top bar and About, the start page with its button, the error messages and the Help guide. Switches choose phone portrait, phone landscape or desktop, light or dark, and whether new parts are outlined. A design review board.">
 <style>
 /* Tokens from musicxml-singer-with-oddvoices/src/theme/tokens.ts, inlined. err* are what MUI's standard error Alert derives from `danger`. */
 .light{--bg:#f4f4f8;--surface:#ffffff;--text:#161826;--text2:#4a4d5c;--accent:#5b4fa8;--onAccent:#ffffff;--accentSoft:#ebe8fb;--border:#75798c;--divider:#cfd3e5;--danger:#b3261e;--errBg:#f7e9e8;--errText:#480f0c;--page:#ffffff;--ink:#000000;--new:#c2185b;--shadow:0 1px 3px rgba(22,24,38,.2)}
@@ -37,7 +37,7 @@ section.change{padding:36px 0;border-bottom:1px solid var(--pline)}
 .board{display:flex;flex-wrap:wrap;gap:28px;margin-top:18px}
 figure{margin:0;max-width:100%}
 figcaption{font-size:14px;color:var(--pmuted);margin-bottom:8px}
-.scroll{overflow-x:auto;border-radius:14px;box-shadow:inset 0 0 0 1px var(--pline);padding:1px}
+.scroll{width:max-content;max-width:100%;overflow-x:auto;border-radius:14px;box-shadow:inset 0 0 0 1px var(--pline);padding:1px}
 .holder{overflow:hidden;border-radius:13px}
 .dev{transform-origin:0 0;overflow:hidden;position:relative;font-size:16px;line-height:1.5;background:var(--bg);color:var(--text)}
 .app{display:grid;grid-template-columns:100%;width:100%;height:100%}
@@ -51,7 +51,17 @@ figcaption{font-size:14px;color:var(--pmuted);margin-bottom:8px}
 .dev svg{width:24px;height:24px;fill:currentColor;flex:none;display:block}
 .top{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--divider)}
 .top b{font-size:18px;font-weight:600;white-space:nowrap}
-.top .st{flex:1;font-size:14px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px}
+.top .st{flex:1;font-size:14px;color:var(--text2);padding-left:8px;display:flex;align-items:center;gap:8px}
+.top .st span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top.narrow{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:max-content}
+.top .two{display:flex;flex-direction:column;align-items:stretch}
+.top .two b{line-height:1.25;overflow:hidden;text-overflow:ellipsis}
+.top .two .st{flex:none;padding:0;line-height:1.3;gap:6px}
+.spin{width:14px;height:14px;flex:none;border-radius:50%;border:2px solid var(--accent);border-right-color:transparent}
+.marks.named .nm,.marks.named .two{outline:2px dashed var(--new);outline-offset:2px;border-radius:4px}
+.marks.named .two .nm{outline:0}
+.abt{background:var(--surface);padding:0 16px 16px;display:grid;gap:14px}
+.abt h3{margin:0;height:52px;display:flex;align-items:center;justify-content:space-between;font-size:20px}
 .b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 15px;border-radius:8px;border:1px solid var(--border);font-size:15px;font-weight:600;white-space:nowrap;color:var(--accent)}
 .b.ic{border:0;padding:0;color:var(--text2)}
 .b.acc{color:var(--accent)}
@@ -112,8 +122,8 @@ figcaption{font-size:14px;color:var(--pmuted);margin-bottom:8px}
 </head>
 <body>
 <div class="wrap">
-  <h1>MuseScore files: screens to approve</h1>
-  <p class="lede">Three places in the app change when it opens MuseScore's own files (.mscz). The rest looks as it does today. Songs and names here are made up.</p>
+  <h1>Score Singer and MuseScore files: screens to approve</h1>
+  <p class="lede">The app gets one name, Score Singer, in every place that shows it, and three more places change when it opens MuseScore's own files (.mscz). The rest looks as it does today. Songs and names here are made up.</p>
 </div>
 <form class="controls" id="ctl"><div class="wrap">
   <fieldset><legend>Screen</legend>
@@ -131,7 +141,17 @@ figcaption{font-size:14px;color:var(--pmuted);margin-bottom:8px}
 </div></form>
 <main class="wrap">
   <section class="change">
-    <h2>1. The start page invites a MuseScore file</h2>
+    <h2>1. One name everywhere: Score Singer</h2>
+    <p class="why">Today the app is “MusicXML Singer” on a computer and “Singer” on a phone. Now it's Score Singer on both. On an upright phone the status moves under the name, so the whole name fits and more of the status shows than today.</p>
+    <dl class="words">
+      <div><dt>About</dt><dd class="n">Score Singer, formerly MusicXML Singer, sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal.</dd></div>
+      <div><dt>Update</dt><dd class="n">A newer version of Score Singer is ready. Reloading starts it, and closes the score you have open.</dd></div>
+      <div><dt>Also</dt><dd>The browser tab, the Help guide, link previews, the readme and the pages for AI assistants.</dd></div>
+    </dl>
+    <div class="board" id="name"></div>
+  </section>
+  <section class="change">
+    <h2>2. The start page invites a MuseScore file</h2>
     <p class="why">Today it tells MuseScore users to export first. The new sentence says their file opens as it is, and desktop's line about dropping a file lists .mscz.</p>
     <dl class="words">
       <div><dt>Button</dt><dd>Today: Upload MusicXML</dd></div>
@@ -140,7 +160,7 @@ figcaption{font-size:14px;color:var(--pmuted);margin-bottom:8px}
     <div class="board" id="start"></div>
   </section>
   <section class="change">
-    <h2>2. A file can't be opened: the message says what to do</h2>
+    <h2>3. A file can't be opened: the message says what to do</h2>
     <p class="why">The same red box as today, and the open score stays. Only the words are new. The third message is the safety net: the app checks its own reading, and says this rather than show a wrong or empty score.</p>
     <dl class="words">
       <div><dt>Old</dt><dd class="n">“Evening song.mscz” was saved by an old version of MuseScore. Open it in MuseScore 3 or 4, save it again, and upload that file.</dd></div>
@@ -151,7 +171,7 @@ figcaption{font-size:14px;color:var(--pmuted);margin-bottom:8px}
     <div class="board" id="failed"></div>
   </section>
   <section class="change">
-    <h2>3. The Help guide</h2>
+    <h2>4. The Help guide</h2>
     <p class="why">New words in “Get started”, “Free scores to try” and “When something goes wrong”. The button's new name appears wherever the guide names it.</p>
     <div class="board" id="help"></div>
   </section>
@@ -159,8 +179,9 @@ figcaption{font-size:14px;color:var(--pmuted);margin-bottom:8px}
     <h2>What stays the same</h2>
     <ul class="plain">
       <li>An opened MuseScore score looks like any other: the same parts, mixer, verses, player and score view, with no extra line above them.</li>
-      <li>The app keeps its name, and “Upload” in the top bar stays. On a phone with a score open that button is an icon, and only its spoken name changes.</li>
-      <li>2 arrives with the release. 1 and 3 follow once your own scores have opened on a real phone.</li>
+      <li>The address, vehpus.github.io/singing-synthesis, so every link already shared keeps working. A Home Screen icon someone has added keeps the label it was added with.</li>
+      <li>“Upload” in the top bar. On a phone with a score open that button is an icon, and only its spoken name changes.</li>
+      <li>1 can come first, on its own. 3 arrives with the release. 2 and 4 follow once your own scores have opened on a real phone.</li>
     </ul>
   </section>
 </main>
@@ -196,7 +217,9 @@ const sizes = {
 const topBar = (d, status, hasScore) => {
   const p = d === "portrait";
   const scoreB = !hasScore ? "" : p ? `<span class="b ic">${ic.score}</span>` : `<span class="b ${d === "desktop" ? "fill" : ""}">${ic.score}Score</span>`;
-  return `<div class="top"><b>${p ? "Singer" : "MusicXML Singer"}</b><span class="st">${status}</span>${scoreB}
+  const busy = status.startsWith("Generating") ? '<i class="spin"></i>' : "";
+  const title = `<b class="nm">Score Singer</b><span class="st">${busy}<span>${status}</span></span>`;
+  return `<div class="top${p ? " narrow" : ""}">${p ? `<span class="two">${title}</span>` : title}${scoreB}
     ${d === "desktop" ? `<span class="b txt">${ic.help}Help</span>` : `<span class="b ic">${ic.help}</span>`}
     ${p && hasScore ? `<span class="b ic acc">${ic.up}</span>` : `<span class="b">${ic.up}Upload</span>`}
     ${d === "desktop" ? `<span class="b ic">${ic.more}</span>` : ""}</div>`;
@@ -223,14 +246,14 @@ const staff = (y, name, words) => {
   return `<text x="10" y="${y + 24}" font-size="15">${name}</text>${lines}${bars}${notes}`;
 };
 const scorePane = (title, parts, words) => `<div class="score"><div class="head">Score<span class="seg"><span>Match theme</span><span>Light page</span><span>Dark page</span></span></div>
-  <svg viewBox="0 0 1000 720" fill="currentColor" font-family="Georgia,serif"><text x="500" y="60" font-size="32" text-anchor="middle">${title}</text>${parts.map((n, i) => staff(120 + i * 110, n, words)).join("")}${parts.slice(0, 2).map((n, i) => staff(490 + i * 110, n, [...words].reverse())).join("")}</svg></div>`;
+  <svg viewBox="0 0 1000 720" fill="currentColor" font-family="Georgia,serif"><text x="500" y="60" font-size="32" text-anchor="middle">${title}</text>${parts.map((n, i) => staff(120 + i * 110, n, words)).join("")}${parts.slice(0, parts.length > 3 ? 1 : 2).map((n, i) => staff(160 + (parts.length + i) * 110, n, [...words].reverse())).join("")}</svg></div>`;
 
 /* Whole screens */
-const withScore = (d, { title, parts, words, time, above }) => {
+const withScore = (d, { title, parts, words, time, above, status }) => {
   const s = sizes[d];
   const list = `<div class="main"><div class="col">${above.alert || ""}<div class="list">${above.rows || ""}${parts.map((n) => card(d, n)).join("")}<span class="b txt again">${ic.close}Choose another score</span></div></div></div>`;
   const mid = d === "desktop" ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) 432px;height:100%;overflow:hidden">${scorePane(title, parts, words)}${list}</div>` : list;
-  return { rows: `${s.top}px ${s.h - s.top - s.tr}px ${s.tr}px`, html: topBar(d, `${parts.length} parts ready`, true) + mid + transport(d, time) };
+  return { rows: `${s.top}px ${s.h - s.top - s.tr}px ${s.tr}px`, html: topBar(d, status || `${parts.length} parts ready`, true) + mid + transport(d, time) };
 };
 const startScreen = (d) => {
   const cls = { portrait: "", landscape: "land", desktop: "desk" }[d];
@@ -240,7 +263,7 @@ const startScreen = (d) => {
     <p class="s"><span class="new">Open a MuseScore file (.mscz) as it is. From Sibelius, Finale or Dorico, export MusicXML first (File → Export → MusicXML).</span> Songs from UTAU and OpenUtau (.ust, .ustx) open too.</p>
     <div class="acts"><span class="b fill new">${ic.up}Upload score</span><span class="b txt">Try a sample score</span><span class="b txt">Try a language demo${ic.down}</span></div>
     ${d === "desktop" ? '<p class="s">or drop a file (<span class="new">.mscz,</span> .musicxml, .mxl, .ust or .ustx) anywhere on this window</p>' : ""}
-    <span class="b txt">How it works</span></div>${d === "desktop" ? "" : `<div class="about">About MusicXML Singer${ic.chev}</div>`}</div></div>` };
+    <span class="b txt">How it works</span></div>${d === "desktop" ? "" : `<div class="about">About Score Singer${ic.chev}</div>`}</div></div>` };
 };
 const help = (d, body) => {
   const under = startScreen(d);
@@ -248,8 +271,18 @@ const help = (d, body) => {
   const box = phone ? "inset:0" : "left:270px;right:270px;top:32px;bottom:32px;border-radius:8px";
   return { rows: under.rows, html: under.html.replaceAll('class="new"', "").replaceAll(" new\"", '"'), layer: `<div class="shade"></div><div class="help" style="${box}"><div class="hh">Help${phone ? `<span class="b ic">${ic.close}</span>` : ""}</div><div class="hb">${body}</div>${phone ? "<span></span>" : '<div class="hf"><span class="b txt">Close</span></div>'}</div>` };
 };
+const aboutText = `<p><span class="new">Score Singer, formerly MusicXML Singer, sings every part of a choir score</span> with its own synthetic voice, so you can hear your line before rehearsal. Everything runs in your browser: the singing engines are compiled to WebAssembly, and your score is never sent to a server.</p>
+  <p>Each part can use one of two open source engines. <span class="acc">OddVoices</span> has three sampled voices (air, cicada and quake) and sings other languages with the nearest English sounds. Sinsy, built from <span class="acc">Sinsy-NG</span> and <span class="acc">eSpeak NG</span>, sings in 119 languages with their own sounds and is more robotic. Every voice sings every language. The voices are meant for learning notes and words, not for a finished recording.</p>
+  <p>The app's source code is <span class="acc">VehpuS/singing-synthesis</span> on GitHub, where you can report a score that doesn't sing right. OddVoices' own code is <span class="acc">oddvoices/oddvoices</span> on GitLab.</p>
+  <div><span class="b">${ic.help}How to use it</span></div>`;
+const about = (d) => {
+  const under = startScreen(d);
+  if (d !== "desktop") return { rows: under.rows, html: topBar(d, "Ready to sing", false) + `<div class="main"><div class="col"><div class="abt"><h3>About Score Singer${ic.chev}</h3>${aboutText}</div></div></div>` };
+  const box = "left:270px;right:270px;top:190px;height:470px;border-radius:8px";
+  return { rows: under.rows, html: under.html.replaceAll('class="new"', "").replaceAll(" new\"", '"'), layer: `<div class="shade"></div><div class="help" style="${box}"><div class="hh">About Score Singer</div><div class="hb">${aboutText}</div><div class="hf"><span class="b txt">Close</span></div></div>` };
+};
 const getStarted = `<h3>Get started</h3>
-  <p>MusicXML Singer sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded.</p>
+  <p>Score Singer sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded.</p>
   <ol><li>Choose <b class="new">Upload score</b> and pick a score, or, on a computer, drop the file anywhere on the window.</li><li>No score at hand? Choose <b>Try a sample score</b> for a short four-part choir piece, or <b>Try a language demo</b> for a melody in another language.</li><li>Wait while each part is sung. Every part gets a card that shows how far along it is.</li><li>Press <b>Play</b> to hear all the parts together.</li></ol>`;
 const formats = `<p class="new">The app opens MuseScore's own files (.mscz), saved by MuseScore 3 or 4, and MusicXML, the format Sibelius, Finale and Dorico export (File → Export → MusicXML): uncompressed .musicxml and .xml files and compressed .mxl files. It can't read PDFs or pictures of sheet music.</p>
   <p>The app also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). Its own voices sing their notes and words. Pitch bends, vibrato and the editor's other expressions aren't used.</p>
@@ -268,6 +301,10 @@ const trouble = `<h3>When something goes wrong</h3>
 /* section id: the frames it shows for a size, as [caption, screen] */
 const failedOn = (d, text) => withScore(d, { title: "Morning hymn", parts: ["Soprano", "Alto", "Tenor"], words: "Now the day is o ver night is draw ing".split(" ").slice(0, 11), time: "1:52", above: { alert: `<div class="alert new">${ic.err}<span>${text}</span></div>` } });
 const boards = {
+  name: (d) => [
+    ["While the parts are being sung", { ...withScore(d, { title: "Morning hymn", parts: ["Soprano", "Alto", "Tenor", "Bass"], words: "Now the day is o ver night is draw ing".split(" ").slice(0, 11), time: "1:52", above: {}, status: "Generating audio · 2 of 4 parts ready" }), named: true }],
+    [d === "desktop" ? "More → About" : "About, opened", about(d)],
+  ],
   start: (d) => [["The start page", startScreen(d)]],
   failed: (d) => [
     ["A score from an old MuseScore, with another score open", failedOn(d, "“Evening song.mscz” was saved by an old version of MuseScore. Open it in MuseScore 3 or 4, save it again, and upload that file.")],
@@ -283,7 +320,7 @@ const val = (n) => document.querySelector(`input[name=${n}]:checked`)?.value;
 const frame = ([caption, screen, only], d, scheme, marks, room) => {
   const key = only || d, s = sizes[key];
   const scale = Math.min(1, Math.max(s.min, (room - 2) / s.w));
-  return `<figure><figcaption>${caption} · ${s.name}, ${s.w} × ${s.h}</figcaption><div class="scroll" tabindex="0" role="group" aria-label="${caption}"><div class="holder" style="width:${Math.floor(s.w * scale)}px;height:${Math.floor(s.h * scale)}px"><div class="dev ${scheme} ${marks ? "marks" : ""}" style="width:${s.w}px;height:${s.h}px;transform:scale(${scale})"><div class="app" style="grid-template-rows:${screen.rows}">${screen.html}</div>${screen.layer || ""}</div></div></div></figure>`;
+  return `<figure><figcaption>${caption} · ${s.name}, ${s.w} × ${s.h}</figcaption><div class="scroll" tabindex="0" role="group" aria-label="${caption}"><div class="holder" style="width:${Math.floor(s.w * scale)}px;height:${Math.floor(s.h * scale)}px"><div class="dev ${scheme} ${marks ? "marks" : ""} ${screen.named ? "named" : ""}" style="width:${s.w}px;height:${s.h}px;transform:scale(${scale})"><div class="app" style="grid-template-rows:${screen.rows}">${screen.html}</div>${screen.layer || ""}</div></div></div></figure>`;
 };
 const draw = () => {
   const d = val("dev"), scheme = val("scheme"), marks = !!val("marks");

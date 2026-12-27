@@ -4,7 +4,7 @@ Each numbered section is one PR, and each merge needs the user's word. Test scor
 
 ## 0. The screens
 
-- [ ] 0.1 `mockups/screens.html` (static, tokens inlined): the three places that change, at the three viewports, in light and dark. Get the user's approval, with his choice of the button's words (Decision 7), and record any change here and in the design. Sections 2 and 4 build what it shows.
+- [ ] 0.1 `mockups/screens.html` (static, tokens inlined): the new name and the three places that change, at the three viewports, in light and dark. Get the user's approval, with his choice of the button's words (Decision 7), and record any change here and in the design. Sections 2 and 4 build what it shows.
 
 ## 1. From a MuseScore score to MusicXML (no visible change)
 
@@ -30,8 +30,16 @@ Each numbered section is one PR, and each merge needs the user's word. Test scor
 
 ## 4. Say so (after 3.1 and 3.3 pass)
 
-- [ ] 4.1 The start page and its button, the icon button's name, the guide, `use.md`, `content.ts`, the tool descriptions, a new skill version, `npm run agent-docs`, and "How a score is read" in the README (Decision 7; `mockups/screens.html`, 1 and 3).
+- [ ] 4.1 The start page and its button, the icon button's name, the guide, `use.md`, `content.ts`, the tool descriptions, a new skill version, `npm run agent-docs`, and "How a score is read" in the README (Decision 7; `mockups/screens.html`, 2 and 4).
 - [ ] 4.2 Draft new words for the Product Hunt page; the user approves them before they are saved.
+
+## 5. The name: Score Singer (a PR of its own, before or beside section 1)
+
+- [ ] 5.1 `APP_NAME` is "Score Singer" and every component, `vite.config.ts` and the guide take it from there; `.env.*`, `index.html` and `og-image.svg` (rendered again to PNG) say the same. About's first sentence and the descriptions as in Decision 8. Unit tests, with one that fails when the old name appears in `src/` or `index.html` outside the places Decision 8 lists.
+- [ ] 5.2 The top bar in phone portrait: the whole name, and the status under it (Decision 8; `mockups/screens.html`, 1). Unit tests; browser checks at 320, 360 and 390 px, and at 390 px with text at 200%: the name isn't cut, nothing overflows, and the bar stays 56 px at the normal text size.
+- [ ] 5.3 The agent pages, catalogs, JSON-LD with `alternateName`, a new skill version, the plugin's display name (`npm run agent-docs`), both READMEs, `.agents/skills` and the release notes in `publish-agent-skill.yml`. Ids, the address and released skill versions stay. Browser tests that look for the name follow.
+- [ ] 5.4 After the deploy: the live page's title, link preview, About and `llms.txt` say Score Singer, and the plugin installed under its old id updates.
+- [ ] 5.5 (the user) The name on a real phone, in the browser and in an app already on the Home Screen. Then, each on his word: Product Hunt, the launch pictures and video, his profile README and his homepage.
 
 ## Follow-ups
 
