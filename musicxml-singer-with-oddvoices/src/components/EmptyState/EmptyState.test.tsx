@@ -20,10 +20,11 @@ describe("EmptyState", () => {
         );
         expect(screen.getByRole("region", { name: "Hear every part of your choir score" })).toBeInTheDocument();
         expect(screen.getByText(/MusicXML is the score format/)).toBeInTheDocument();
+        expect(screen.getByText(/Songs from UTAU and OpenUtau \(\.ust, \.ustx\) open too\./)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Upload MusicXML" })).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Try a sample score" }));
         expect(onTrySample).toHaveBeenCalledOnce();
-        expect(screen.queryByText(/drop a MusicXML file/)).toBeNull();
+        expect(screen.queryByText(/or drop a file/)).toBeNull();
     });
 
     it("says a file can be dropped on desktop", () => {
@@ -36,7 +37,9 @@ describe("EmptyState", () => {
                 onOpenHelp={vi.fn()}
             />
         );
-        expect(screen.getByText("or drop a MusicXML file (.musicxml or .mxl) anywhere on this window")).toBeInTheDocument();
+        expect(
+            screen.getByText("or drop a file (.musicxml, .mxl, .ust or .ustx) anywhere on this window")
+        ).toBeInTheDocument();
     });
 
     it("waits with the sample while the app loads", () => {

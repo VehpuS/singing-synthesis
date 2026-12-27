@@ -26,16 +26,18 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 - [x] 3.1 `openScore` recognises both formats and loads the module on demand (Decision 1); messages, the `omitted` list and its one sentence, shown above the parts, and the drag overlay's new words (Decisions 6 and 7; `mockups/screens.html`, 1, 2 and 4). Unit tests in `useSinger.test.tsx`; check in `vite build` that the reader is its own chunk and the main chunk doesn't grow by more than 1 KB.
   - The songs' reader is a chunk of 23 KB gzipped, and the main chunk grows by 0.4 KB gzipped (1.2 KB before).
 - [x] 3.2 `load_score_from_url` opens both, and `ScoreSummary` and `SCORE_OUTPUT_SCHEMA` gain the optional `import_note` (Decision 6). Unit tests in `AgentTools.test.tsx`.
-- [ ] 3.3 Browser scenarios, fast lane: upload one of each at the three viewports, drop one on desktop, upload a damaged one with a score loaded. axe on the left-out line. Full lane: one short song sung on Air and on Sinsy, checking pitch and length as `score-audio-pipeline` does.
+- [x] 3.3 Browser scenarios, fast lane: upload one of each at the three viewports, drop one on desktop, upload a damaged one with a score loaded. axe on the left-out line. Full lane: one short song sung on Air and on Sinsy, checking pitch and length as `score-audio-pipeline` does.
 
-## 4. Say so (after section 5 passes)
+## 4. Say so (after 5.1 passes)
 
-- [ ] 4.1 The guide, `use.md`, the empty state (`mockups/screens.html`, 3 and 5), `content.ts`, the tool descriptions, a new skill version, `npm run agent-docs`, and "How a score is read" in the README (Decision 7).
+- [x] 4.1 The guide, `use.md`, the empty state (`mockups/screens.html`, 3 and 5), `content.ts`, the tool descriptions, a new skill version, `npm run agent-docs`, and "How a score is read" in the README (Decision 7).
 - [ ] 4.2 Draft a reply to issue 88 for the user, and close it once he has posted or approved it.
 
 ## 5. Manual checks (the user, on the live site after section 3)
 
-- [ ] 5.1 iPhone, Safari and the Home Screen app: pick a .ustx and a .ust from Files. Neither is greyed out, and the parts appear.
+- [x] 5.1 iPhone: pick a .ustx and a .ust from Files. Neither is greyed out, and the parts appear.
+  - The user, Dec 27: "Both open", with the two test songs in `e2e/fixtures/`.
+- [ ] 5.1b The same in Safari and in the Home Screen app, one after the other: the report above doesn't say which of the two he used.
 - [ ] 5.2 Android, Chrome: the same from the file picker.
 - [ ] 5.3 A project saved by today's OpenUtau, and a .ust saved by UTAU itself (Shift-JIS). Iepre may have files to offer.
 - [ ] 5.4 Listen to one English and one Japanese song on Air and on Sinsy, opened by the app itself. (The spike's samples came from a throwaway converter; this checks that the real one sounds as good.)

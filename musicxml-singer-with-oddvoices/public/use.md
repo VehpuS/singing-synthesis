@@ -13,6 +13,8 @@ MusicXML Singer sings every part of a choir score with its own synthetic voice, 
 
 MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files and compressed .mxl files. It can't read PDFs or pictures of sheet music.
 
+The app also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). Its own voices sing their notes and words. Pitch bends, vibrato and the editor's other expressions aren't used.
+
 To hear another sample or start on another score, choose **Choose another score** below the parts. The page goes back to the start, where the samples and Upload are.
 
 Each sample has a link that opens the app with it already loaded, for example [the choir sample](./?sample=satb-short), which is handy to send to someone.
@@ -86,7 +88,7 @@ A few of them work differently from what you might expect. OddVoices treats the 
 
 - No sound on a phone: browsers start sound only after you press something on the page. If the bar says "Tap play to start audio", press **Play** again, and check the phone's volume.
 - A part failed: choose **Retry** on its card. A language Sinsy hasn't used yet downloads first, so a weak connection can fail it once.
-- The file doesn't open: the error message the app shows says why. Download it again, or export it from your notation program as MusicXML (.musicxml or .mxl).
+- The file doesn't open: the error message the app shows says why. Download it again, or export it from your notation program as MusicXML (.musicxml or .mxl). For a UTAU or OpenUtau song, save it again in that program.
 - A word sounds wrong: change it in **Edit lyrics**, spell it in X-SAMPA for OddVoices, or give it its own language for Sinsy.
 - Still stuck, or a score that doesn't sing right: [open an issue](https://github.com/VehpuS/singing-synthesis/issues) with the score attached, and add what **Show conversion details** shows.
 
@@ -96,7 +98,7 @@ An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you
 
 - In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts and their lyrics, play and download. [For agents](agents.md) lists them.
 - In Claude Code, add the plugin with `/plugin marketplace add VehpuS/singing-synthesis`, then `/plugin install musicxml-singer@vehpus`.
-- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.8.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
+- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.9.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
 
 For agents: [agents.md](agents.md) explains how to use the app and its tools, and [llms.txt](llms.txt) sums up the site with links to the rest.
 

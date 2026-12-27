@@ -24,7 +24,7 @@ export const SHORT_DESCRIPTION =
 
 /** What the app does and who it is for, in a few short paragraphs. */
 export const LONG_DESCRIPTION: readonly string[] = [
-    `${APP_NAME} sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal.`,
+    `${APP_NAME} sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal. It also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx).`,
     "Everything runs in the browser: the singing engines are compiled to WebAssembly and run in web workers, and the score is never sent to a server.",
     "The voices are meant for learning notes and words, not for a finished recording.",
 ];
@@ -63,6 +63,7 @@ export const ENGINES: readonly Engine[] = [
 
 export const FEATURES: readonly string[] = [
     "Reads a MusicXML score (.musicxml, .xml or compressed .mxl) chosen from the device or dropped on the page.",
+    "Opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx) the same way: its own voices sing their notes and words, without pitch bends, vibrato or other expressions.",
     "Sings each part with its own voice: OddVoices (air, cicada or quake) or Sinsy. Every voice sings every language, and the app never changes a part's voice because of its lyrics.",
     `Sings lyrics in ${SINSY_LANGUAGE_COUNT} languages, guessed from the score and changeable for the score, a part or a word.`,
     "Plays all parts together in sync with the score, with mute, solo and volume for each part.",
@@ -84,7 +85,7 @@ export const STEPS: readonly string[] = [
 /** What the app can't do, so an agent doesn't promise it. */
 export const LIMITS: readonly string[] = [
     "There is no server, account or API: everything happens in the browser tab.",
-    "It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.",
+    "It reads MusicXML (.musicxml, .xml or .mxl) and songs from UTAU (.ust) and OpenUtau (.ustx); PDFs or images of sheet music aren't read.",
     "The voices are synthetic and sound robotic; they are for learning, not for a recording.",
     "OddVoices sings other languages with the nearest American English sounds, so some words come out approximate.",
 ];
@@ -95,7 +96,7 @@ export const PRIVACY =
 /** The privacy page (`privacy.md`), which ChatGPT's plugin directory requires (design Decision 13). */
 export const PRIVACY_DETAILS: readonly string[] = [
     "What is collected: nothing. The app has no accounts, no analytics, no cookies and no server of its own.",
-    "Your scores: a MusicXML file you open is read in the browser tab and never sent anywhere. Lyrics you edit and the audio the app sings stay in the tab, and are gone when you close it, unless you download them.",
+    "Your scores: a score or song file you open is read in the browser tab and never sent anywhere. Lyrics you edit and the audio the app sings stay in the tab, and are gone when you close it, unless you download them.",
     "What the browser fetches: the app's files, its voices and its language data, all from this site.",
     "Who else sees anything: GitHub Pages serves the site and keeps its own server logs, such as visitors' IP addresses, under GitHub's privacy statement.",
     `Questions: open an issue at ${"https://github.com/VehpuS/singing-synthesis"}/issues.`,
@@ -129,7 +130,7 @@ export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.j
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
  */
-export const SKILL = { name: "singing-synthesis", version: "1.8.0" } as const;
+export const SKILL = { name: "singing-synthesis", version: "1.9.0" } as const;
 
 /** The skill's file on the site, at its current version (released versions stay served unchanged). */
 export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;

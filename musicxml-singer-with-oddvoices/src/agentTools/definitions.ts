@@ -138,7 +138,7 @@ export const TOOLS = {
     load_musicxml: {
         name: "load_musicxml",
         description:
-            "Opens a MusicXML score the user gave you, replacing any open score, and starts singing every part. Use when the user shares the text of an uncompressed MusicXML file (.musicxml or .xml). For a compressed .mxl file, use its web address with load_score_from_url, or ask the user to upload it in the page.",
+            "Opens a MusicXML score the user gave you, replacing any open score, and starts singing every part. Use when the user shares the text of an uncompressed MusicXML file (.musicxml or .xml). For a compressed .mxl file or a UTAU or OpenUtau song (.ust or .ustx), use its web address with load_score_from_url, or ask the user to upload it in the page.",
         inputSchema: {
             type: "object",
             properties: {
@@ -159,13 +159,13 @@ export const TOOLS = {
     load_score_from_url: {
         name: "load_score_from_url",
         description:
-            "Opens a MusicXML score from a web address, replacing any open score, and starts singing every part. Use when the user gives a link to a MusicXML file (.musicxml, .xml or compressed .mxl). Many sites don't let other pages read their files; then ask the user to download it and upload it.",
+            "Opens a MusicXML score, or a song from the singing editors UTAU or OpenUtau, from a web address, replacing any open score, and starts singing every part. Use when the user gives a link to a MusicXML file (.musicxml, .xml or compressed .mxl), a UTAU song (.ust) or an OpenUtau project (.ustx). Many sites don't let other pages read their files; then ask the user to download it and upload it.",
         inputSchema: {
             type: "object",
             properties: {
                 url: {
                     type: "string",
-                    description: "The https address of a MusicXML file (.musicxml, .xml or .mxl)",
+                    description: "The https address of a score or song file (.musicxml, .xml, .mxl, .ust or .ustx)",
                 },
                 discard_edits: DISCARD_EDITS,
             },
