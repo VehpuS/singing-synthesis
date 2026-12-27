@@ -48,12 +48,19 @@ const restOf = (length: Fraction): Event => ({
     lyrics: [],
 });
 
+const notesIn = (element: Element) => element.getElementsByTagName("Note").length;
+
 /** Every note in the file is in the score: nothing this reader passed over held one. */
 const checkNotes = (bars: StaffBar[], measures: Element[], writtenOut: boolean[]) =>
     bars.forEach((bar, i) => {
         if (writtenOut[i]) return;
         const read = bar.voices.flat().reduce((sum, event) => sum + event.notes.length, 0);
-        const inFile = measures[i].getElementsByTagName("Note").length;
+        // A trill or turn can hold the note it goes to, which is only a sign beside it.
+        const signs = Array.from(measures[i].getElementsByTagName("Ornament")).reduce(
+            (sum, at) => sum + notesIn(at),
+            0
+        );
+        const inFile = notesIn(measures[i]) - signs;
         if (read !== inFile) unreadable(`Bar ${i + 1} has ${inFile} notes, and ${read} were read`);
     });
 

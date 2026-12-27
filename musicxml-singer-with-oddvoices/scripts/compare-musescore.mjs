@@ -52,7 +52,7 @@ new Function("module", "exports", "require", bundle.outputFiles[0].text)(
 const { openMscx, openMscz, readScore } = app.exports;
 
 const HIDDEN_TEMPO =
-    /<direction placement="above"><direction-type><words><\/words><\/direction-type><sound tempo="[^"]*"\/><\/direction>/g;
+    /<direction placement="above"><direction-type><other-direction [^>]*>tempo<\/other-direction><\/direction-type><sound [^>]*><\/direction>/g;
 
 const open = async (file) => {
     const bytes = new Uint8Array(fs.readFileSync(path.join(scores, file)));

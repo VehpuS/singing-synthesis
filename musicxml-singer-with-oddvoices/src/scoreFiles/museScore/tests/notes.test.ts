@@ -151,6 +151,13 @@ describe("the notes of a MuseScore score", () => {
         expect(textsOf(measure, "voice")).toEqual(["1", "1", "5"]);
     });
 
+    it("leave out the note that a trill's sign goes to", () => {
+        const trill = `<Spanner type="Trill"><Trill><Ornament><Chord>${note(62)}</Chord></Ornament></Trill><next/></Spanner>`;
+        const turn = `<Ornament><subtype>ornamentTurn</subtype><Chord>${note(64)}</Chord></Ornament>`;
+        const xml = oneVoice(bar(trill + chord("half", 60) + chord("half", 62, turn)));
+        expect(written(xml, 1)).toEqual(["C4 2", "D4 2"]);
+    });
+
     it("last as long as the other staff's bar under a time signature of their own", () => {
         const own = timeSignature(4, 4, "<stretchN>4</stretchN><stretchD>6</stretchD>");
         const quarters = [60, 62, 64, 65].map((pitch) => chord("quarter", pitch)).join("");
