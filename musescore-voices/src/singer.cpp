@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// The process that sings. The library that MuseScore loads (library.cpp) starts it and hands it one phrase at a time.
-// It is a process of its own so that a crash in an engine can't take MuseScore and an unsaved score with it. Sinsy sings
+// The process that sings. The plugin that MuseScore loads (singer_process.cpp) starts it and hands it one phrase at a
+// time. It is a process of its own so that a crash in an engine can't take MuseScore and an unsaved score with it, and
+// so that a damaged score file can't either: the scores the plugin follows are read here too. Sinsy sings
 // each phrase in one more process, because it keeps its state in static variables: only a fresh one sings the same
 // phrase the same way twice (the app starts a fresh WebAssembly instance for the same reason).
 //
 //   singer <data directory>          reads a phrase (JSON, plan.ts) a line, and answers each with
 //                                    "ok <sample rate> <samples>\n" and the samples (16-bit, mono), or "error <why>\n"
+//                                    a line "read <score file>" is answered with "text <bytes>\n" and what the
+//                                    score's parts sing (playedScore.ts)
 //   singer --sinsy <uscore> <wav>    sings one uscore with Sinsy; the singer starts itself this way
 //   singer --even-loudness <in> <out>    prepares an oddvoices voice for the data directory
 #include <cstdio>
@@ -26,6 +29,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "mscz.h"
 #include "quickjs.h"
 #include "sing.hpp"
 #include "voice_loudness.h"
@@ -82,7 +86,7 @@ public:
     ScratchDirectory()
     {
         const char* base = std::getenv("TMPDIR");
-        std::string pattern = std::string(base && *base ? base : "/tmp") + "/musescore-voices-XXXXXX";
+        std::string pattern = std::string(base && *base ? base : "/tmp") + "/score-singer-phrase-XXXXXX";
         if (!mkdtemp(pattern.data())) throw std::runtime_error("cannot make a directory for the audio");
         m_path = pattern;
     }
@@ -124,6 +128,12 @@ public:
         const std::string uscore = field(plan, "uscore");
         JS_FreeValue(m_js, plan);
         return engine == "sinsy" ? singSinsy(uscore) : singOddvoices(voice, json);
+    }
+
+    std::string readScore(const std::string& path)
+    {
+        const std::string bytes = readFile(path);
+        return textOf(bytes.compare(0, 2, "PK") == 0 ? mainScoreOf(bytes) : bytes);
     }
 
 private:
@@ -199,6 +209,21 @@ private:
         JSValue result = JS_Eval(m_js, script.c_str(), script.size(), name, JS_EVAL_TYPE_GLOBAL);
         if (JS_IsException(result)) throw std::runtime_error(scriptError(JS_GetException(m_js)));
         JS_FreeValue(m_js, result);
+    }
+
+    std::string textOf(const std::string& score)
+    {
+        JSValue global = JS_GetGlobalObject(m_js);
+        JSValue read = JS_GetPropertyStr(m_js, global, "readScore");
+        JSValue argument = JS_NewStringLen(m_js, score.data(), score.size());
+        JSValue result = JS_Call(m_js, read, global, 1, &argument);
+        JS_FreeValue(m_js, argument);
+        JS_FreeValue(m_js, read);
+        JS_FreeValue(m_js, global);
+        if (JS_IsException(result)) throw std::runtime_error(scriptError(JS_GetException(m_js)));
+        const std::string text = asString(result);
+        JS_FreeValue(m_js, result);
+        return text;
     }
 
     std::string planOf(const std::string& phrase)
@@ -309,6 +334,13 @@ int main(int argc, char** argv)
         Singer singer(argv[0], argv[1]);
         for (std::string phrase; std::getline(std::cin, phrase);) {
             try {
+                if (phrase.compare(0, 5, "read ") == 0) {
+                    const std::string score = singer.readScore(phrase.substr(5));
+                    std::fprintf(answers, "text %zu\n", score.size());
+                    std::fwrite(score.data(), 1, score.size(), answers);
+                    std::fflush(answers);
+                    continue;
+                }
                 const Audio audio = singer.sing(phrase);
                 std::fprintf(answers, "ok %d %zu\n", audio.sampleRate, audio.samples.size());
                 std::fwrite(audio.samples.data(), 2, audio.samples.size(), answers);

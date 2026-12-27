@@ -1,9 +1,12 @@
-# The singing voices as sounds in MuseScore Studio. See README.md.
+# The singing voices as an instrument in MuseScore Studio: a VST3 plugin and an add-on. See README.md.
 #   cmake -B build && cmake --build build -j 4
-# makes build/musescore-voices/, the folder that MuseScore loads the library from.
-cmake_minimum_required(VERSION 3.18)
+# makes build/score-singer/, which holds all that is installed.
+cmake_minimum_required(VERSION 3.25)
 set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "The oldest macOS to run on")
-project(musescore_voices C CXX)
+project(score_singer VERSION 1.0.0 LANGUAGES C CXX)
+if(APPLE)
+    enable_language(OBJC OBJCXX)
+endif()
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,16 +15,19 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release)
 endif()
 find_package(Threads REQUIRED)
+find_package(ZLIB REQUIRED)
 find_program(NODE node REQUIRED)
 find_program(GZIP gzip REQUIRED)
-set(OUT ${CMAKE_BINARY_DIR}/musescore-voices)
+set(OUT ${CMAKE_BINARY_DIR}/score-singer)
+set(PLUGIN "${OUT}/Score Singer.vst3")
 
 set(APP ${CMAKE_CURRENT_SOURCE_DIR}/../musicxml-singer-with-oddvoices)
 set(ODDVOICES ${APP}/src/oddvoices/cpp/oddvoices)
 set(SINSY ${APP}/src/sinsy/cpp)
 set(ESPEAK ${APP}/src/sinsy/espeak-ng)
 set(QUICKJS ${CMAKE_CURRENT_SOURCE_DIR}/third_party/quickjs)
-foreach(needed ${ODDVOICES}/cmudict-0.7b ${QUICKJS}/quickjs.h)
+set(VST3 ${CMAKE_CURRENT_SOURCE_DIR}/third_party/vst3sdk)
+foreach(needed ${ODDVOICES}/cmudict-0.7b ${QUICKJS}/quickjs.h ${VST3}/vstgui4/vstgui/CMakeLists.txt)
     if(NOT EXISTS ${needed})
         message(FATAL_ERROR "${needed} is missing. Run: git submodule update --init --recursive")
     endif()
@@ -64,23 +70,70 @@ endif()
 target_compile_options(sinsy PRIVATE -w)
 target_link_libraries(sinsy PRIVATE m)
 
-add_executable(singer src/singer.cpp src/voice_loudness.cpp)
-target_link_libraries(singer PRIVATE quickjs oddvoices sinsy)
+add_executable(singer src/singer.cpp src/mscz.cpp src/voice_loudness.cpp)
+target_link_libraries(singer PRIVATE quickjs oddvoices sinsy ZLIB::ZLIB)
+target_compile_options(singer PRIVATE -Wall -Wextra)
+set_target_properties(singer PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PLUGIN}/Contents/Resources)
 
-# What MuseScore loads. Its name differs from Muse Sounds' own library, which it loads too.
-add_library(musescore_voices SHARED src/library.cpp src/other_library.cpp src/sampler.cpp src/singers.cpp)
-set_target_properties(musescore_voices PROPERTIES OUTPUT_NAME ScoreSingerVoices CXX_VISIBILITY_PRESET hidden
-    VISIBILITY_INLINES_HIDDEN ON)
-target_link_libraries(musescore_voices PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
-target_compile_options(musescore_voices PRIVATE -Wall -Wextra)
+# What follows the score and has it sung, for the plugin and its tests.
+add_library(performer STATIC src/score.cpp src/performer.cpp src/singers.cpp src/singer_process.cpp src/mscz.cpp)
+target_link_libraries(performer PUBLIC Threads::Threads ZLIB::ZLIB ${CMAKE_DL_LIBS})
+target_compile_options(performer PRIVATE -Wall -Wextra)
 
-set_target_properties(musescore_voices singer PROPERTIES LIBRARY_OUTPUT_DIRECTORY ${OUT} RUNTIME_OUTPUT_DIRECTORY ${OUT})
+# Steinberg's VST 3 SDK and its window library, only what the plugin needs of them.
+set(SDK_SOURCES base/source/baseiids base/source/fbuffer base/source/fdebug base/source/fobject base/source/fstreamer
+    base/source/fstring base/source/timer base/source/updatehandler base/thread/source/fcondition base/thread/source/flock
+    pluginterfaces/base/conststringtable pluginterfaces/base/coreiids pluginterfaces/base/funknown
+    pluginterfaces/base/ustring public.sdk/source/common/commoniids public.sdk/source/common/pluginview
+    public.sdk/source/main/moduleinit public.sdk/source/main/pluginfactory public.sdk/source/vst/vstbus
+    public.sdk/source/vst/vstcomponent public.sdk/source/vst/vstcomponentbase
+    public.sdk/source/vst/vstguieditor public.sdk/source/vst/vstinitiids public.sdk/source/vst/vstparameters
+    public.sdk/source/vst/vstsinglecomponenteffect)
+list(TRANSFORM SDK_SOURCES REPLACE "(.+)" "${VST3}/\\1.cpp")
 if(APPLE)
-    set_target_properties(musescore_voices PROPERTIES SUFFIX .dylib)
+    list(APPEND SDK_SOURCES ${VST3}/public.sdk/source/main/macmain.cpp ${VST3}/vstgui4/vstgui/vstgui_mac.mm)
+else()
+    list(APPEND SDK_SOURCES ${VST3}/public.sdk/source/main/linuxmain.cpp ${VST3}/public.sdk/source/vst/vstgui_linux_runloop_support.cpp ${VST3}/vstgui4/vstgui/vstgui_linux.cpp)
+endif()
+add_library(vst3 OBJECT ${SDK_SOURCES})
+target_include_directories(vst3 SYSTEM PUBLIC ${VST3} ${VST3}/vstgui4)
+target_compile_definitions(vst3 PUBLIC $<IF:$<CONFIG:Debug>,DEVELOPMENT=1,RELEASE=1>)
+target_compile_options(vst3 PRIVATE -w)
+set_target_properties(vst3 PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(APPLE)
+    foreach(framework Cocoa OpenGL QuartzCore Accelerate CoreText CoreGraphics CoreFoundation UniformTypeIdentifiers)
+        target_link_libraries(vst3 PUBLIC "-framework ${framework}")
+    endforeach()
+else()
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(WINDOWS REQUIRED IMPORTED_TARGET x11 xcb xcb-util xcb-cursor xcb-keysyms xcb-xkb xkbcommon
+        xkbcommon-x11 cairo pangocairo pangoft2 fontconfig freetype2 glib-2.0)
+    target_link_libraries(vst3 PUBLIC PkgConfig::WINDOWS)
 endif()
 
+configure_file(src/version.h.in ${CMAKE_BINARY_DIR}/generated/version.h)
+add_library(score_singer MODULE src/entry.cpp src/instrument.cpp src/window.cpp)
+target_include_directories(score_singer PRIVATE ${CMAKE_BINARY_DIR}/generated)
+target_link_libraries(score_singer PRIVATE performer vst3)
+target_compile_options(score_singer PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-multichar)
+set_target_properties(score_singer PROPERTIES PREFIX "" OUTPUT_NAME "Score Singer" CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON)
+if(APPLE)
+    set_target_properties(score_singer PROPERTIES SUFFIX "" LIBRARY_OUTPUT_DIRECTORY ${PLUGIN}/Contents/MacOS)
+    configure_file(resources/Info.plist.in ${PLUGIN}/Contents/Info.plist)
+    file(WRITE ${PLUGIN}/Contents/PkgInfo "BNDL????")
+else()
+    # A program finds the plugin in here by the processor it is for.
+    set_target_properties(score_singer PROPERTIES
+        LIBRARY_OUTPUT_DIRECTORY ${PLUGIN}/Contents/${CMAKE_SYSTEM_PROCESSOR}-linux)
+    target_link_options(score_singer PRIVATE -Wl,--no-undefined)
+endif()
+foreach(image icon.png icon_2.0x.png)
+    configure_file(resources/${image} ${PLUGIN}/Contents/Resources/${image} COPYONLY)
+endforeach()
+
 # The singer's data: the app's lyrics code, both engines' data and the oddvoices recordings.
-set(DATA ${OUT}/data)
+set(DATA ${PLUGIN}/Contents/Resources/data)
 file(GLOB_RECURSE APP_CODE ${APP}/src/*.ts ${APP}/src/sinsy/languages.json)
 add_custom_command(OUTPUT ${DATA}/plan.js
     COMMAND ${NODE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/bundle-plan.mjs ${DATA}/plan.js
@@ -107,23 +160,67 @@ add_custom_target(data ALL
     DEPENDS ${DATA}/plan.js ${DATA}/cmudict-0.7b ${DATA}/espeak-ng-data/phondata ${VOICES})
 
 if(APPLE)
+    # Seals the plugin once it is whole. The signature is nobody's ("-"), which is enough for programs on this Mac.
+    add_custom_target(sealed ALL COMMAND codesign --force --sign - ${PLUGIN}/Contents/Resources/singer
+        COMMAND codesign --force --sign - ${PLUGIN} VERBATIM)
+    add_dependencies(sealed score_singer data)
+endif()
+
+# The add-on, which goes in MuseScore's own plugins folder.
+configure_file(addon/score-singer/score-singer.qml ${OUT}/score-singer/score-singer.qml COPYONLY)
+if(APPLE)
     configure_file(scripts/install-mac.sh ${OUT}/install-mac.sh COPYONLY)
 endif()
 configure_file(LICENSES.md ${OUT}/LICENSES.md COPYONLY)
-
-enable_testing()
-add_executable(library_test tests/library_test.cpp)
-target_link_libraries(library_test PRIVATE ${CMAKE_DL_LIBS})
-add_test(NAME library COMMAND library_test $<TARGET_FILE:musescore_voices>)
-# The voices alone, whatever is installed on this computer.
-set_tests_properties(library PROPERTIES ENVIRONMENT "MUSESCORE_VOICES_BESIDE=")
-# The voices beside a library that stands in for Muse Sounds'.
-add_library(stand_in SHARED tests/stand_in_library.cpp)
-set_target_properties(stand_in PROPERTIES CXX_VISIBILITY_PRESET hidden)
-add_executable(beside_test tests/beside_test.cpp)
-target_link_libraries(beside_test PRIVATE ${CMAKE_DL_LIBS})
-foreach(case beside beside_new beside_failing)
-    add_test(NAME ${case} COMMAND beside_test $<TARGET_FILE:musescore_voices> $<TARGET_FILE:stand_in>)
+foreach(license "Score Singer=../LICENSE" "OddVoices=${ODDVOICES}/LICENSE" "Sinsy-NG=${SINSY}/singer/COPYING.BSD2"
+        "eSpeak NG=${ESPEAK}/COPYING" "VST 3 SDK=${VST3}/LICENSE.txt" "VSTGUI=${VST3}/vstgui4/LICENSE"
+        "midifile=${ODDVOICES}/cpp/external_libraries/midifile/LICENSE.txt"
+        "RapidJSON=${ODDVOICES}/cpp/external_libraries/rapidjson/license.txt" "QuickJS=${QUICKJS}/LICENSE")
+    string(REGEX MATCH "^(.+)=(.+)$" _ "${license}")
+    configure_file(${CMAKE_MATCH_2} "${OUT}/licenses/${CMAKE_MATCH_1}.txt" COPYONLY)
 endforeach()
-set_tests_properties(beside_new PROPERTIES ENVIRONMENT "STAND_IN_IS_NEW=1")
-set_tests_properties(beside_failing PROPERTIES ENVIRONMENT "STAND_IN_FAILS=1")
+
+# Tests: the finished plugin, loaded as MuseScore loads it (ctest --test-dir build --output-on-failure).
+enable_testing()
+set(HOST_SOURCES base/source/fdebug base/source/fobject base/source/fstring base/source/updatehandler
+    base/thread/source/flock pluginterfaces/base/conststringtable pluginterfaces/base/coreiids
+    pluginterfaces/base/funknown pluginterfaces/base/ustring public.sdk/source/common/commoniids
+    public.sdk/source/common/memorystream public.sdk/source/common/commonstringconvert public.sdk/source/vst/hosting/eventlist
+    public.sdk/source/vst/hosting/hostclasses public.sdk/source/vst/hosting/module
+    public.sdk/source/vst/hosting/pluginterfacesupport public.sdk/source/vst/hosting/processdata public.sdk/source/vst/utility/stringconvert
+    public.sdk/source/vst/vstinitiids)
+list(TRANSFORM HOST_SOURCES REPLACE "(.+)" "${VST3}/\\1.cpp")
+if(APPLE)
+    list(APPEND HOST_SOURCES ${VST3}/public.sdk/source/vst/hosting/module_mac.mm)
+    set_source_files_properties(${VST3}/public.sdk/source/vst/hosting/module_mac.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+else()
+    list(APPEND HOST_SOURCES ${VST3}/public.sdk/source/vst/hosting/module_linux.cpp)
+endif()
+add_library(host STATIC ${HOST_SOURCES})
+target_include_directories(host SYSTEM PUBLIC ${VST3})
+target_compile_definitions(host PUBLIC $<IF:$<CONFIG:Debug>,DEVELOPMENT=1,RELEASE=1>)
+target_compile_options(host PRIVATE -w)
+target_link_libraries(host PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
+if(APPLE)
+    target_link_libraries(host PUBLIC "-framework Cocoa")
+endif()
+add_executable(plugin_test tests/plugin_test.cpp)
+if(APPLE)
+    target_sources(plugin_test PRIVATE tests/mac_window.mm)
+    set_source_files_properties(tests/mac_window.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+    target_link_libraries(plugin_test PRIVATE "-framework QuartzCore")
+endif()
+target_link_libraries(plugin_test PRIVATE host)
+target_compile_options(plugin_test PRIVATE -Wall -Wextra)
+add_dependencies(plugin_test score_singer data)
+if(APPLE)
+    add_dependencies(plugin_test sealed)
+endif()
+add_test(NAME live COMMAND plugin_test ${PLUGIN})
+set(SAVED ${CMAKE_BINARY_DIR}/tests/saved.mscz)
+add_custom_command(OUTPUT ${SAVED}
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/tests
+    COMMAND ${CMAKE_COMMAND} -E tar cf ${SAVED} --format=zip line.mscx audiosettings.json
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests/saved DEPENDS tests/saved/line.mscx tests/saved/audiosettings.json)
+target_sources(plugin_test PRIVATE ${SAVED})
+add_test(NAME saved COMMAND plugin_test ${PLUGIN} ${SAVED})

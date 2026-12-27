@@ -4,3 +4,6 @@
 [submodule "musescore-voices/third_party/quickjs"]
 	path = musescore-voices/third_party/quickjs
 	url = https://github.com/quickjs-ng/quickjs
+[submodule "musescore-voices/third_party/vst3sdk"]
+	path = musescore-voices/third_party/vst3sdk
+	url = https://github.com/steinbergmedia/vst3sdk.git

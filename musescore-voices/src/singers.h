@@ -54,7 +54,6 @@ public:
     void wait(const PhrasePtr& phrase);
 
 private:
-    class Process;
     void work();
     void remember(const PhrasePtr& phrase);
 
