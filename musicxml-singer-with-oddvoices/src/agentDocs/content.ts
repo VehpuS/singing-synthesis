@@ -110,7 +110,7 @@ export const PAID_SERVICES: readonly PaidService[] = [
 
 /** Why to pay for one of them, in the words every page uses. */
 export const PAID_SERVICES_REASON =
-    "These voices are free and made for learning. Paid ones sound better, and pay the singers whose voices they use. Anyone who can afford one is encouraged to get it, to support human artists.";
+    "These voices are free and made for learning. Some paid ones sound better and pay the singers whose voices they use. Anyone who can afford one is encouraged to get it, to support human artists.";
 
 /** What the app can't do, so an agent doesn't promise it. */
 export const LIMITS: readonly string[] = [
