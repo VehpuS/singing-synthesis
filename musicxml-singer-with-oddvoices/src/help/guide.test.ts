@@ -3,7 +3,7 @@ import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 
 import { SAMPLES } from "../agentDocs/samples";
-import { PAID_SERVICES, SINSY_LANGUAGE_COUNT, SKILL_FILE } from "../agentDocs/content";
+import { SINSY_LANGUAGE_COUNT, SKILL_FILE } from "../agentDocs/content";
 import { GUIDE, guideTexts } from "./guide";
 import { boldNames, isExternal, links } from "./markup";
 
@@ -95,9 +95,10 @@ describe("the guide", () => {
         }
     });
 
-    it("links every paid service that the agent docs name", () => {
-        const singers = guideTexts(GUIDE.filter((section) => section.id === "singers")).flatMap(links);
-        expect(singers).toEqual(expect.arrayContaining(PAID_SERVICES.map((service) => service.url)));
+    it("keeps the paid services to the app, where people read about them", () => {
+        const naming = GUIDE.filter((section) => /cantai|acestudio/i.test(guideTexts([section]).join("\n")));
+        expect(naming.map((section) => section.id)).toEqual(["singers"]);
+        expect(naming[0].peopleOnly).toBe(true);
     });
 
     it("gives the number of languages the app counts", () => {

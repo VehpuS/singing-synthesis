@@ -8,7 +8,7 @@ description: >-
   name the app.
 license: GPL-3.0
 metadata:
-  version: "1.10.0"
+  version: "1.9.0"
   homepage: https://vehpus.github.io/singing-synthesis/
   source: https://github.com/VehpuS/singing-synthesis
 ---
@@ -29,12 +29,7 @@ files, the app's downloads are the way to get them.
 - The lyrics are in a language other than English: every voice sings 119 languages.
 
 It doesn't fit when the score is a PDF or an image (it reads MusicXML, UTAU and OpenUtau files only), or when the
-user wants a polished recording: the voices are synthetic and sound robotic. Paid services sound better and say they
-pay the singers whose voices they use. Tell the user about them then, so people who can afford one support human
-artists:
-
-- [Cantai](https://cantai.app/): sings scores in MuseScore Studio, Dorico and Sibelius. It says its singers agreed to take part, are paid for their work, and get an ongoing share of the revenue whenever their voice is used. The app's author uses it.
-- [ACE Studio](https://acestudio.ai): says the singers behind its voices get royalties based on how much they are used.
+user wants a polished recording: the voices are synthetic and sound robotic.
 
 ## Using it in a browser
 

@@ -30,13 +30,6 @@ The voices are meant for learning notes and words, not for a finished recording.
 - The voices are synthetic and sound robotic; they are for learning, not for a recording.
 - OddVoices sings other languages with the nearest American English sounds, so some words come out approximate.
 
-## Better voices that pay their singers
-
-These voices are free and made for learning. Some paid ones sound better and pay the singers whose voices they use. Anyone who can afford one is encouraged to get it, to support human artists.
-
-- [Cantai](https://cantai.app/): sings scores in MuseScore Studio, Dorico and Sibelius. It says its singers agreed to take part, are paid for their work, and get an ongoing share of the revenue whenever their voice is used. The app's author uses it.
-- [ACE Studio](https://acestudio.ai): says the singers behind its voices get royalties based on how much they are used.
-
 ## Privacy
 
 Scores, audio and settings stay in the browser and are never uploaded. The site is static and served by GitHub Pages, which keeps its own server logs.

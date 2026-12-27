@@ -41,13 +41,6 @@ Every voice sings every language, so pick the one you like: the app never change
 
 If a part fails, its card says why, and **Retry** sings that part again.
 
-## Better voices that pay their singers
-
-The voices here are free, and I hope they help you learn your part. But there are paid ones that sound much better, and that pay the singers whose voices they use. If you can afford one, please get it: it's how you support the human artists behind these voices.
-
-- [Cantai](https://cantai.app/) is the one I use. It sings scores in MuseScore Studio, Dorico and Sibelius. [It says](https://cantai.app/faq) its singers agreed to take part, are paid for their work, and get an ongoing share of the revenue whenever their voice is used.
-- [ACE Studio](https://acestudio.ai) says the singers behind its voices get royalties based on how much they are used.
-
 ## Lyrics and languages
 
 Lyrics that aren't in English are sung in their language by whichever voice the part has: Sinsy with the language's own sounds, an **OddVoices** voice with the nearest English sounds (see below). To choose the language:
@@ -105,7 +98,7 @@ An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you
 
 - In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts and their lyrics, play and download. [For agents](agents.md) lists them.
 - In Claude Code, add the plugin with `/plugin marketplace add VehpuS/singing-synthesis`, then `/plugin install musicxml-singer@vehpus`.
-- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.10.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
+- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.9.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
 
 For agents: [agents.md](agents.md) explains how to use the app and its tools, and [llms.txt](llms.txt) sums up the site with links to the rest.
 

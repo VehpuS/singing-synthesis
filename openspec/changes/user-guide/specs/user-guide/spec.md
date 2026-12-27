@@ -28,7 +28,7 @@ The system SHALL offer a Help guide, opened from a Help button in the top bar on
 
 ### Requirement: The app points people to paid voices that pay their singers
 
-The system SHALL say, in the empty state, About and the Help guide, that some paid voices sound better and pay their singers, and encourage people who can afford one to support human artists. The guide SHALL name each service only for what that service's own site says about paying its singers.
+The system SHALL say, in the empty state, About and the Help guide, that some paid voices sound better and pay their singers, and encourage people who can afford one to support human artists. The guide SHALL name each service only for what that service's own site says about paying its singers. The agent files and the skill SHALL name none.
 
 #### Scenario: From the empty state to the guide
 

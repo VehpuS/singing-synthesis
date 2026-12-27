@@ -12,8 +12,6 @@ import {
     LICENSE,
     LONG_DESCRIPTION,
     PAGES,
-    PAID_SERVICES,
-    PAID_SERVICES_REASON,
     PRIVACY,
     SHORT_DESCRIPTION,
     SITE_URL,
@@ -41,10 +39,6 @@ export const renderDescriptionHtml = () =>
         `<h2>How to use it</h2><ol>${items(STEPS)}</ol>`,
         `<p><a href="./#help">Help</a> in the app explains each step; <a href="use.md">use.md</a> is the same guide in plain text.</p>`,
         `<h2>Privacy</h2><p>${escapeHtml(PRIVACY)}</p>`,
-        `<h2>Better voices that pay their singers</h2><p>${escapeHtml(PAID_SERVICES_REASON)}</p>`,
-        `<ul>${PAID_SERVICES.map(
-            ({ name, url, summary }) => `<li><a href="${url}">${escapeHtml(name)}</a>: ${escapeHtml(summary)}</li>`
-        ).join("")}</ul>`,
         // For agents that read this without running the app (openspec/changes/user-guide, Decision 6).
         `<h2>Using it with an AI agent</h2>`,
         `<p>An AI assistant can use the app in a browser tab, as a person does. In Claude Code, add the plugin with ` +
