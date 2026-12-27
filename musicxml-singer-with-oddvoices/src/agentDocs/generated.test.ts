@@ -42,6 +42,12 @@ describe("generated agent docs", () => {
         for (const line of lines.filter((l) => l.startsWith("- "))) expect(line).toMatch(/^- \[[^\]]+\]\([^)]+\)/);
     });
 
+    it("names every format the app opens in llms.txt and about.md", () => {
+        for (const page of [renderLlmsTxt(), files["about.md"]]) {
+            for (const format of ["MusicXML", ".ust", ".ustx"]) expect(page).toContain(format);
+        }
+    });
+
     it("links llms.txt only to files the site serves", () => {
         const links = [...renderLlmsTxt().matchAll(/\]\(([^)]+)\)/g)].map((match) => match[1]);
         expect(links.map((href) => new URL(href, SITE_URL).href)).toEqual(

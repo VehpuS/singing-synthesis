@@ -35,8 +35,9 @@ Each numbered section is one PR. Test songs are written for this repo; no one el
 
 ## 5. Manual checks (the user, on the live site after section 3)
 
-- [x] 5.1 iPhone, Safari and the Home Screen app: pick a .ustx and a .ust from Files. Neither is greyed out, and the parts appear.
-  - The user, Dec 27: "Both open", with the two test songs in `e2e/fixtures/`. He didn't say separately that he tried both Safari and the Home Screen app.
+- [x] 5.1 iPhone: pick a .ustx and a .ust from Files. Neither is greyed out, and the parts appear.
+  - The user, Dec 27: "Both open", with the two test songs in `e2e/fixtures/`.
+- [ ] 5.1b The same in Safari and in the Home Screen app, one after the other: the report above doesn't say which of the two he used.
 - [ ] 5.2 Android, Chrome: the same from the file picker.
 - [ ] 5.3 A project saved by today's OpenUtau, and a .ust saved by UTAU itself (Shift-JIS). Iepre may have files to offer.
 - [ ] 5.4 Listen to one English and one Japanese song on Air and on Sinsy, opened by the app itself. (The spike's samples came from a throwaway converter; this checks that the real one sounds as good.)

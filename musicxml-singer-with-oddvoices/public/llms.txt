@@ -4,7 +4,7 @@
 
 Base URL: https://vehpus.github.io/singing-synthesis/
 
-MusicXML Singer sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal. The voices are meant for learning notes and words, not for a finished recording.
+MusicXML Singer sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal. It also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). The voices are meant for learning notes and words, not for a finished recording.
 
 ## Docs
 

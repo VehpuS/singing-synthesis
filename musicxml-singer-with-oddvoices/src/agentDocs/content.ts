@@ -24,7 +24,7 @@ export const SHORT_DESCRIPTION =
 
 /** What the app does and who it is for, in a few short paragraphs. */
 export const LONG_DESCRIPTION: readonly string[] = [
-    `${APP_NAME} sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal.`,
+    `${APP_NAME} sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal. It also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx).`,
     "Everything runs in the browser: the singing engines are compiled to WebAssembly and run in web workers, and the score is never sent to a server.",
     "The voices are meant for learning notes and words, not for a finished recording.",
 ];
