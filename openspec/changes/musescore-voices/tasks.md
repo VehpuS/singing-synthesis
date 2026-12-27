@@ -18,8 +18,8 @@ Asked for by the user on Dec 27.
 
 ## 2. The Mac
 
-- [ ] 2.1 Workflow: builds for Apple silicon and Intel, runs `plugin_test`, opens the window, and has the released MuseScore open a score with the installed voices, whose words the add-on goes on passing by itself.
-- [ ] 2.2 Installer, which sets the add-on to start by itself; `--remove` takes all of it away, the first version too.
+- [x] 2.1 Workflow: builds for Apple silicon and Intel, runs `plugin_test`, opens the window, and has the released MuseScore open a score with the installed voices, whose words the add-on goes on passing by itself.
+- [x] 2.2 Installer, which sets the add-on to start by itself; `--remove` takes all of it away, the first version too.
 - [ ] 2.3 The user's Mac: a score of theirs, with Score Singer beside their other sounds.
 
 ## Follow-ups
