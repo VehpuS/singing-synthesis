@@ -11,6 +11,7 @@ The voices are meant for learning notes and words, not for a finished recording.
 ## Features
 
 - Reads a MusicXML score (.musicxml, .xml or compressed .mxl) chosen from the device or dropped on the page.
+- Opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx) the same way: its own voices sing their notes and words, without pitch bends, vibrato or other expressions.
 - Sings each part with its own voice: OddVoices (air, cicada or quake) or Sinsy. Every voice sings every language, and the app never changes a part's voice because of its lyrics.
 - Sings lyrics in 119 languages, guessed from the score and changeable for the score, a part or a word.
 - Plays all parts together in sync with the score, with mute, solo and volume for each part.
@@ -25,7 +26,7 @@ The voices are meant for learning notes and words, not for a finished recording.
 ## Limits
 
 - There is no server, account or API: everything happens in the browser tab.
-- It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.
+- It reads MusicXML (.musicxml, .xml or .mxl) and songs from UTAU (.ust) and OpenUtau (.ustx); PDFs or images of sheet music aren't read.
 - The voices are synthetic and sound robotic; they are for learning, not for a recording.
 - OddVoices sings other languages with the nearest American English sounds, so some words come out approximate.
 

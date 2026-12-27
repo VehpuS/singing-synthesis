@@ -47,6 +47,9 @@ export const GUIDE: readonly GuideSection[] = [
                 "MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files and compressed .mxl files. It can't read PDFs or pictures of sheet music."
             ),
             p(
+                "The app also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). Its own voices sing their notes and words. Pitch bends, vibrato and the editor's other expressions aren't used."
+            ),
+            p(
                 "To hear another sample or start on another score, choose **Choose another score** below the parts. The page goes back to the start, where the samples and Upload are."
             ),
             p(
@@ -180,7 +183,7 @@ export const GUIDE: readonly GuideSection[] = [
                 items: [
                     'No sound on a phone: browsers start sound only after you press something on the page. If the bar says "Tap play to start audio", press **Play** again, and check the phone\'s volume.',
                     "A part failed: choose **Retry** on its card. A language Sinsy hasn't used yet downloads first, so a weak connection can fail it once.",
-                    "The file doesn't open: the error message the app shows says why. Download it again, or export it from your notation program as MusicXML (.musicxml or .mxl).",
+                    "The file doesn't open: the error message the app shows says why. Download it again, or export it from your notation program as MusicXML (.musicxml or .mxl). For a UTAU or OpenUtau song, save it again in that program.",
                     "A word sounds wrong: change it in **Edit lyrics**, spell it in X-SAMPA for OddVoices, or give it its own language for Sinsy.",
                     `Still stuck, or a score that doesn't sing right: [open an issue](${SOURCE_URL}/issues) with the score attached, and add what **Show conversion details** shows.`,
                 ],

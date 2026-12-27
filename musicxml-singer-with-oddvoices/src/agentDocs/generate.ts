@@ -217,8 +217,9 @@ ${urls.map((url) => `  <url><loc>${url}</loc></url>`).join("\n")}
 export const SKILL_DESCRIPTION_LINES = [
     `Use ${APP_NAME} (${SITE_URL}) to hear the parts of a MusicXML choir score sung by synthetic voices, or to get one`,
     "WAV file per part for rehearsal. Use this skill whenever someone wants to learn or practise their line in a choir",
-    "piece, hear a MusicXML or .musicxml file sung, make rehearsal tracks per voice part (soprano, alto, tenor, bass),",
-    "or hear lyrics sung in a language other than English, even if they don't name the app.",
+    "piece, hear a MusicXML (.musicxml, .mxl), UTAU (.ust) or OpenUtau (.ustx) file sung, make rehearsal tracks per",
+    "voice part (soprano, alto, tenor, bass), or hear lyrics sung in a language other than English, even if they don't",
+    "name the app.",
 ] as const;
 /** The skill's description as one line, as YAML folds it and as the skills index lists it. */
 export const SKILL_DESCRIPTION = SKILL_DESCRIPTION_LINES.join(" ");
@@ -246,11 +247,12 @@ files, the app's downloads are the way to get them.
 ## When it fits
 
 - A singer wants to hear their part before rehearsal, or practise along with the other parts.
-- Someone has a MusicXML score (exported from MuseScore, Finale, Sibelius, Dorico and similar) and wants it sung.
+- Someone has a MusicXML score (exported from MuseScore, Finale, Sibelius, Dorico and similar), or a song from the
+  singing editors UTAU (.ust) or OpenUtau (.ustx), and wants it sung.
 - The lyrics are in a language other than English: every voice sings ${SINSY_LANGUAGE_COUNT} languages.
 
-It doesn't fit when the score is a PDF or an image (it reads MusicXML only), or when the user wants a polished
-recording: the voices are synthetic and sound robotic.
+It doesn't fit when the score is a PDF or an image (it reads MusicXML, UTAU and OpenUtau files only), or when the
+user wants a polished recording: the voices are synthetic and sound robotic.
 
 ## Using it in a browser
 

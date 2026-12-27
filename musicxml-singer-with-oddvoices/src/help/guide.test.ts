@@ -86,6 +86,14 @@ describe("the guide", () => {
         expect(agents).toEqual(expect.arrayContaining(["agents.md", "llms.txt", SKILL_FILE]));
     });
 
+    // Spec: user-guide, "The guide names the UTAU formats" (import-utau-projects 4.1).
+    it("names the UTAU formats in Get started, and what isn't used from them", () => {
+        const start = guideTexts(GUIDE.filter((section) => section.id === "start")).join("\n");
+        for (const words of [".musicxml", ".mxl", "UTAU (.ust)", "OpenUtau (.ustx)", "Pitch bends, vibrato"]) {
+            expect(start).toContain(words);
+        }
+    });
+
     it("gives the number of languages the app counts", () => {
         expect(guideTexts().join("\n")).toContain(`${SINSY_LANGUAGE_COUNT} languages`);
     });
