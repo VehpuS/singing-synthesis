@@ -174,6 +174,19 @@ enum ms_NoteHead : int16_t
     ms_NoteHead_Plus,
 };
 
+// Added in v0.6
+typedef struct ms_NoteEvent_4
+{
+    int _voice; // 0-3
+    long long _location_us;
+    long long _duration_us;
+    int _pitch;      // MIDI pitch
+    double _tempo;   // BPM
+    int _offset_cents; // pitch offset in cents: -50 would be a quarter tone flat
+    ms_NoteArticulation _articulation;
+    ms_NoteHead _notehead;
+} ms_NoteEvent_4;
+
 // Added in version 0.102 // Adds a new ms_NoteArticulation2 enum so we have more bits available
 typedef struct ms_NoteEvent_5
 {
@@ -187,6 +200,22 @@ typedef struct ms_NoteEvent_5
     ms_NoteArticulation2 _articulation_2;
     ms_NoteHead _notehead;
 } ms_NoteEvent_5;
+
+// Added in v0.100 -> changed from ms_AuditionStartNoteEvent3 by adding "_active_syllable"
+typedef struct ms_AuditionStartNoteEvent_4
+{
+    int _pitch;      // MIDI pitch
+    int _offset_cents; // pitch offsets in cents ()
+    ms_NoteArticulation _articulation;
+    ms_NoteHead _notehead;
+    double _dynamics;
+    const char* _active_presets; // presets that are selected for this note. list is separated by "|". If "" then the
+                                 // first available preset is used.
+    const char* _active_text_articulation; // text articulation that is active for this note. Can be empty
+    const char* _active_syllable;        // currently active lyrics syllable. Can be empty
+    bool _articulation_text_starts_at_note;
+    bool _syllable_starts_at_note;
+} ms_AuditionStartNoteEvent_4;
 
 // Added in version 0.102 // Adds a new ms_NoteArticulation2 enum so we have more bits available
 typedef struct ms_AuditionStartNoteEvent_5

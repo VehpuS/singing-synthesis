@@ -17,14 +17,22 @@ So it is the sound library. MuseScore opens it as a plain C library and looks up
 
 The interface is not a published one: MuseScore may change it in any release. The library exports every function that 4.7.8 and today's main branch look up, and the workflow runs it in the current release.
 
-## Decision 2: one library at a time
+## Decision 2: beside Muse Sounds and Cantai
 
-MuseScore loads one sound library. While it runs with this one, Muse Sounds and Cantai aren't there; opened as usual, it has them again. The installer adds an app of its own that starts MuseScore with the voices, so nobody loses the sounds they have.
+MuseScore loads one sound library. The first version took that place alone, so Muse Sounds and Cantai were gone while it was open. The user, after installing it on Dec 27: "I want additional voices, not for them to be replaced".
 
-Two ways could put both in one window, and neither is done here:
+So this library loads the one that MuseScore would have loaded, from the same place, and adds the voices to it:
 
-- This library could load Muse Sounds' and pass its instruments on. That library is closed and checks what loads it, so it would need Muse Group's word that this is fine.
-- MuseScore could load more than one library. That is a change to propose to MuseScore, under its contributor agreement and its policy on AI, which asks for a person who has read and understood all of it.
+- **Whose it is:** an instrument, a track or a list belongs to one library. What belongs to the other library goes to its function of the same name with the same arguments. A sampler is the other library's until its first track names one of the voices.
+- **Version:** MuseScore picks functions by version, so it is told the other library's. The voices have both the older and the newer form of each function.
+- **First come, first chosen:** MuseScore gives a part the first sound that claims its kind. Muse Sounds' come first in the list, and the voices claim none while Muse Sounds is there, so scores sound as they did.
+- **When it can't start** (missing, too new, or its own check says no), it is left out, the voices go on, and the log says why. Nothing is done to get past a check.
+
+It uses only what MuseScore's GPL source shows, and copies, changes and ships nothing of Muse Group's. MuseHub's terms don't speak of another program loading the library inside MuseScore; whether Muse Group is fine with it is not known.
+
+The clean way in the long run is for MuseScore to load more than one library. That is a change to propose to MuseScore, under its contributor agreement and its policy on AI, which asks for a person who has read and understood all of it.
+
+The tests use a stand-in library, `tests/stand_in_library.cpp`, since Muse Sounds' own comes only through MuseHub.
 
 ## Decision 3: the app's own lyrics code
 
@@ -47,10 +55,11 @@ Notes of a chord are sung as lines of their own, the highest first, as the app d
 
 ## Decision 6: a voice for each part
 
-When a score uses the Muse Sounds profile, MuseScore gives each part the sound whose name matches its instrument exactly. So besides the four voices there is a sound for each part of a choir: Air (an alto) for soprano, alto and women, Cicada (a baritone) for tenor, baritone and men, Quake (a bass) for bass. Any part can be given any voice in the mixer.
+Without Muse Sounds (Decision 2), a new score's parts should get voices that suit them. When a score uses the Muse Sounds profile, MuseScore gives each part the sound whose name matches its instrument exactly. So besides the four voices there is a sound for each part of a choir: Air (an alto) for soprano, alto and women, Cicada (a baritone) for tenor, baritone and men, Quake (a bass) for bass. Any part can be given any voice in the mixer.
 
 ## Risks
 
+- Muse Sounds and Cantai beside the voices are tried only on the user's Mac (task 2.4). A MuseHub update can change how its library behaves.
 - A MuseScore release can break it without notice (Decision 1).
 - The folder is about 250 MB, nearly all OddVoices' recordings.
 - The Mac files are not signed by a registered Apple developer. The installer takes the "downloaded" mark off its own copies, which it says.

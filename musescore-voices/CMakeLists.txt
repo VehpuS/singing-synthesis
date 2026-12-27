@@ -67,9 +67,9 @@ target_link_libraries(sinsy PRIVATE m)
 add_executable(singer src/singer.cpp src/voice_loudness.cpp)
 target_link_libraries(singer PRIVATE quickjs oddvoices sinsy)
 
-# What MuseScore loads. Its name is the one MuseScore looks for in its own folder.
-add_library(musescore_voices SHARED src/library.cpp src/sampler.cpp src/singers.cpp)
-set_target_properties(musescore_voices PROPERTIES OUTPUT_NAME MuseSamplerCoreLib CXX_VISIBILITY_PRESET hidden
+# What MuseScore loads. Its name differs from Muse Sounds' own library, which it loads too.
+add_library(musescore_voices SHARED src/library.cpp src/other_library.cpp src/sampler.cpp src/singers.cpp)
+set_target_properties(musescore_voices PROPERTIES OUTPUT_NAME ScoreSingerVoices CXX_VISIBILITY_PRESET hidden
     VISIBILITY_INLINES_HIDDEN ON)
 target_link_libraries(musescore_voices PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
 target_compile_options(musescore_voices PRIVATE -Wall -Wextra)
@@ -115,3 +115,15 @@ enable_testing()
 add_executable(library_test tests/library_test.cpp)
 target_link_libraries(library_test PRIVATE ${CMAKE_DL_LIBS})
 add_test(NAME library COMMAND library_test $<TARGET_FILE:musescore_voices>)
+# The voices alone, whatever is installed on this computer.
+set_tests_properties(library PROPERTIES ENVIRONMENT "MUSESCORE_VOICES_BESIDE=")
+# The voices beside a library that stands in for Muse Sounds'.
+add_library(stand_in SHARED tests/stand_in_library.cpp)
+set_target_properties(stand_in PROPERTIES CXX_VISIBILITY_PRESET hidden)
+add_executable(beside_test tests/beside_test.cpp)
+target_link_libraries(beside_test PRIVATE ${CMAKE_DL_LIBS})
+foreach(case beside beside_new beside_failing)
+    add_test(NAME ${case} COMMAND beside_test $<TARGET_FILE:musescore_voices> $<TARGET_FILE:stand_in>)
+endforeach()
+set_tests_properties(beside_new PROPERTIES ENVIRONMENT "STAND_IN_IS_NEW=1")
+set_tests_properties(beside_failing PROPERTIES ENVIRONMENT "STAND_IN_FAILS=1")

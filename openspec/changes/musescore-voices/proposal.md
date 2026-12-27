@@ -8,10 +8,11 @@ Asked for by the user on Dec 27: "integrate both voices as instrument sounds tha
 
 - A sound library for MuseScore Studio 4.7 and later, in a new folder `musescore-voices/`. The voices are in the mixer beside MuseScore's other sounds, sing the score's own lyrics as it plays, follow edits, and are in exported audio.
 - The words are prepared by the app's own code, so a score sounds the same in MuseScore and in the app: split words, numbers, other languages.
+- They are added to the sounds that are there: Muse Sounds and Cantai stay in the mixer beside them (Decision 2).
 - An installer for the Mac that adds an app, "MuseScore with singing voices", and leaves MuseScore and Muse Sounds as they are.
 - A workflow that builds it for the Mac (Apple silicon and Intel) and Linux, has it sing, and has MuseScore on a Mac export a score with it.
 
-Out of scope: Windows (follow-up F.1), pitch bends and vibrato, and having Muse Sounds or Cantai in the same MuseScore window (Decision 2).
+Out of scope: Windows (follow-up F.1), pitch bends and vibrato.
 
 ## Capabilities
 

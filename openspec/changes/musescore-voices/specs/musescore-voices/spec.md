@@ -41,6 +41,21 @@ The system SHALL keep MuseScore running when an engine fails, leave the failed p
 - **WHEN** the singing process ends while a phrase is being sung
 - **THEN** MuseScore keeps playing the other parts, and later phrases are sung
 
+### Requirement: The voices are added to the sounds that are there
+
+With Muse Sounds installed, MuseScore started with the voices SHALL have Muse Sounds, Cantai and the voices in the same mixer, and SHALL NOT give a part another sound than it would get without the voices.
+
+#### Scenario: Three makers in one score
+
+- **GIVEN** a score whose parts are given a Muse Sound, a Cantai voice and Air
+- **WHEN** it is played or exported
+- **THEN** each is heard
+
+#### Scenario: Muse Sounds can't start
+
+- **WHEN** Muse Sounds' library is missing or doesn't start
+- **THEN** the voices are there without it, and MuseScore's log says so
+
 ### Requirement: Other sounds are left alone
 
 Installing the voices SHALL NOT change MuseScore, Muse Sounds or Cantai, and removing them SHALL leave nothing behind.

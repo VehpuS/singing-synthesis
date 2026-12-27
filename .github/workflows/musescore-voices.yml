@@ -96,7 +96,7 @@ jobs:
                   ls "$HOME/Applications"
             - name: Export with MuseScore, and listen for the notes
               run: |
-                  library="$HOME/Library/Application Support/MuseScore singing voices/libMuseSamplerCoreLib.dylib"
+                  library="$HOME/Library/Application Support/MuseScore singing voices/libScoreSingerVoices.dylib"
                   app="$(ls -d /Applications/MuseScore*.app)"
                   "$app/Contents/MacOS/mscore" --version || true
                   MUSESAMPLER_PATH="$library" "$app/Contents/MacOS/mscore" -o "$RUNNER_TEMP/line.wav" musescore-voices/tests/line.musicxml
@@ -116,6 +116,21 @@ jobs:
                   ps -axo pid,etime,command | grep -i musescore | grep -v grep || true
                   grep -rhi "musesampler" "$logs"/*/logs | head -5 || true
                   grep -rhq "MuseSampler successfully inited.*MuseScore singing voices" "$logs"/*/logs
+                  pkill -x mscore
+            - name: Open it beside another sound library, where Muse Sounds' own would be
+              run: |
+                  logs="$HOME/Library/Application Support/MuseScore"
+                  find "$logs" -path "*/logs/*" -type f -delete
+                  mkdir -p "$HOME/Library/Application Support/MuseSampler/lib"
+                  clang++ -std=c++17 -dynamiclib -fvisibility=hidden musescore-voices/tests/stand_in_library.cpp \
+                      -o "$HOME/Library/Application Support/MuseSampler/lib/libMuseSamplerCoreLib.dylib"
+                  open "$HOME/Applications/MuseScore with singing voices.app"
+                  # MuseScore is told the other library's version.
+                  for _ in $(seq 30); do
+                      sleep 2
+                      if grep -rh "MuseSampler successfully inited.*ScoreSingerVoices.*0.105.3" "$logs"/*/logs; then break; fi
+                  done
+                  grep -rhq "MuseSampler successfully inited.*ScoreSingerVoices.*0.105.3" "$logs"/*/logs
                   pkill -x mscore
             - name: Keep the export, to listen to
               if: ${{ !cancelled() }}
