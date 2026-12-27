@@ -1,0 +1,40 @@
+#!/bin/bash
+# Installs the singing voices for MuseScore Studio 4.7 or later on this Mac, for this user, without touching MuseScore
+# or Muse Sounds. Run it from the folder it came in:  bash install-mac.sh
+# To take the voices off again:                       bash install-mac.sh --remove
+set -euo pipefail
+
+voices="$HOME/Library/Application Support/MuseScore singing voices"
+app="$HOME/Applications/MuseScore with singing voices.app"
+
+if [ "${1:-}" = "--remove" ]; then
+    # Both paths are this script's own and written out in full above.
+    rm -rf "$HOME/Library/Application Support/MuseScore singing voices"
+    rm -rf "$HOME/Applications/MuseScore with singing voices.app"
+    echo "The singing voices are gone. MuseScore and Muse Sounds are as they were."
+    exit 0
+fi
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ ! -f "$here/libMuseSamplerCoreLib.dylib" ]; then
+    echo "libMuseSamplerCoreLib.dylib isn't beside this script. Run it from the folder it came in." >&2
+    exit 1
+fi
+
+mkdir -p "$voices" "$HOME/Applications"
+cp -R "$here/." "$voices/"
+# The files aren't signed by a registered developer, so macOS won't load them while they are marked as downloaded.
+xattr -dr com.apple.quarantine "$voices" 2>/dev/null || true
+chmod +x "$voices/singer"
+
+# MuseScore loads one sound library at a time. This app starts it with this one, and MuseScore's own icon still starts
+# it with Muse Sounds.
+osacompile -o "$app" \
+    -e 'set library to (POSIX path of (path to home folder)) & "Library/Application Support/MuseScore singing voices/libMuseSamplerCoreLib.dylib"' \
+    -e 'if application id "org.musescore.MuseScore" is running then' \
+    -e 'display dialog "Quit MuseScore first, then open this again. MuseScore only picks its sounds as it starts." buttons {"OK"} default button 1' \
+    -e 'else' \
+    -e 'do shell script "open -b org.musescore.MuseScore --env MUSESAMPLER_PATH=" & quoted form of library' \
+    -e 'end if'
+
+echo "Done. Open \"MuseScore with singing voices\" in the Applications folder of your home folder."
