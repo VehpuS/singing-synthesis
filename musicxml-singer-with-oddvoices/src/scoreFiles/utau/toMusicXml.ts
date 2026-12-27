@@ -1,3 +1,4 @@
+import { escapeXml, printable } from "../escapeXml";
 import { type Written, noteValues } from "./noteValues";
 import {
     endOf,
@@ -36,14 +37,6 @@ const FIFTHS = [0, -5, 2, -3, 4, -1, 6, 1, -4, 3, -2, 5];
 /** The natural notes in order of fifths; seven further on, each comes back a semitone higher. */
 const NATURALS = ["F", "C", "G", "D", "A", "E", "B"];
 const PITCH_OF_F = 5;
-
-const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
-
-/** Text without the control characters XML can't hold. */
-const printable = (text: string): string =>
-    // eslint-disable-next-line no-control-regex
-    text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|\p{Surrogate}/gu, "");
-const escaped = (text: string): string => printable(text).replace(/[&<>"]/g, (char) => ESCAPES[char]);
 
 /** Bars up to the one the song ends in, each with its time signature and its tempos (in order of time). */
 const barsUntil = (end: number, signatures: readonly TimeSignature[], tempos: readonly Tempo[]): Bar[] => {
@@ -100,10 +93,10 @@ const tempoXml = (bpm: number, isMarked: boolean): string => {
 
 const lyricXml = ({ syllable }: SungNote): string => {
     if (!syllable) return "";
-    const language = syllable.language ? ` xml:lang="${escaped(syllable.language)}"` : "";
+    const language = syllable.language ? ` xml:lang="${escapeXml(syllable.language)}"` : "";
     return (
         `<lyric number="1"><syllabic>${syllable.syllabic}</syllabic>` +
-        `<text${language}>${escaped(syllable.text)}</text></lyric>`
+        `<text${language}>${escapeXml(syllable.text)}</text></lyric>`
     );
 };
 
@@ -232,10 +225,10 @@ export const toMusicXml = (song: Omit<Song, "tracks"> & { tracks: readonly SungT
     return [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<score-partwise version="3.1">',
-        ...(title ? [`<work><work-title>${escaped(title)}</work-title></work>`] : []),
+        ...(title ? [`<work><work-title>${escapeXml(title)}</work-title></work>`] : []),
         "<part-list>",
         ...partNames(tracks).map(
-            (name, i) => `<score-part id="P${i + 1}"><part-name>${escaped(name)}</part-name></score-part>`
+            (name, i) => `<score-part id="P${i + 1}"><part-name>${escapeXml(name)}</part-name></score-part>`
         ),
         "</part-list>",
         ...tracks.map((track, i) => partXml(`P${i + 1}`, track, bars, fifths, i === 0)),
