@@ -29,12 +29,18 @@ chmod +x "$voices/singer"
 
 # MuseScore loads one sound library at a time. This app starts it with this one, and MuseScore's own icon still starts
 # it with Muse Sounds.
-osacompile -o "$app" \
-    -e 'set library to (POSIX path of (path to home folder)) & "Library/Application Support/MuseScore singing voices/libMuseSamplerCoreLib.dylib"' \
-    -e 'if application id "org.musescore.MuseScore" is running then' \
-    -e 'display dialog "Quit MuseScore first, then open this again. MuseScore only picks its sounds as it starts." buttons {"OK"} default button 1' \
-    -e 'else' \
-    -e 'do shell script "open -b org.musescore.MuseScore --env MUSESAMPLER_PATH=" & quoted form of library' \
-    -e 'end if'
+osacompile -o "$app" - <<'SCRIPT'
+set library to (POSIX path of (path to home folder)) & "Library/Application Support/MuseScore singing voices/libMuseSamplerCoreLib.dylib"
+if (do shell script "pgrep -xq mscore && echo yes || echo no") is "yes" then
+    display dialog "Quit MuseScore first, then open this again. MuseScore only picks its sounds as it starts." buttons {"OK"} default button 1
+else
+    set soundsFrom to " --env MUSESAMPLER_PATH=" & quoted form of library
+    try
+        do shell script "open -b org.musescore.MuseScore" & soundsFrom
+    on error
+        do shell script "open -a 'MuseScore 4'" & soundsFrom
+    end try
+end if
+SCRIPT
 
 echo "Done. Open \"MuseScore with singing voices\" in the Applications folder of your home folder."

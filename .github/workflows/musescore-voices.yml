@@ -100,12 +100,26 @@ jobs:
                   # Without the library, MuseScore would play the same notes with its own choir sound.
                   grep -rh "MuseSampler successfully inited" "$HOME/Library/Application Support/MuseScore"/*/logs
                   node musescore-voices/tests/check-export.mjs "$RUNNER_TEMP/line.wav"
+            - name: Open MuseScore's window with the installed app
+              run: |
+                  logs="$HOME/Library/Application Support/MuseScore"
+                  find "$logs" -path "*/logs/*" -delete
+                  open "$HOME/Applications/MuseScore with singing voices.app"
+                  for _ in $(seq 30); do
+                      sleep 2
+                      if grep -rh "MuseSampler successfully inited.*MuseScore singing voices" "$logs"/*/logs; then break; fi
+                  done
+                  screencapture -x "$RUNNER_TEMP/window.png" || true
+                  grep -rhq "MuseSampler successfully inited.*MuseScore singing voices" "$logs"/*/logs
+                  pkill -x mscore
             - name: Keep the export, to listen to
               if: ${{ !cancelled() }}
               uses: actions/upload-artifact@v4
               with:
                   name: line-sung-by-musescore-on-mac
-                  path: ${{ runner.temp }}/line.wav
+                  path: |
+                      ${{ runner.temp }}/line.wav
+                      ${{ runner.temp }}/window.png
                   if-no-files-found: ignore
             - name: Remove the voices again
               run: |
