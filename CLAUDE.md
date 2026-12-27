@@ -29,6 +29,10 @@ Agent-facing text lives in `src/agentDocs/content.ts` and the WebMCP tools' defi
 
 Browser-test lanes, tags (`@full`, `@both`, `@nightly`, `@deploy`), page object and known failures: `musicxml-singer-with-oddvoices/e2e/README.md`.
 
+## The voices in MuseScore (`musescore-voices/`)
+
+A native sound library for MuseScore Studio, separate from the app: C++ and CMake, with both engines built from the app's own sources, and the app's lyrics code (`musicxml-singer-with-oddvoices/src/musescoreVoices/`, `src/oddVoiceJSON/`, `src/sinsyInput/`) bundled for QuickJS. So a change to that code or to an engine's C++ changes MuseScore's singing too, and the "MuseScore voices" workflow runs for it. Building and testing it: `musescore-voices/README.md`; why it is built this way: `openspec/changes/musescore-voices/design.md`.
+
 ## OpenSpec process
 
 Product and UI changes are proposed under `openspec/changes/<name>/` (proposal, design, specs, tasks) before implementation, then archived to `openspec/changes/archive/` and merged into `openspec/specs/`. `openspec list` shows active changes; `openspec validate --all --strict` checks them. When implementing a change, follow `openspec/changes/CLAUDE.md`: one numbered subtask at a time, tests in the same slice, then a checkpoint with the user.

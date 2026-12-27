@@ -1,0 +1,2 @@
+#pragma once
+#define SCORE_SINGER_VERSION "@PROJECT_VERSION@"

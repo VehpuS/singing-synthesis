@@ -39,7 +39,8 @@ interface Ending {
     times: number[];
 }
 
-interface MeasureMarks {
+/** What a measure's barlines and signs say about the order. */
+export interface MeasureMarks {
     forward: boolean;
     /** Repeat from here; `times` is how often the passage is sung in all, when the score says. */
     backward?: { times?: number };
@@ -190,6 +191,12 @@ const followMarks = (marks: MeasureMarks[], verses: number[], verse?: number): P
     return played;
 };
 
+const straightThrough = (marks: MeasureMarks[]): PlayedMeasure[] => marks.map((_, measureIdx) => ({ measureIdx, verse: 1 }));
+
+/** The order as written: the marks are followed, and `verses` is how many verses each measure has. */
+export const writtenOrder = (marks: MeasureMarks[], verses: number[]): PlayedMeasure[] =>
+    followMarks(marks, verses) ?? straightThrough(marks);
+
 /** The verses written under each measure, where a note has more than one: the numbers any such note has. */
 const readVerses = (sameMeasure: Array<Measure | undefined>): number[] => {
     const verses = new Set<number>();
@@ -210,8 +217,8 @@ export const readPlayOrder = (parsedMusicXml: MusicXmlJson, wanted?: VerseChoice
     const marks = sameMeasure.map(readMarks);
     const versesOf = sameMeasure.map(readVerses);
     const highest = versesOf.map((verses) => Math.min(Math.max(1, ...verses), MAX_TIMES));
-    const straight = marks.map((_, measureIdx) => ({ measureIdx, verse: 1 }));
-    const written = followMarks(marks, highest) ?? straight;
+    const straight = straightThrough(marks);
+    const written = writtenOrder(marks, highest);
 
     const verses = [...new Set(versesOf.flat())].sort((a, b) => a - b);
     if (verses.length < 2) return { measures: written, choices: [] };

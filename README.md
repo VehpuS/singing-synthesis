@@ -9,6 +9,8 @@ Sing every part of a choir score in the browser: upload a MusicXML file and each
 - Score rendering (OpenSheetMusicDisplay), one Web Audio engine for all parts (shared clock, mute, solo, volume, the syllable being sung), lyrics editing and per-part WAV download
 - Fully client-side: no backend, synthesis runs in web workers, and it works on desktop and phones
 
+**In MuseScore:** the same voices as sounds in MuseScore Studio 4.7 and later, singing a score's lyrics as you write them: [`musescore-voices`](musescore-voices/)
+
 ## If you can pay, pay for the singers
 
 These voices are free, and I hope they help you learn your part. But there are paid ones that sound much better, and that pay the singers whose voices they use. If you can afford one, please get it: it's how you support the human artists behind these voices.
