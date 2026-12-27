@@ -28,5 +28,14 @@ export const SCORE_FILE_MESSAGES = {
     damagedSong: (fileName: string, editor: "UTAU" | "OpenUtau") =>
         `“${fileName}” looks like ${editor === "UTAU" ? "a UTAU song" : "an OpenUtau project"}, but it's damaged. Save it again in ${editor}.`,
     noNotes: (fileName: string) => `“${fileName}” has no notes to sing.`,
+    // Scores from MuseScore (openspec/changes/open-musescore-files, Decision 6).
+    damagedMuseScore: (fileName: string) =>
+        `“${fileName}” looks like a MuseScore score, but it's damaged. Save it again in MuseScore.`,
+    oldMuseScore: (fileName: string) =>
+        `“${fileName}” was saved by an old version of MuseScore. Open it in MuseScore 3 or 4, save it again, and upload that file.`,
+    unreadableMuseScore: (fileName: string) =>
+        `“${fileName}” has something this app can't read yet. In MuseScore, export it as MusicXML (File → Export) and upload that file.`,
+    noInflaterForMuseScore: (fileName: string) =>
+        `This browser can't open “${fileName}”. Update it, or export the score from MuseScore as uncompressed MusicXML (.musicxml).`,
     songTooLarge: (fileName: string) => `“${fileName}” is too large to open here.`,
 };

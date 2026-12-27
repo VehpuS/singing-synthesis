@@ -198,8 +198,9 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
                 // A malformed escape: keep the name as it's written.
             }
             name ||= "score.musicxml";
-            // An .mxl or a song from a singing editor is opened as an upload opens it, with the upload's messages
-            // (open-compressed-mxl, Decision 5; import-utau-projects, Decision 6).
+            // An .mxl, a MuseScore score or a song from a singing editor is opened as an upload opens it, with the
+            // upload's messages (open-compressed-mxl, Decision 5; import-utau-projects and open-musescore-files,
+            // Decision 6).
             return loadAndWait(() => singer.loadScore(name, openScore(bytes, name)), signal);
         },
     });

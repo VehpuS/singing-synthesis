@@ -8,3 +8,9 @@ export const isUst = (bytes: Uint8Array): boolean =>
 
 /** Whether the text is an OpenUtau project (.ustx): YAML that says which version of the format it is. */
 export const isUstx = (text: string): boolean => !text.trimStart().startsWith("<") && /^ustx_version:/m.test(text);
+
+/** Whether the text is an unpacked MuseScore score (.mscx): XML that starts with MuseScore's own element. */
+export const isMscx = (text: string): boolean => {
+    const first = /<(?![?!])[^\s/>]*/.exec(text.slice(0, 4096));
+    return first?.[0] === "<museScore" || /^\s*(<\?[^>]*>\s*)?<!DOCTYPE museScore\b/.test(text.slice(0, 4096));
+};

@@ -21,6 +21,22 @@ export const decodeScoreText = (bytes: Uint8Array): string => {
     return new TextDecoder("utf-8").decode(bytes);
 };
 
+/**
+ * The score in a MuseScore archive (.mscz): the .mscx beside the archive's folders, which hold its parts and pictures
+ * (openspec/changes/open-musescore-files, Decision 1).
+ */
+export const museScoreEntry = (entries: ZipEntry[]): ZipEntry | undefined =>
+    entries.find((entry) => /^[^/]+\.mscx$/i.test(entry.name));
+
+/** Whether a zip holds a MuseScore score. A damaged one doesn't say what it holds, so its name decides. */
+export const isMscz = (bytes: Uint8Array, fileName: string): boolean => {
+    try {
+        return museScoreEntry(readZipEntries(bytes)) !== undefined;
+    } catch {
+        return /\.mscz$/i.test(fileName);
+    }
+};
+
 /** The entry the container's first MusicXML `rootfile` names, if it names one the archive has. */
 const rootFileFromContainer = async (
     bytes: Uint8Array,
