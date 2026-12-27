@@ -2,6 +2,7 @@ import React from "react";
 import { Alert, Button, IconButton, Snackbar } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 
+import { APP_NAME } from "../appName";
 import { APP_BUILD, type ClientBuildInfo } from "./appBuild";
 import { useNewVersion } from "./useNewVersion";
 
@@ -49,7 +50,7 @@ export const NewVersionNotice: React.FC<NewVersionNoticeProps> = ({
                 }
                 sx={{ alignItems: "center" }}
             >
-                A newer version of MusicXML Singer is ready. Reloading starts it, and closes the score you have open.
+                A newer version of {APP_NAME} is ready. Reloading starts it, and closes the score you have open.
             </Alert>
         </Snackbar>
     );

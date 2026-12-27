@@ -2,6 +2,7 @@ import React from "react";
 import { Button, Grid, Typography } from "@mui/material";
 import HelpOutlineIcon from "@mui/icons-material/HelpOutline";
 
+import { APP_NAME, FORMER_APP_NAME } from "../../appName";
 import { APP_BUILD, describeBuild } from "../../version/appBuild";
 
 export interface AboutSectionProps {
@@ -17,8 +18,8 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenHelp, onFollow
         <Grid item container direction="column" gap={3} width="100%" alignItems="flex-start">
             <Grid item container gap={3}>
                 <Typography textAlign="start" variant="body1">
-                    MusicXML Singer sings every part of a MusicXML choir score with its own synthetic voice, so you can
-                    hear your line before rehearsal. Everything runs in your browser: the singing engines are compiled
+                    {APP_NAME}, formerly {FORMER_APP_NAME}, sings every part of a choir score with its own synthetic
+                    voice, so you can hear your line before rehearsal. Everything runs in your browser: the singing engines are compiled
                     to WebAssembly, and your score is never sent to a server.
                 </Typography>
                 <Typography textAlign="start" variant="body1">

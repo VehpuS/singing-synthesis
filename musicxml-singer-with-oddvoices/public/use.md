@@ -1,10 +1,10 @@
-# Using MusicXML Singer
+# Using Score Singer
 
 This is the guide people read in the app (Help in the top bar, or https://vehpus.github.io/singing-synthesis/#help), in markdown.
 
 ## Get started
 
-MusicXML Singer sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded.
+Score Singer sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded.
 
 1. Choose **Upload MusicXML** and pick a score, or, on a computer, drop the file anywhere on the window.
 2. No score at hand? Choose **Try a sample score** for a short four-part choir piece, or **Try a language demo** for a melody in another language.
@@ -94,11 +94,11 @@ A few of them work differently from what you might expect. OddVoices treats the 
 
 ## Use it with an AI agent
 
-An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you can ask it to "load the Hebrew demo", "sing the alto with Sinsy" or "play from bar 12". There's no server or account: whatever it does, you see on the page.
+An AI assistant can use Score Singer the way you do, in a browser tab, so you can ask it to "load the Hebrew demo", "sing the alto with Sinsy" or "play from bar 12". There's no server or account: whatever it does, you see on the page.
 
 - In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts and their lyrics, play and download. [For agents](agents.md) lists them.
 - In Claude Code, add the plugin with `/plugin marketplace add VehpuS/singing-synthesis`, then `/plugin install musicxml-singer@vehpus`.
-- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.9.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
+- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.11.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
 
 For agents: [agents.md](agents.md) explains how to use the app and its tools, and [llms.txt](llms.txt) sums up the site with links to the rest.
 

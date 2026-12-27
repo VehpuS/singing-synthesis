@@ -28,7 +28,7 @@ for (const scheme of ["light", "dark"] as const) {
         expect(frame.bodyBackground).toBe(rgb(colors[scheme].bg));
         expect(frame.themeColor).toBe(colors[scheme].surface);
         expect(frame.title).not.toContain("%");
-        expect(frame.title).toMatch(/MusicXML Singer/);
+        expect(frame.title).toMatch(/Score Singer/);
     });
 }
 

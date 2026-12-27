@@ -5,6 +5,7 @@
 // Numbers come from where the app keeps them.
 
 import { MARKETPLACE, PLUGIN, SINSY_LANGUAGE_COUNT, SKILL, SKILL_FILE, SOURCE_URL } from "../agentDocs/content";
+import { APP_NAME } from "../appName";
 import { SKIP_SECONDS } from "../components/TransportBar";
 
 export type GuideBlock =
@@ -34,7 +35,7 @@ export const GUIDE: readonly GuideSection[] = [
         title: "Get started",
         blocks: [
             p(
-                "MusicXML Singer sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded."
+                `${APP_NAME} sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded.`
             ),
             {
                 kind: "steps",
@@ -215,7 +216,7 @@ export const GUIDE: readonly GuideSection[] = [
         title: "Use it with an AI agent",
         blocks: [
             p(
-                'An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you can ask it to "load the Hebrew demo", "sing the alto with Sinsy" or "play from bar 12". There\'s no server or account: whatever it does, you see on the page.'
+                `An AI assistant can use ${APP_NAME} the way you do, in a browser tab, so you can ask it to "load the Hebrew demo", "sing the alto with Sinsy" or "play from bar 12". There's no server or account: whatever it does, you see on the page.`
             ),
             {
                 kind: "list",

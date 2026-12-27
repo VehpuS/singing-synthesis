@@ -115,7 +115,7 @@ describe("NewVersionNotice", () => {
         expect(screen.queryByText(/A newer version/)).toBeNull();
 
         await comeToFront();
-        await screen.findByText(/A newer version of MusicXML Singer is ready/);
+        await screen.findByText(/A newer version of Score Singer is ready/);
         fireEvent.click(screen.getByRole("button", { name: "Reload" }));
         expect(onReload).toHaveBeenCalledTimes(1);
 

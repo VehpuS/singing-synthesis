@@ -1,21 +1,21 @@
 ---
 name: singing-synthesis
 description: >-
-  Use MusicXML Singer (https://vehpus.github.io/singing-synthesis/) to hear the parts of a MusicXML choir score sung by synthetic voices, or to get one
+  Use Score Singer (https://vehpus.github.io/singing-synthesis/) to hear the parts of a MusicXML choir score sung by synthetic voices, or to get one
   WAV file per part for rehearsal. Use this skill whenever someone wants to learn or practise their line in a choir
   piece, hear a MusicXML (.musicxml, .mxl), UTAU (.ust) or OpenUtau (.ustx) file sung, make rehearsal tracks per
   voice part (soprano, alto, tenor, bass), or hear lyrics sung in a language other than English, even if they don't
   name the app.
 license: GPL-3.0
 metadata:
-  version: "1.9.0"
+  version: "1.11.0"
   homepage: https://vehpus.github.io/singing-synthesis/
   source: https://github.com/VehpuS/singing-synthesis
 ---
 
-# MusicXML Singer
+# Score Singer
 
-MusicXML Singer sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal. It also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). Everything runs in the browser: the singing engines are compiled to WebAssembly and run in web workers, and the score is never sent to a server. The voices are meant for learning notes and words, not for a finished recording.
+Score Singer sings every part of a choir score with its own synthetic voice, so a singer can hear their line before rehearsal. It opens MusicXML scores (.musicxml, .xml or .mxl), and songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). Everything runs in the browser: the singing engines are compiled to WebAssembly and run in web workers, and the score is never sent to a server. The voices are meant for learning notes and words, not for a finished recording.
 
 It is a static web app: there is no server, account or API, so you use it in a browser tab like a person would, and
 nothing the user gives it leaves their browser. That also means you can't call it from a script; if the user needs
