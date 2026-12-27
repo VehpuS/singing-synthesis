@@ -1,54 +1,47 @@
-# The singing voices in MuseScore Studio
+# Score Singer in MuseScore Studio
 
-The app's voices as sounds in [MuseScore Studio](https://musescore.org/): OddVoices (air, cicada and quake) and Sinsy sing a score's own lyrics as it plays. They are in the mixer beside MuseScore's other sounds, follow your edits, and are in the audio you export.
+The app's voices as a sound in [MuseScore Studio](https://musescore.org/): OddVoices (air, cicada and quake) and Sinsy sing a score's own lyrics as it plays. It is an instrument plugin (VST3) that you choose in the mixer, beside the sounds you have. It sings your changes as you make them, and it is in the audio you export.
 
-They are free, and they are for learning notes. For a voice that sounds better, and pays the singer behind it, see [If you can pay, pay for the singers](../README.md#if-you-can-pay-pay-for-the-singers).
+It is free, and it is for learning notes. For a voice that sounds better, and pays the singer behind it, see [If you can pay, pay for the singers](../README.md#if-you-can-pay-pay-for-the-singers).
 
 ## Install on a Mac
 
 You need MuseScore Studio 4.7 or later. It works on Apple silicon and Intel.
 
-1. Get the folder: from the latest run of the [MuseScore voices](https://github.com/VehpuS/singing-synthesis/actions/workflows/musescore-voices.yml) workflow, download **MuseScore-singing-voices-Mac** and unzip it. Or build it (below).
-2. In Terminal, go to that folder and run:
+1. Get the folder: from the latest run of the [Score Singer in MuseScore](https://github.com/VehpuS/singing-synthesis/actions/workflows/musescore-voices.yml) workflow, download **Score-Singer-for-MuseScore-Mac** and unzip it. Or build it (below).
+2. Quit MuseScore. In Terminal, go to that folder and run:
 
    ```sh
    bash install-mac.sh
    ```
 
-3. Quit MuseScore, then open **MuseScore with singing voices** in the Applications folder of your home folder.
-4. Open a score with lyrics and press Play. Open the mixer and choose a voice for a part under **Sound**, **MuseSounds**, **Score Singer**. (Without Muse Sounds, a new score's voice parts get a voice each by themselves.)
-
-To take the voices off again, run `bash install-mac.sh --remove`.
+3. Open MuseScore. Under **Home**, **Plugins**, choose **Score Singer** and **Enable**. That is once only.
 
 The files aren't signed by a registered Apple developer. The installer takes the "downloaded" mark off its own copies, so that macOS lets MuseScore load them.
 
-## Muse Sounds and Cantai
+To take it off again, run `bash install-mac.sh --remove`. The installer adds only the plugin and the add-on: MuseScore, Muse Sounds, Cantai and your other sounds stay as they are, and all of them can play in one score.
 
-They stay. The voices are added to the sounds you have: in the mixer, **MuseSounds** lists **Score Singer** beside Muse Sounds and Cantai, and a new score's parts get the sounds they always got. Choose a voice for the parts you want sung.
+## Use it
 
-MuseScore loads one sound library, so this one loads Muse Sounds' own from where MuseHub put it, unchanged, and hands on everything that is for it. It is not part of this folder. MuseHub still installs, updates and unlocks it. If it can't be loaded, the voices go on alone and MuseScore's log says why.
+1. Open a score with lyrics, and the mixer (F10).
+2. Click a part's sound and choose **VST3**, **Score Singer**, **Score Singer**. Its window opens, with the part it sings and a voice for its range. Change either there. Click the sound's name to open the window again.
+3. In the **Plugins** menu, choose **Score Singer**. The window then says **Live**, and you hear each change without saving.
 
-This isn't made or supported by Muse Group. If their sounds misbehave, first check whether they do in MuseScore opened by its own icon.
+Step 3 is once for each score you open: MuseScore has no way for an add-on to start by itself. Without it, Score Singer sings the score as you last saved it, and the window says so.
 
-## Linux
-
-Build the folder, then start MuseScore with it:
-
-```sh
-MUSESAMPLER_PATH="$PWD/build/musescore-voices/libScoreSingerVoices.so" mscore
-```
-
-## What they can't do yet
+## What it can't do yet
 
 - The language is guessed from the letters: Hebrew, Russian or Japanese lyrics are sung in their language, but Spanish or German ones as English.
 - Pitch bends, vibrato, slurs and breath marks are left out.
+- From the last save (without step 3), it keeps to the tempo marks and passes over fermatas and gradual changes of tempo.
+- MuseScore's command line exports a score without its VST3 instruments, this one too. Export from the **File** menu.
 - There is no Windows version.
 
 `openspec/changes/musescore-voices/tasks.md` has the list.
 
 ## Build it
 
-You need CMake, a C++ compiler, Node, gzip and Git LFS.
+You need CMake, a C++ compiler, Node, gzip, zlib and Git LFS. On Linux you also need the packages that the [workflow](../.github/workflows/musescore-voices.yml) installs, for the window.
 
 ```sh
 git submodule update --init --recursive
@@ -60,15 +53,18 @@ cmake --build build -j 4
 ctest --test-dir build --output-on-failure
 ```
 
-The folder to install is `build/musescore-voices/`.
+The folder to install is `build/score-singer/`. On Linux, copy `Score Singer.vst3` to `~/.vst3/` and `score-singer/` to `~/Documents/MuseScore4/Plugins/`.
 
 ## How it works
 
-MuseScore plays Muse Sounds through a C library, and loads the one that `MUSESAMPLER_PATH` names. It hands the library each part's notes, with their times, and the syllables under them.
+MuseScore gives an instrument plugin the notes and the place in the music, but no lyrics. So there are two parts:
 
-- `src/library.cpp` has the functions that MuseScore looks up. `src/other_library.cpp` loads Muse Sounds' library beside the voices.
-- `src/sampler.cpp` cuts a part into phrases at its rests and mixes them at the position MuseScore asks for.
-- `src/singers.cpp` has them sung in the background, by a process of its own, and remembers them. An edit has only its own phrase sung again.
-- `src/singer.cpp` is that process. It holds both engines, and runs the app's own lyrics code (`musicxml-singer-with-oddvoices/src/musescoreVoices/`) in QuickJS, so words are sung as in the app.
+- **The add-on** (`addon/score-singer`), a MuseScore plugin without a window, reads the open score a few milliseconds at a time and writes its notes and words to a file in the computer's temporary folder whenever they change.
+- **The plugin** (`src/`) reads that file, or else the last saved score:
+  - `score.cpp` follows the score, and `instrument.cpp` finds out which part it is for and answers MuseScore.
+  - `performer.cpp` cuts a part into phrases at its rests and mixes them at the place MuseScore asks for.
+  - `singers.cpp` has them sung in the background, by a process of its own, and remembers them. An edit has only its own phrase sung again.
+  - `singer.cpp` is that process. It holds both engines, and runs the app's own code for lyrics, repeats and MuseScore files (`musicxml-singer-with-oddvoices/src/musescoreVoices/`) in QuickJS, so words are sung as in the app.
+  - `window.cpp` is the window.
 
 Why it is built this way is in `openspec/changes/musescore-voices/design.md`. What is in the folder, and whose it is, is in [LICENSES.md](LICENSES.md).

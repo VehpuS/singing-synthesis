@@ -1,27 +1,29 @@
-# Tasks: the voices as sounds in MuseScore
+# Tasks: the voices as a sound in MuseScore
 
 Asked for by the user on Dec 27.
 
-## 1. The library
+## 1. The plugin and the add-on
 
-- [x] 1.1 The functions MuseScore looks up, with the voices as instruments (`src/library.cpp`).
-- [x] 1.2 `plan.ts`: MuseScore's notes to what each engine sings, by the app's own code. Unit tests.
-- [x] 1.3 The singer, with OddVoices and Sinsy built natively.
-- [x] 1.4 Phrases sung in the background and mixed: playback, export, notes heard while writing.
-- [x] 1.5 `library_test`: loads the library as MuseScore does and checks each voice's pitches, rests, edits and chords.
-- [x] 1.6 In MuseScore 4.7.8 on Linux: a line and a four-part score exported, both engines in one score, playback in the window.
-- [x] 1.7 Muse Sounds' own library loaded beside the voices (`src/other_library.cpp`), after the user's "I want additional voices, not for them to be replaced". `beside_test` runs both against a stand-in, also a newer one and one that doesn't start. In MuseScore 4.7.8 on Linux with the stand-in: both makers in the mixer, one score with both exported, and new parts keep the other library's sounds.
+- [x] 1.1 `plan.ts`: notes to what each engine sings, by the app's own code. Unit tests.
+- [x] 1.2 The singer, with OddVoices and Sinsy built natively.
+- [x] 1.3 Phrases sung in the background and mixed: playback, export, notes heard while writing.
+- [x] 1.4 Try every way to pass live lyrics (Decision 2).
+- [x] 1.5 The window, as a mock the user approved.
+- [x] 1.6 The add-on, and reading its score and a saved one (`liveScore.ts`, `savedScore.ts`). Unit tests.
+- [x] 1.7 The VST3 instrument and its window.
+- [x] 1.8 `plugin_test`: loads the plugin as MuseScore does and checks parts, pitches, rests, unsaved changes, each voice's loudness, saved choices and a saved score.
+- [x] 1.9 In MuseScore 4.7.8 on Linux: four parts beside MuseScore's own sounds, played live and exported, an unsaved change heard, choices kept in the score, and note times compared with MuseScore's MIDI export.
 
 ## 2. The Mac
 
-- [x] 2.1 Workflow: builds for Apple silicon and Intel, runs `library_test`, and has the released MuseScore export a score and open through the installed app.
-- [x] 2.2 Installer and its "MuseScore with singing voices" app; `--remove` takes both away.
-- [ ] 2.3 The user's Mac: play a score of theirs, listen, edit a word while it is open. Installing worked on Dec 27.
-- [ ] 2.4 The user's Mac: Muse Sounds and Cantai beside the voices, playing in one score.
+- [ ] 2.1 Workflow: builds for Apple silicon and Intel, runs `plugin_test`, opens the window, and has the released MuseScore load the installed plugin.
+- [ ] 2.2 Installer; `--remove` takes all of it away, the first version too.
+- [ ] 2.3 The user's Mac: a score of theirs, with Score Singer beside their other sounds.
 
 ## Follow-ups
 
 - [ ] F.1 Windows: the singer's processes and sockets need Windows' own calls.
-- [ ] F.2 Choose the lyrics' language in MuseScore. Now it is guessed from the letters, so Spanish or German lyrics are sung as English. MuseScore passes sound flags on as "presets", which could name the language.
-- [ ] F.3 Slurs, breath marks and vibrato, which MuseScore passes on.
-- [ ] F.4 Propose to MuseScore that it load more than one sound library (Decision 2).
+- [ ] F.2 Choose the lyrics' language in the window. Now it is guessed from the letters, so Spanish or German lyrics are sung as English.
+- [ ] F.3 Slurs, breath marks and vibrato.
+- [ ] F.4 Fermatas when singing from the last save.
+- [ ] F.5 A release to download, in place of a workflow run's files.
