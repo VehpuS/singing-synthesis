@@ -1,7 +1,7 @@
-// What the engines sing for a phrase that MuseScore plays (openspec/changes/musescore-voices). MuseScore's sound
-// library gets a part as notes in seconds and syllables, already in playing order, so this turns them into the note
-// events the app makes from a score, and from there on the words are prepared exactly as in the app: numbers, split
-// words, other languages. It is bundled into one file that the library's singer runs in QuickJS (musescore-voices/).
+// What the engines sing for a phrase that MuseScore plays (openspec/changes/musescore-voices). It comes as notes in
+// seconds and syllables, already in playing order (playedScore.ts), so this turns them into the note events the app
+// makes from a score, and from there on the words are prepared exactly as in the app: numbers, split words, other
+// languages. It is bundled into one file that the plugin's singer runs in QuickJS (musescore-voices/).
 
 import type { MusicXmlNoteEvent } from "../musicXmlParsing/types";
 import { generateOddVoiceJsonForSplit, type SplitParams } from "../oddVoiceJSON";
@@ -10,7 +10,6 @@ import { LYRICS_TO_CONSIDER_AS_CONTINUATIONS } from "../oddVoiceJSON/lyricsHelpe
 import { fitSyllables, type EngineReadings } from "../oddvoices/fitSyllables";
 import { type PhonemeSource, withPronouncedLyrics } from "../oddvoices/pronouncedLyrics";
 import { generateUscoreForSplit } from "../sinsyInput";
-import { guessLyricsLanguage, scriptOf } from "../sinsyInput/lyricsLanguage";
 
 /** A note as MuseScore plays it, tied notes joined. */
 export interface PlayedNote {
@@ -30,8 +29,9 @@ export interface Phrase {
     voice: "air" | "cicada" | "quake" | "sinsy";
     /** One voice's notes in order, none overlapping the next. */
     notes: PlayedNote[];
-    /** All of the part's words, which say what language it is in. */
-    partLyrics: string;
+    /** What all of the part's words say about them (playedScore.ts), so that a changed word changes no other phrase. */
+    language: string;
+    script?: string;
 }
 
 /** What one engine sings: oddvoices' JSON or Sinsy's score text. */
@@ -78,13 +78,13 @@ export const noteEventsOf = (notes: readonly PlayedNote[]): MusicXmlNoteEvent[] 
 };
 
 /** What the phrase's voice sings. Rejects when a pronunciation can't be had. */
-export const planPhrase = async ({ voice, notes, partLyrics }: Phrase, engines: Engines): Promise<Plan> => {
+export const planPhrase = async ({ voice, notes, language, script }: Phrase, engines: Engines): Promise<Plan> => {
     const noteEvents = noteEventsOf(notes);
     const uscore = generateUscoreForSplit({
         splitParams: SPLIT,
         noteEvents,
-        language: guessLyricsLanguage("", partLyrics),
-        context: { script: scriptOf(partLyrics) },
+        language,
+        context: { script },
     });
     if (voice === "sinsy") return { engine: "sinsy", uscore };
     const oddVoiceJson = generateOddVoiceJsonForSplit({ splitParams: SPLIT, noteEvents });

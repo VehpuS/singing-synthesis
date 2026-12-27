@@ -53,25 +53,25 @@ describe("planPhrase", () => {
     it("sings a split word as one, a syllable a note", async () => {
         const json = await oddvoices({
             notes: line([{ syllable: "sta" }, { syllable: "tion", continuesWord: true }]),
-            partLyrics: "station",
+            language: "en", script: "latin",
         });
         expect(json.lyrics).toBe("/steI.S@n/");
         expect(starts(json)).toEqual([0, 0.5]);
     });
 
     it("starts one syllable for a word held over two notes", async () => {
-        const json = await oddvoices({ notes: line([{ syllable: "love" }, {}]), partLyrics: "love" });
+        const json = await oddvoices({ notes: line([{ syllable: "love" }, {}]), language: "en", script: "latin" });
         expect(starts(json)).toEqual([0]);
         expect(json.events.filter(({ type }) => type === EventType.SetTargetFrequency)).toHaveLength(2);
     });
 
     it("sings a phrase with no words on ah", async () => {
-        const json = await oddvoices({ notes: line([{}, {}]), partLyrics: "" });
+        const json = await oddvoices({ notes: line([{}, {}]), language: "en" });
         expect(json.lyrics).toBe("ah ah");
     });
 
     it("gives an oddvoices voice the pronunciation of words in another language", async () => {
-        const json = await oddvoices({ notes: line([{ syllable: "שָׁ" }]), partLyrics: "שָׁלוֹם" });
+        const json = await oddvoices({ notes: line([{ syllable: "שָׁ" }]), language: "he", script: "hebrew" });
         expect(json.lyrics).toBe("/SA/");
     });
 
@@ -79,7 +79,7 @@ describe("planPhrase", () => {
         // The phrase alone, in Latin letters only, would be English either way; its part is Hebrew, so it is sung as an
         // English word in a Hebrew song.
         const plan = await planPhrase(
-            { voice: "sinsy", notes: line([{ syllable: "לָ" }, { syllable: "love" }]), partLyrics: "שָׁלוֹם לָכֶם love" },
+            { voice: "sinsy", notes: line([{ syllable: "לָ" }, { syllable: "love" }]), language: "he", script: "hebrew" },
             engines
         );
         expect(plan).toEqual({
