@@ -20,7 +20,7 @@ Asked for by the user on Dec 27.
 
 - [x] 2.1 Workflow: builds for Apple silicon and Intel, runs `plugin_test`, opens the window, and has the released MuseScore open a score with the installed voices, whose words the add-on goes on passing by itself.
 - [x] 2.2 Installer, which sets the add-on to start by itself; `--remove` takes all of it away, the first version too.
-- [ ] 2.3 The user's Mac: a score of theirs, with Score Singer beside their other sounds.
+- [x] 2.3 The user's Mac: a score of theirs, with Score Singer beside their other sounds.
 
 ## Follow-ups
 
@@ -28,4 +28,4 @@ Asked for by the user on Dec 27.
 - [ ] F.2 Choose the lyrics' language in the window. Now it is guessed from the letters, so Spanish or German lyrics are sung as English.
 - [ ] F.3 Slurs, breath marks and vibrato.
 - [ ] F.4 Fermatas when singing from the last save.
-- [ ] F.5 A release to download, in place of a workflow run's files.
+- [x] F.5 A release to download, in place of a workflow run's files.

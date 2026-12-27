@@ -1,7 +1,7 @@
 name: Score Singer in MuseScore
 
 # Builds Score Singer for MuseScore Studio (musescore-voices/), has it sing, and on a Mac has MuseScore itself load it.
-# The built folder is kept with the run, to install from.
+# The built folder is kept with the run, to install from. On main, a version that isn't released yet is released.
 on:
     pull_request:
         paths:
@@ -143,3 +143,51 @@ jobs:
                   config="$HOME/Library/Application Support/MuseScore/MuseScore4/extensions/config.json"
                   python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$config"
                   ! grep "score-singer" "$config"
+
+    release:
+        name: Release a new version
+        needs: [build, musescore-on-mac]
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: write
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Get the built folders
+              uses: actions/download-artifact@v4
+              with:
+                  pattern: Score-Singer-for-MuseScore-*
+                  path: built
+            - name: Pack them
+              working-directory: built
+              run: |
+                  # The folders kept with the run have lost which files are programs.
+                  chmod +x */"Score Singer"/shared/singer */install-mac.sh
+                  chmod +x */"Score Singer"/*.vst3/Contents/MacOS/*
+                  for folder in Score-Singer-for-MuseScore-Mac Score-Singer-for-MuseScore-Linux; do
+                      test -f "$folder/LICENSES.md"
+                      zip -qry "$folder.zip" "$folder"
+                      unzip -Z "$folder.zip" "$folder/Score Singer/shared/singer" | grep "^-rwx"
+                  done
+                  ls -l ./*.zip
+            - name: Read the version
+              id: version
+              run: |
+                  version=$(sed -n 's/^project(score_singer VERSION \([0-9.]*\) .*/\1/p' musescore-voices/CMakeLists.txt)
+                  test -n "$version"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+                  if git ls-remote --exit-code --tags origin "refs/tags/musescore-voices-v$version" > /dev/null; then
+                      echo "released=true" >> "$GITHUB_OUTPUT"
+                  else
+                      echo "released=false" >> "$GITHUB_OUTPUT"
+                  fi
+            - name: Tag and release it
+              if: github.ref == 'refs/heads/main' && steps.version.outputs.released == 'false'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  VERSION: ${{ steps.version.outputs.version }}
+              run: |
+                  gh release create "musescore-voices-v$VERSION" built/*.zip \
+                      --target "$GITHUB_SHA" \
+                      --title "Score Singer for MuseScore $VERSION" \
+                      --notes-file musescore-voices/release-notes.md

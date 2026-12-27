@@ -1,0 +1,21 @@
+Air, Cicada, Quake and Sinsy, the voices of [Score Singer](https://vehpus.github.io/singing-synthesis/), as sounds in MuseScore Studio 4.7 and later. They sing a score's own lyrics as it plays, beside the sounds you already have. They sing your changes without a save, and they are in the audio you export.
+
+## On a Mac
+
+It works on Apple silicon and Intel.
+
+1. Download **Score-Singer-for-MuseScore-Mac.zip** below and unzip it. The files aren't signed by a registered Apple developer, so your browser may warn you about them.
+2. Quit MuseScore. In Terminal, go to the unzipped folder and run `bash install-mac.sh`.
+3. In MuseScore's mixer (F10), click a part's sound and choose **VST3**, **Score Singer**, then a voice.
+
+To take it off again, run `bash install-mac.sh --remove`.
+
+## On Linux
+
+Download **Score-Singer-for-MuseScore-Linux.zip** below, for 64-bit Intel and AMD computers, and follow [the steps in the readme](https://github.com/VehpuS/singing-synthesis/blob/main/musescore-voices/README.md#install-on-linux).
+
+There is no Windows version yet. The readme also says [what the voices can't do yet](https://github.com/VehpuS/singing-synthesis/blob/main/musescore-voices/README.md#what-it-cant-do-yet).
+
+## If you can pay, pay for the singers
+
+These voices are free, and they are for learning notes. There are paid ones that sound much better, and that pay the singers behind them: [see which](https://github.com/VehpuS/singing-synthesis#if-you-can-pay-pay-for-the-singers).
