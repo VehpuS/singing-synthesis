@@ -1,13 +1,15 @@
-name: MuseScore voices
+name: Score Singer in MuseScore
 
-# Builds the singing voices for MuseScore Studio (musescore-voices/), has them sing, and on a Mac has MuseScore itself
-# export a score with them. The built folder is kept with the run, to install from.
+# Builds Score Singer for MuseScore Studio (musescore-voices/), has it sing, and on a Mac has MuseScore itself load it.
+# The built folder is kept with the run, to install from.
 on:
     pull_request:
         paths:
             - ".github/workflows/musescore-voices.yml"
             - "musescore-voices/**"
             - "musicxml-singer-with-oddvoices/src/musescoreVoices/**"
+            - "musicxml-singer-with-oddvoices/src/musicXmlParsing/playOrder.ts"
+            - "musicxml-singer-with-oddvoices/src/scoreFiles/museScore/**"
             - "musicxml-singer-with-oddvoices/src/oddVoiceJSON/**"
             - "musicxml-singer-with-oddvoices/src/oddvoices/**"
             - "musicxml-singer-with-oddvoices/src/sinsy/**"
@@ -18,6 +20,8 @@ on:
             - ".github/workflows/musescore-voices.yml"
             - "musescore-voices/**"
             - "musicxml-singer-with-oddvoices/src/musescoreVoices/**"
+            - "musicxml-singer-with-oddvoices/src/musicXmlParsing/playOrder.ts"
+            - "musicxml-singer-with-oddvoices/src/scoreFiles/museScore/**"
             - "musicxml-singer-with-oddvoices/src/oddVoiceJSON/**"
             - "musicxml-singer-with-oddvoices/src/oddvoices/**"
             - "musicxml-singer-with-oddvoices/src/sinsy/**"
@@ -58,6 +62,13 @@ jobs:
             - name: Install the app's dependencies
               working-directory: musicxml-singer-with-oddvoices
               run: npm ci
+            - name: Install what draws the window (Linux)
+              if: runner.os == 'Linux'
+              run: |
+                  sudo apt-get update -q
+                  sudo apt-get install -y -q --no-install-recommends zlib1g-dev libx11-xcb-dev libxcb-util-dev \
+                      libxcb-cursor-dev libxcb-xkb-dev libxcb-keysyms1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+                      libcairo2-dev libpango1.0-dev libfontconfig1-dev
             - name: Build
               working-directory: musescore-voices
               run: |
@@ -69,12 +80,12 @@ jobs:
             - name: Keep the built folder
               uses: actions/upload-artifact@v4
               with:
-                  name: MuseScore-singing-voices-${{ matrix.name }}
-                  path: musescore-voices/build/musescore-voices
+                  name: Score-Singer-for-MuseScore-${{ matrix.name }}
+                  path: musescore-voices/build/score-singer
                   retention-days: 30
 
     musescore-on-mac:
-        name: MuseScore exports a score with the voices (Mac)
+        name: MuseScore loads it (Mac)
         needs: build
         runs-on: macos-15
         steps:
@@ -83,65 +94,36 @@ jobs:
             - name: Get the built folder
               uses: actions/download-artifact@v4
               with:
-                  name: MuseScore-singing-voices-Mac
-                  path: voices
+                  name: Score-Singer-for-MuseScore-Mac
+                  path: score-singer
             - name: Install MuseScore Studio
               run: |
                   brew install --cask musescore
                   # As on a Mac where MuseScore has been opened before: macOS asks about a downloaded app the first time.
                   sudo xattr -dr com.apple.quarantine /Applications/MuseScore*.app
-            - name: Install the voices as a person would
+            - name: Install Score Singer as a person would, over the first version
               run: |
-                  bash voices/install-mac.sh
-                  ls "$HOME/Applications"
-            - name: Export with MuseScore, and listen for the notes
-              run: |
-                  library="$HOME/Library/Application Support/MuseScore singing voices/libScoreSingerVoices.dylib"
-                  app="$(ls -d /Applications/MuseScore*.app)"
-                  "$app/Contents/MacOS/mscore" --version || true
-                  MUSESAMPLER_PATH="$library" "$app/Contents/MacOS/mscore" -o "$RUNNER_TEMP/line.wav" musescore-voices/tests/line.musicxml
-                  # Without the library, MuseScore would play the same notes with its own choir sound.
-                  grep -rh "MuseSampler successfully inited" "$HOME/Library/Application Support/MuseScore"/*/logs
-                  node musescore-voices/tests/check-export.mjs "$RUNNER_TEMP/line.wav"
-            - name: Open MuseScore's window with the installed app
-              run: |
-                  logs="$HOME/Library/Application Support/MuseScore"
-                  find "$logs" -path "*/logs/*" -delete
-                  open "$HOME/Applications/MuseScore with singing voices.app"
-                  for _ in $(seq 30); do
-                      sleep 2
-                      if grep -rh "MuseSampler successfully inited.*MuseScore singing voices" "$logs"/*/logs; then break; fi
-                  done
-                  screencapture -x "$RUNNER_TEMP/window.png" || true
-                  ps -axo pid,etime,command | grep -i musescore | grep -v grep || true
-                  grep -rhi "musesampler" "$logs"/*/logs | head -5 || true
-                  grep -rhq "MuseSampler successfully inited.*MuseScore singing voices" "$logs"/*/logs
-                  pkill -x mscore
-            - name: Open it beside another sound library, where Muse Sounds' own would be
-              run: |
-                  logs="$HOME/Library/Application Support/MuseScore"
-                  find "$logs" -path "*/logs/*" -type f -delete
-                  mkdir -p "$HOME/Library/Application Support/MuseSampler/lib"
-                  clang++ -std=c++17 -dynamiclib -fvisibility=hidden musescore-voices/tests/stand_in_library.cpp \
-                      -o "$HOME/Library/Application Support/MuseSampler/lib/libMuseSamplerCoreLib.dylib"
-                  open "$HOME/Applications/MuseScore with singing voices.app"
-                  # MuseScore is told the other library's version.
-                  for _ in $(seq 30); do
-                      sleep 2
-                      if grep -rh "MuseSampler successfully inited.*ScoreSingerVoices.*0.105.3" "$logs"/*/logs; then break; fi
-                  done
-                  grep -rhq "MuseSampler successfully inited.*ScoreSingerVoices.*0.105.3" "$logs"/*/logs
-                  pkill -x mscore
-            - name: Keep the export, to listen to
-              if: ${{ !cancelled() }}
-              uses: actions/upload-artifact@v4
-              with:
-                  name: line-sung-by-musescore-on-mac
-                  path: |
-                      ${{ runner.temp }}/line.wav
-                      ${{ runner.temp }}/window.png
-                  if-no-files-found: ignore
-            - name: Remove the voices again
-              run: |
-                  bash voices/install-mac.sh --remove
+                  mkdir -p "$HOME/Library/Application Support/MuseScore singing voices"
+                  bash score-singer/install-mac.sh
                   test ! -e "$HOME/Library/Application Support/MuseScore singing voices"
+                  test -f "$HOME/Documents/MuseScore4/Plugins/score-singer/score-singer.qml"
+                  codesign --verify --strict "$HOME/Library/Audio/Plug-Ins/VST3/Score Singer.vst3"
+            - name: Open a score whose sound it is
+              run: |
+                  app="$(ls -d /Applications/MuseScore*.app)"
+                  (cd musescore-voices/tests/saved && zip -q "$RUNNER_TEMP/line.mscz" line.mscx audiosettings.json)
+                  open -a "$app" "$RUNNER_TEMP/line.mscz"
+                  # The plugin starts its singer once a score's part has it.
+                  for _ in $(seq 45); do
+                      sleep 2
+                      if pgrep -f "Score Singer.vst3/Contents/Resources/singer"; then break; fi
+                  done
+                  grep -A6 "Score Singer.vst3" "$HOME/Library/Application Support/MuseScore/MuseScore4/known_audio_plugins.json" || true
+                  pgrep -f "Score Singer.vst3/Contents/Resources/singer"
+                  pkill -x mscore
+            - name: Remove it again
+              run: |
+                  sleep 3
+                  bash score-singer/install-mac.sh --remove
+                  test ! -e "$HOME/Library/Audio/Plug-Ins/VST3/Score Singer.vst3"
+                  test ! -e "$HOME/Documents/MuseScore4/Plugins/score-singer"
