@@ -86,7 +86,10 @@ jobs:
                   name: MuseScore-singing-voices-Mac
                   path: voices
             - name: Install MuseScore Studio
-              run: brew install --cask musescore
+              run: |
+                  brew install --cask musescore
+                  # As on a Mac where MuseScore has been opened before: macOS asks about a downloaded app the first time.
+                  sudo xattr -dr com.apple.quarantine /Applications/MuseScore*.app
             - name: Install the voices as a person would
               run: |
                   bash voices/install-mac.sh
@@ -110,6 +113,8 @@ jobs:
                       if grep -rh "MuseSampler successfully inited.*MuseScore singing voices" "$logs"/*/logs; then break; fi
                   done
                   screencapture -x "$RUNNER_TEMP/window.png" || true
+                  ps -axo pid,etime,command | grep -i musescore | grep -v grep || true
+                  grep -rhi "musesampler" "$logs"/*/logs | head -5 || true
                   grep -rhq "MuseSampler successfully inited.*MuseScore singing voices" "$logs"/*/logs
                   pkill -x mscore
             - name: Keep the export, to listen to
