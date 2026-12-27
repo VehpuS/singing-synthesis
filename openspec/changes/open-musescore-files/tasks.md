@@ -52,4 +52,5 @@ Each numbered section is one PR, and each merge needs the user's word. Test scor
 - [ ] F.5 Gradual tempo changes (rit., accel.), which MuseScore 4 stores with a length and a factor; in 78 of the test songs.
 - [ ] F.6 Notice a new MuseScore format early: a scheduled check of the version number in MuseScore's latest release that opens an issue when it passes the newest one tested.
 - [ ] F.7 Reading a score writes every note to the browser's console: over 800 MB of text for 76 readings of 38 scores in Node. It slows reading down; the lines could go behind a debug switch.
+- [ ] F.10 The score view stays blank, with no message, when the drawing library fails on a score. It should say that the score can't be shown and that it can still be sung. Seen while building section 2, on a hidden tempo mark that is now written another way.
 - [ ] F.8 Files from MuseScore 2 (format 2.06), if people have them.

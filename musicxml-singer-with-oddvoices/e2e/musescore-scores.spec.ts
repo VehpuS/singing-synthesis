@@ -24,7 +24,7 @@ const mscz = async (text?: string) =>
         { name: "META-INF/container.xml", data: containerXml({ path: "Evening song.mscx" }) },
     ]);
 
-test("a MuseScore score opens with its parts and words, compressed or not", async ({ page }) => {
+test("a MuseScore score opens with its parts and words, compressed or not", async ({ page }, testInfo) => {
     const errors = collectPageErrors(page);
     const app = new AppPage(page);
     await app.open();
@@ -34,9 +34,15 @@ test("a MuseScore score opens with its parts and words, compressed or not", asyn
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(app.importNote).toHaveCount(0);
     expect(await app.lyrics("Soprano")).toBe("Eve ning falls on all the hills");
-    expect(await app.duration()).toBeCloseTo(5.3, 0);
+    expect(await app.duration()).toBeCloseTo(6, 0);
     await app.waitAllReady();
     expect(await axeViolations(page)).toEqual([]);
+    // The score view draws it, with its hidden tempo mark left out.
+    await app.openScore();
+    await expect(app.scorePane()).toContainText("Evening song");
+    await expect(app.scorePane()).not.toContainText("slower");
+    await page.screenshot({ path: testInfo.outputPath(`musescore-${testInfo.project.name}.png`) });
+    if (project(testInfo.project.name) === "phone-portrait") await page.keyboard.press("Escape");
 
     await app.upload(FIXTURES.satbShort);
     await expect.poll(() => app.lyrics("Soprano")).not.toContain("hills");

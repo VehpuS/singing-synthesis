@@ -111,6 +111,11 @@
         </Measure>
       <Measure>
         <voice>
+          <Tempo>
+            <tempo>1.2</tempo>
+            <visible>0</visible>
+            <text>slower</text>
+            </Tempo>
           <Chord>
             <durationType>quarter</durationType>
             <Lyrics>
