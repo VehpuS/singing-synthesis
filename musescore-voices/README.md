@@ -16,7 +16,7 @@ You need MuseScore Studio 4.7 or later. It works on Apple silicon and Intel.
    ```
 
 3. Quit MuseScore, then open **MuseScore with singing voices** in the Applications folder of your home folder.
-4. Open a score with lyrics and press Play. A new score's voice parts get a voice each by themselves. In an older score, open the mixer and choose one under **Sound**, **MuseSounds**, **MusicXML Singer**.
+4. Open a score with lyrics and press Play. A new score's voice parts get a voice each by themselves. In an older score, open the mixer and choose one under **Sound**, **MuseSounds**, **Score Singer**.
 
 To take the voices off again, run `bash install-mac.sh --remove`.
 

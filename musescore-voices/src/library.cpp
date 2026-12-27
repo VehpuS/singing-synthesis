@@ -151,7 +151,7 @@ EXPORT int ms_Instrument_get_id(void* instrument) { return instrumentOf(instrume
 EXPORT const char* ms_Instrument_get_name(void* instrument) { return instrumentOf(instrument).name; }
 EXPORT const char* ms_Instrument_get_category(void* instrument) { return instrumentOf(instrument).category; }
 EXPORT const char* ms_Instrument_get_pack_name(void* instrument) { return instrumentOf(instrument).pack; }
-EXPORT const char* ms_Instrument_get_vendor_name(void*) { return "MusicXML Singer"; }
+EXPORT const char* ms_Instrument_get_vendor_name(void*) { return "Score Singer"; }
 EXPORT const char* ms_Instrument_get_info_json(void*) { return "{}"; }
 EXPORT const char* ms_Instrument_get_musicxml_sound(void*) { return "voice.vocals"; }
 EXPORT const char* ms_Instrument_get_mpe_sound(void* instrument) { return instrumentOf(instrument).part; }

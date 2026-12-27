@@ -89,10 +89,11 @@ add_custom_command(OUTPUT ${DATA}/cmudict-0.7b
     COMMAND ${CMAKE_COMMAND} -E copy ${ODDVOICES}/cmudict-0.7b ${DATA}/cmudict-0.7b
     DEPENDS ${ODDVOICES}/cmudict-0.7b)
 file(GLOB DICTIONARIES ${APP}/src/sinsy/espeak-ng-dicts/*.gz)
+list(TRANSFORM DICTIONARIES REPLACE ".*/" "${DATA}/espeak-ng-data/" OUTPUT_VARIABLE COPIED_DICTIONARIES)
 add_custom_command(OUTPUT ${DATA}/espeak-ng-data/phondata
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${APP}/src/sinsy/espeak-ng-data ${DATA}/espeak-ng-data
     COMMAND ${CMAKE_COMMAND} -E copy ${DICTIONARIES} ${DATA}/espeak-ng-data
-    COMMAND ${GZIP} -dfr ${DATA}/espeak-ng-data
+    COMMAND ${GZIP} -df ${COPIED_DICTIONARIES}
     DEPENDS ${DICTIONARIES} ${APP}/src/sinsy/espeak-ng-data/phondata)
 set(VOICES)
 foreach(voice air cicada quake)
