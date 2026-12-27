@@ -135,25 +135,28 @@ endforeach()
 set(NUMBER 0)
 foreach(NAME Air Cicada Quake Sinsy)
     set(PLUGIN ${PLUGINS}/${NAME}.vst3)
-    add_library(${NAME} MODULE src/plugin.cpp ${VST3}/pluginterfaces/base/coreiids.cpp
+    # Not just the name: a Mac doesn't tell "Sinsy" from "sinsy" above.
+    set(TARGET plugin_${NAME})
+    add_library(${TARGET} MODULE src/plugin.cpp ${VST3}/pluginterfaces/base/coreiids.cpp
         ${VST3}/pluginterfaces/base/funknown.cpp)
-    target_include_directories(${NAME} SYSTEM PRIVATE ${VST3})
-    target_compile_definitions(${NAME} PRIVATE VOICE_NUMBER=${NUMBER} LIBRARY_NAME="${LIBRARY_NAME}"
+    target_include_directories(${TARGET} SYSTEM PRIVATE ${VST3})
+    target_compile_definitions(${TARGET} PRIVATE VOICE_NUMBER=${NUMBER} LIBRARY_NAME="${LIBRARY_NAME}"
         $<IF:$<CONFIG:Debug>,DEVELOPMENT=1,RELEASE=1>)
-    target_compile_options(${NAME} PRIVATE -Wall -Wextra)
-    target_link_libraries(${NAME} PRIVATE ${CMAKE_DL_LIBS})
-    set_target_properties(${NAME} PROPERTIES PREFIX "" CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+    target_compile_options(${TARGET} PRIVATE -Wall -Wextra)
+    target_link_libraries(${TARGET} PRIVATE ${CMAKE_DL_LIBS})
+    set_target_properties(${TARGET} PROPERTIES PREFIX "" OUTPUT_NAME ${NAME} CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
     if(APPLE)
-        target_link_libraries(${NAME} PRIVATE "-framework CoreFoundation")
-        set_target_properties(${NAME} PROPERTIES SUFFIX "" LIBRARY_OUTPUT_DIRECTORY ${PLUGIN}/Contents/MacOS)
+        target_link_libraries(${TARGET} PRIVATE "-framework CoreFoundation")
+        set_target_properties(${TARGET} PROPERTIES SUFFIX "" LIBRARY_OUTPUT_DIRECTORY ${PLUGIN}/Contents/MacOS)
         configure_file(resources/Info.plist.in ${PLUGIN}/Contents/Info.plist)
         file(WRITE ${PLUGIN}/Contents/PkgInfo "BNDL????")
     else()
         # A program finds the plugin in here by the processor it is for.
-        set_target_properties(${NAME} PROPERTIES
+        set_target_properties(${TARGET} PROPERTIES
             LIBRARY_OUTPUT_DIRECTORY ${PLUGIN}/Contents/${CMAKE_SYSTEM_PROCESSOR}-linux)
     endif()
     list(APPEND PLUGIN_FILES ${PLUGIN})
+    list(APPEND PLUGIN_TARGETS ${TARGET})
     math(EXPR NUMBER "${NUMBER} + 1")
 endforeach()
 
@@ -188,7 +191,7 @@ if(APPLE)
     # The signature is nobody's ("-"), which is enough for programs on this Mac.
     add_custom_target(signed ALL
         COMMAND codesign --force --sign - ${SHARED}/singer ${SHARED}/${LIBRARY_NAME} ${PLUGIN_FILES} VERBATIM)
-    add_dependencies(signed score_singer singer data Air Cicada Quake Sinsy)
+    add_dependencies(signed score_singer singer data ${PLUGIN_TARGETS})
 endif()
 
 # The add-on, which goes in MuseScore's own plugins folder, and what starts it, which goes with MuseScore's extensions.
@@ -239,7 +242,7 @@ if(APPLE)
 endif()
 target_link_libraries(plugin_test PRIVATE host)
 target_compile_options(plugin_test PRIVATE -Wall -Wextra)
-add_dependencies(plugin_test score_singer data Air Cicada Quake Sinsy)
+add_dependencies(plugin_test score_singer data ${PLUGIN_TARGETS})
 if(APPLE)
     add_dependencies(plugin_test signed)
 endif()
