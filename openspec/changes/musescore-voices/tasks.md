@@ -13,7 +13,7 @@ Asked for by the user on Dec 27.
 
 ## 2. The Mac
 
-- [ ] 2.1 Workflow: builds for Apple silicon and Intel, runs `library_test`, and has the released MuseScore export a score.
+- [x] 2.1 Workflow: builds for Apple silicon and Intel, runs `library_test`, and has the released MuseScore export a score and open through the installed app.
 - [x] 2.2 Installer and its "MuseScore with singing voices" app; `--remove` takes both away.
 - [ ] 2.3 The user's Mac: install, play a score of theirs, listen, edit a word while it is open.
 
