@@ -26,9 +26,9 @@ const setUp = (layout: Layout, overrides: Partial<TopBarProps> = {}) => {
 
 describe("TopBar", () => {
     it.each<[Layout, string]>([
-        ["portrait", "Singer"],
-        ["landscape", "MusicXML Singer"],
-        ["desktop", "MusicXML Singer"],
+        ["portrait", "Score Singer"],
+        ["landscape", "Score Singer"],
+        ["desktop", "Score Singer"],
     ])("shows the title, status, Score and Upload in %s", (layout, title) => {
         setUp(layout);
         expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(new RegExp(`^${title}$`));

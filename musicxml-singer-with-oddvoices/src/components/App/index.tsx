@@ -27,6 +27,7 @@ import { StatusArea } from "../StatusArea";
 import { TopBar } from "../TopBar";
 import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
+import { APP_NAME } from "../../appName";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { ImportNote } from "../ImportNote";
 import { ScoreLanguageControl } from "../LanguageDialog/ScoreLanguageControl";
@@ -387,7 +388,7 @@ function App() {
                 {/* The heading wraps the button: a heading inside a button is not listed as one. */}
                 <Typography variant="h6" component="h2">
                   <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    About MusicXML Singer
+                    About {APP_NAME}
                   </AccordionSummary>
                 </Typography>
                 <AccordionDetails>
@@ -412,7 +413,7 @@ function App() {
         maxWidth="md"
         scroll="paper"
       >
-        <DialogTitle>About MusicXML Singer</DialogTitle>
+        <DialogTitle>About {APP_NAME}</DialogTitle>
         <DialogContent dividers>{about}</DialogContent>
         <DialogActions>
           <Button onClick={() => setAboutOpen(false)}>Close</Button>
