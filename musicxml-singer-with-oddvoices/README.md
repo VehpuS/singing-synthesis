@@ -1,4 +1,4 @@
-# MusicXML Singer App
+# Score Singer
 
 This app allows arrangers of choir music to generate synthesized voices based on MusicXML notation with lyrics. The app does not require a backend to run: it sings with WebAssembly engines downloaded at runtime, [Oddvoices](https://oddvoices.org/) by default and, for any part that chooses it, [Sinsy](https://github.com/740291272/Sinsy-NG) (Sinsy-NG with eSpeak NG).
 

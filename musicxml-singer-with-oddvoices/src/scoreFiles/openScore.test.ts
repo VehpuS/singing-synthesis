@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { openScore } from ".";
+import { SCORE_FILE_MESSAGES } from "./errors";
+import { containerXml, makeZip } from "./testZip";
 import { importNote } from "./utau/omitted";
 import { partsOf } from "./utau/tests/smallSongs";
 
@@ -42,6 +44,37 @@ describe("openScore", () => {
         const text = new TextDecoder().decode(fixture("night-train.ustx")).replace("tracks:", "tracks: [");
         await expect(openScore(bytesOf(text), "Night train.ustx")).rejects.toThrow(
             "“Night train.ustx” looks like an OpenUtau project, but it's damaged. Save it again in OpenUtau."
+        );
+    });
+
+    it("opens a MuseScore score by what it holds, whatever its name", async () => {
+        const score = new TextDecoder().decode(fixture("evening-song.mscx"));
+        const archive = [
+            { name: "META-INF/container.xml", data: containerXml({ path: "Evening song.mscx" }) },
+            { name: "Evening song.mscx", data: score },
+        ];
+        for (const [bytes, name] of [
+            [await makeZip(archive), "Evening song.mscz"],
+            [await makeZip(archive), "score.zip"],
+            [bytesOf(score), "Evening song.mscx"],
+            [bytesOf(`\uFEFF${score}`), "score.xml"],
+        ] as const) {
+            const { musicXml, importNote } = await openScore(bytes, name);
+            const parts = partsOf(musicXml);
+            expect(parts.map((part) => part.splitParams.partName)).toEqual(["Soprano", "Alto", "Tenor", "Bass"]);
+            expect(parts[0].generatedLyrics).toBe("Eve ning falls on all the hills");
+            expect(importNote).toBeUndefined();
+        }
+    });
+
+    it("says what is wrong with a MuseScore score in MuseScore's terms", async () => {
+        const score = new TextDecoder().decode(fixture("evening-song.mscx"));
+        const cut = (await makeZip([{ name: "a.mscx", data: score }])).subarray(0, 200);
+        await expect(openScore(cut, "a.mscz")).rejects.toThrow(SCORE_FILE_MESSAGES.damagedMuseScore("a.mscz"));
+        await expect(openScore(cut, "a.mxl")).rejects.toThrow(SCORE_FILE_MESSAGES.damaged("a.mxl"));
+        const withType = score.replace("<museScore", "<!DOCTYPE museScore><museScore");
+        await expect(openScore(bytesOf(withType), "a.mscx")).rejects.toThrow(
+            SCORE_FILE_MESSAGES.damagedMuseScore("a.mscx")
         );
     });
 

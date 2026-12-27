@@ -31,6 +31,11 @@ export const FIXTURES = {
     openUtauProject: fromHere("night-train.ustx"),
     /** A UTAU song written for these tests, as UTAU saves one: Shift-JIS, "さくら さくら", 4 s. */
     utauSong: fromHere("sakura-shift-jis.ust"),
+    /**
+     * A MuseScore 4.6 score written for these tests, unpacked: Soprano, Alto, Tenor and Bass sing "Evening falls on
+     * all the hills", a bar of 4/4 at 90 and, after a hidden tempo mark, one at 72 (6 s).
+     */
+    museScore: fromHere("evening-song.mscx"),
     /** Well-formed XML that is not a MusicXML score. */
     notMusicXml: fromHere("not-musicxml.xml"),
     /** One part whose chords split into three levels. */

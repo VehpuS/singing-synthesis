@@ -65,4 +65,4 @@ jobs:
                   gh release create "skill-v$VERSION" "singing-synthesis-skill-$VERSION.tar.gz" \
                     --target "$GITHUB_SHA" \
                     --title "singing-synthesis skill $VERSION" \
-                    --notes "The MusicXML Singer Agent Skill, version $VERSION. Install with \`npx skills add VehpuS/singing-synthesis --skill singing-synthesis\`, or copy skills/singing-synthesis/. Served at https://vehpus.github.io/singing-synthesis/skills/singing-synthesis/$VERSION/SKILL.md."
+                    --notes "The Score Singer Agent Skill, version $VERSION. Install with \`npx skills add VehpuS/singing-synthesis --skill singing-synthesis\`, or copy skills/singing-synthesis/. Served at https://vehpus.github.io/singing-synthesis/skills/singing-synthesis/$VERSION/SKILL.md."
