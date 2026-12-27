@@ -68,7 +68,7 @@ export const TopBar: React.FC<TopBarProps> = ({
                           gridTemplateRows: `${TOP_BAR_HEIGHT[layout]}px auto`,
                       }),
                 alignItems: "center",
-                columnGap: narrow ? 1 : 2,
+                columnGap: narrow ? 0.5 : 2,
                 paddingInline: narrow ? 1.5 : 2,
                 "& .MuiAlert-root": { marginBlockEnd: 1 },
             }}
@@ -82,7 +82,8 @@ export const TopBar: React.FC<TopBarProps> = ({
                 {APP_NAME}
             </Typography>
             {status}
-            <Box sx={{ gridArea: "actions", display: "flex", alignItems: "center", gap: 1 }}>
+            {/* The icon buttons' own padding keeps them apart on a phone, where the name needs the room in wide fonts. */}
+            <Box sx={{ gridArea: "actions", display: "flex", alignItems: "center", gap: narrow ? 0 : 1 }}>
                 {hasScore &&
                     (narrow ? (
                         <IconButton
