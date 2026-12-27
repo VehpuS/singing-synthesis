@@ -14,7 +14,7 @@ describe("AboutSection", () => {
     it("leaves pronunciation to Help, and the licences are a section of their own, without skipping a level", () => {
         render(
             <>
-                <h2>About MusicXML Singer</h2>
+                <h2>About Score Singer</h2>
                 <AboutSection onOpenHelp={vi.fn()} />
                 <LicenseFooter />
             </>
@@ -26,7 +26,7 @@ describe("AboutSection", () => {
 
     it("describes both singing engines and drops the old alpha and English-only wording", () => {
         render(<AboutSection onOpenHelp={vi.fn()} />);
-        expect(screen.getByText(/MusicXML Singer sings every part/)).toBeInTheDocument();
+        expect(screen.getByText(/^Score Singer, formerly MusicXML Singer, sings every part of a choir score/)).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "OddVoices" })).toBeInTheDocument();
         expect(screen.getByText(/sings in 119 languages/)).toBeInTheDocument();
         expect(screen.queryByText(/alpha software/)).not.toBeInTheDocument();

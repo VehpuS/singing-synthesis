@@ -29,7 +29,7 @@ test("every agent-facing file is served under the base path with a fitting conte
 
 test("the page carries the description and the JSON-LD without running the app @full @deploy", async ({ request }) => {
     const html = await (await request.get("./")).text();
-    expect(html).toContain('<main class="agent-docs"><h1>MusicXML Singer</h1>');
+    expect(html).toContain('<main class="agent-docs"><h1>Score Singer</h1>');
     const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
     expect(jsonLd, "JSON-LD").toBeTruthy();
     expect(JSON.parse(jsonLd!)["@type"]).toBe("WebApplication");

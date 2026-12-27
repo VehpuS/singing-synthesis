@@ -1,9 +1,9 @@
 {
     "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
     "name": "musicxml-singer",
-    "displayName": "MusicXML Singer",
-    "version": "1.9.0",
-    "description": "Turn a MusicXML choir score into one synthesized voice per part, right in your browser.",
+    "displayName": "Score Singer",
+    "version": "1.11.0",
+    "description": "Turn a choir score into one synthesized voice per part, right in your browser.",
     "author": {
         "name": "VehpuS",
         "url": "https://github.com/VehpuS"

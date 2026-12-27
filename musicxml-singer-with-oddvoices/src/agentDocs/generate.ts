@@ -6,6 +6,7 @@ import {
     BROWSER_REQUIREMENTS,
     ENGINES,
     FEATURES,
+    FORMER_APP_NAME,
     HELP_URL,
     LICENSE,
     LIMITS,
@@ -106,6 +107,8 @@ export const renderAboutMd = () =>
 ${SHORT_DESCRIPTION}
 
 ${LONG_DESCRIPTION.join("\n\n")}
+
+${APP_NAME} was formerly called ${FORMER_APP_NAME}.
 
 ## Features
 
@@ -336,7 +339,7 @@ export const catalog = () => ({
             url: `${SITE_URL}agents.md`,
             description: `How an AI agent can use ${APP_NAME}, and the tools its page offers.`,
             tags: ["docs", "agents"],
-            representativeQueries: ["how can an agent use MusicXML Singer", "MusicXML Singer tools for AI agents"],
+            representativeQueries: [`how can an agent use ${APP_NAME}`, `${APP_NAME} tools for AI agents`],
         },
     ],
 });
@@ -459,7 +462,7 @@ export const renderPluginFiles = (tools: readonly ToolDoc[] = TOOL_DOCS): Record
 ${SHORT_DESCRIPTION}
 
 This plugin holds one skill, \`${SKILL.name}\`, that teaches an AI assistant to use ${APP_NAME} (${SITE_URL}):
-a free web app that sings every part of a MusicXML choir score with its own synthetic voice, so a singer can learn
+a free web app that sings every part of a choir score with its own synthetic voice, so a singer can learn
 their line before rehearsal, in American English or, with the Sinsy voice, in ${ENGINES[1].languages.split(",")[0]}.
 
 ## Install
