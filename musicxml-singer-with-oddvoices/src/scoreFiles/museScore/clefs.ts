@@ -1,3 +1,8 @@
+/*
+ * Follows MuseScore Studio's clef table (src/engraving/dom/clef.cpp), Copyright (C) 2021 MuseScore Limited and
+ * others, under the GNU General Public License version 3, as this file is.
+ */
+
 /** A MusicXML clef: its sign, line and octave change. */
 interface Clef {
     sign: string;

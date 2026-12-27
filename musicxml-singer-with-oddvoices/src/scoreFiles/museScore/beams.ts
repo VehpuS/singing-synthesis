@@ -1,3 +1,8 @@
+/*
+ * Follows MuseScore Studio's beam groups (src/engraving/dom/groups.cpp), Copyright (C) 2021 MuseScore Limited and
+ * others, under the GNU General Public License version 3, as this file is.
+ */
+
 import { add, compare, multiply, type Fraction } from "./fraction";
 import type { Event, NoteValue, StaffBar } from "./score";
 
