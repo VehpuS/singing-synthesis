@@ -12,6 +12,8 @@ import {
     LONG_DESCRIPTION,
     MARKETPLACE,
     PAGES,
+    PAID_SERVICES,
+    PAID_SERVICES_REASON,
     PLUGIN,
     PRIVACY,
     PRIVACY_DETAILS,
@@ -69,6 +71,8 @@ const list = (items: readonly string[]) => items.map((item) => `- ${item}`).join
 const numbered = (items: readonly string[]) => items.map((item, i) => `${i + 1}. ${item}`).join("\n");
 const page = (file: (typeof PAGES)[number]["file"]) => PAGES.find((p) => p.file === file)!;
 
+const paidServices = list(PAID_SERVICES.map(({ name, url, summary }) => `[${name}](${url}): ${summary}`));
+
 const sampleLine = (sample: (typeof SAMPLES)[number]) => {
     const language = sample.language ? `, sung by Sinsy in ${sample.label}` : `, sung by OddVoices`;
     const title = sample.title ? ` ("${sample.title}")` : "";
@@ -97,6 +101,12 @@ ${PAGES.map((p) => `- [${p.title}](${p.file}): ${p.summary}`).join("\n")}
 - [${APP_NAME}](${SITE_URL}): the app itself. It needs JavaScript; the pages above describe it in plain text.
 - [Help](${HELP_URL}): the guide for people, in the app; use.md has the same text.
 - [Source code](${SOURCE_URL}): ${LICENSE.name}
+
+## Better voices that pay their singers
+
+${PAID_SERVICES_REASON}
+
+${paidServices}
 `;
 
 /** `about.md`: what the app does, its engines and its limits. */
@@ -118,6 +128,12 @@ ${list(ENGINES.map((e) => `[${e.name}](${e.url}): ${e.languages}; ${e.sound}. Vo
 ## Limits
 
 ${list(LIMITS)}
+
+## Better voices that pay their singers
+
+${PAID_SERVICES_REASON}
+
+${paidServices}
 
 ## Privacy
 
@@ -189,6 +205,12 @@ ${
 ## Limits
 
 ${list(LIMITS)}
+
+## When someone wants a better voice
+
+${PAID_SERVICES_REASON} Tell the user about these when they want a finished recording or a more natural voice:
+
+${paidServices}
 `;
 
 /** `privacy.md`: what the app collects (nothing), for people and for the plugin directories. */
@@ -252,7 +274,11 @@ files, the app's downloads are the way to get them.
 - The lyrics are in a language other than English: every voice sings ${SINSY_LANGUAGE_COUNT} languages.
 
 It doesn't fit when the score is a PDF or an image (it reads MusicXML, UTAU and OpenUtau files only), or when the
-user wants a polished recording: the voices are synthetic and sound robotic.
+user wants a polished recording: the voices are synthetic and sound robotic. Paid services sound better and say they
+pay the singers whose voices they use. Tell the user about them then, so people who can afford one support human
+artists:
+
+${paidServices}
 
 ## Using it in a browser
 

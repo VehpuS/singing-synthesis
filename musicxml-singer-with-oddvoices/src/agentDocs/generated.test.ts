@@ -2,8 +2,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { BASE_PATH, PAGES, SITE_URL } from "./content";
-import { catalog, renderLlmsTxt, renderPublicFiles, renderSitemapXml } from "./generate";
+import { BASE_PATH, PAGES, PAID_SERVICES, PAID_SERVICES_REASON, SITE_URL } from "./content";
+import { catalog, renderLlmsTxt, renderPublicFiles, renderSitemapXml, renderSkillMd } from "./generate";
 import { TOOLS } from "../agentTools/definitions";
 
 // The agent-facing files in public/ are generated from content.ts (openspec/changes/agent-access, task 1.2) and
@@ -45,6 +45,15 @@ describe("generated agent docs", () => {
     it("names every format the app opens in llms.txt and about.md", () => {
         for (const page of [renderLlmsTxt(), files["about.md"]]) {
             for (const format of ["MusicXML", ".ust", ".ustx"]) expect(page).toContain(format);
+        }
+    });
+
+    it("points people who can pay to services that pay their singers, on every page about the app", () => {
+        for (const page of [renderLlmsTxt(), files["about.md"], files["agents.md"], renderSkillMd()]) {
+            for (const { name, url } of PAID_SERVICES) expect(page).toContain(`[${name}](${url})`);
+        }
+        for (const page of [renderLlmsTxt(), files["about.md"], files["agents.md"]]) {
+            expect(page).toContain(PAID_SERVICES_REASON);
         }
     });
 

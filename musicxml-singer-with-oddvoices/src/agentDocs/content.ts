@@ -82,6 +82,36 @@ export const STEPS: readonly string[] = [
     'Save a part with "Download audio (.wav)" in its menu.',
 ];
 
+export interface PaidService {
+    name: string;
+    url: string;
+    /** What it does and what it says about paying its singers, worded as its own claim. */
+    summary: string;
+}
+
+/**
+ * Paid singing services that say they pay the singers whose voices they use, checked on their own sites on Dec 27,
+ * 2026 (cantai.app/faq and acestudio.ai). The user asked for the site and the docs to send people who can pay to them.
+ * Add one only if its own site says that it pays its singers.
+ */
+export const PAID_SERVICES: readonly PaidService[] = [
+    {
+        name: "Cantai",
+        url: "https://cantai.app/",
+        summary:
+            "sings scores in MuseScore Studio, Dorico and Sibelius. It says its singers agreed to take part, are paid for their work, and get an ongoing share of the revenue whenever their voice is used. The app's author uses it.",
+    },
+    {
+        name: "ACE Studio",
+        url: "https://acestudio.ai",
+        summary: "says the singers behind its voices get royalties based on how much they are used.",
+    },
+];
+
+/** Why to pay for one of them, in the words every page uses. */
+export const PAID_SERVICES_REASON =
+    "These voices are free and made for learning. Paid ones sound better, and pay the singers whose voices they use. Anyone who can afford one is encouraged to get it, to support human artists.";
+
 /** What the app can't do, so an agent doesn't promise it. */
 export const LIMITS: readonly string[] = [
     "There is no server, account or API: everything happens in the browser tab.",
@@ -130,7 +160,7 @@ export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.j
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
  */
-export const SKILL = { name: "singing-synthesis", version: "1.9.0" } as const;
+export const SKILL = { name: "singing-synthesis", version: "1.10.0" } as const;
 
 /** The skill's file on the site, at its current version (released versions stay served unchanged). */
 export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;
