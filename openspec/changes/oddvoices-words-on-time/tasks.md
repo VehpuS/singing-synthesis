@@ -16,11 +16,11 @@ Asked for by the user on Dec 26. One PR.
 - [x] 2.2 The last syllable on a note gets time to be heard, and the right one is held (Decision 3). Unit tests.
 - [x] 2.3 `evenLoudness` (Decision 5). Unit tests on a small voice file.
 - [x] 2.4 Measured on the real engine, on 270 split words and all three voices (Decisions 4 and 5), and on the user's own score: as many notes, at the same times, with no clipping.
-- [ ] 2.5 Full lane: "ce-le-bra-tion" and "our" in `e2e/words-on-time.spec.ts`. Verify on CI.
+- [x] 2.5 Full lane: "ce-le-bra-tion" and "our" in `e2e/words-on-time.spec.ts`. Passed on CI.
 
 ## 3. Manual check (the user)
 
-- [ ] 3.1 Listen to the new samples.
+- [x] 3.1 Listen to the new samples. Asked whether to merge if they sound right, the user said to (Dec 26).
 
 ## Follow-ups
 

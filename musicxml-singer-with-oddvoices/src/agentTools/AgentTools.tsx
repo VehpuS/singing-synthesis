@@ -10,7 +10,7 @@ import { Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
 import { pronunciationKey } from "../oddvoices/pronouncedLyrics";
 import { usePlayback } from "../playback/usePlayback";
 import { SAMPLES_BY_ID, type SampleScore } from "../samples";
-import { scoreTextFromBytes } from "../scoreFiles";
+import { openScore, type OpenedScore } from "../scoreFiles";
 import type { ScoreParts } from "../components/App/readScore";
 import { barStartSeconds } from "./bars";
 import { TOOLS } from "./definitions";
@@ -35,7 +35,7 @@ type SingerState = Omit<ScoreState, "playback"> & {
 
 export interface AgentToolsProps {
     singer: SingerState & {
-        loadScore: (fileName: string, text: string | Promise<string>) => Promise<LoadOutcome>;
+        loadScore: (fileName: string, score: string | Promise<OpenedScore>) => Promise<LoadOutcome>;
         setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
         setScoreLanguage: (language: string) => void;
         setPartLanguage: (splitIndex: number, language: string | undefined) => void;
@@ -74,6 +74,7 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
         partErrors: singer.partErrors,
         customVoicePerPart: singer.customVoicePerPart,
         scoreLanguage: singer.scoreLanguage,
+        importNote: singer.importNote,
         rawFile: singer.rawFile,
         uploadError: singer.uploadError,
         scoreVersion: singer.scoreVersion,
@@ -197,8 +198,9 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
                 // A malformed escape: keep the name as it's written.
             }
             name ||= "score.musicxml";
-            // An .mxl is opened as an upload opens it (open-compressed-mxl, Decision 5), with the upload's messages.
-            return loadAndWait(() => singer.loadScore(name, scoreTextFromBytes(bytes, name)), signal);
+            // An .mxl or a song from a singing editor is opened as an upload opens it, with the upload's messages
+            // (open-compressed-mxl, Decision 5; import-utau-projects, Decision 6).
+            return loadAndWait(() => singer.loadScore(name, openScore(bytes, name)), signal);
         },
     });
 

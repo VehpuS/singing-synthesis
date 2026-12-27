@@ -28,6 +28,7 @@ import { TopBar } from "../TopBar";
 import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
+import { ImportNote } from "../ImportNote";
 import { ScoreLanguageControl } from "../LanguageDialog/ScoreLanguageControl";
 import { ScoreVersesControl } from "../ScoreVersesControl";
 import { ScorePane } from "../ScorePane";
@@ -138,7 +139,7 @@ function App() {
   );
   // A link such as ?sample=satb-short opens with that sample loaded (openspec/changes/agent-access, A.15).
   useSampleLink(trySample, setUploadError);
-  // Desktop: a MusicXML file dropped anywhere on the window loads like an upload.
+  // Desktop: a score file dropped anywhere on the window loads like an upload.
   const dragging = useFileDrop(
     layout === "desktop" && !appLoadFailed && !reading,
     singer.loadFile,
@@ -305,6 +306,7 @@ function App() {
             />
           )}
 
+          <ImportNote text={hasParts ? singer.importNote : undefined} />
           {hasParts && (
             <Box
               sx={{
@@ -435,7 +437,7 @@ function App() {
           }}
         >
           <Typography variant="h5" component="p">
-            Drop the MusicXML file to load it
+            Drop the file to load it
           </Typography>
         </Box>
       )}

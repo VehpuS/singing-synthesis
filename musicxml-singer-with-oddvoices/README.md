@@ -31,11 +31,12 @@ Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-sy
 
 ## How a score is read
 
-Every way of opening a score (Upload, drop on desktop, the samples, `?sample=` links and the agent tools) goes through `useSinger().loadScore`, which shows the loading skeleton, then reads the score with `readScore`. Files from Upload and drop are first turned into text by `readScoreFile` (`src/scoreFiles/`):
+Every way of opening a score (Upload, drop on desktop, the samples, `?sample=` links and the agent tools) goes through `useSinger().loadScore`, which shows the loading skeleton, then reads the score with `readScore`. Files from Upload and drop are first turned into MusicXML text by `openScoreFile` (`src/scoreFiles/`), by what they hold and not by their name:
 
 - A file that starts with the zip signature (`PK\x03\x04`) is a compressed .mxl, whatever its name. Its `META-INF/container.xml` names the score (the first `rootfile` with a MusicXML media type, or none); with no usable container, the archive's only `.musicxml` or `.xml` file is the score. The .mxl code is a separate chunk, loaded only when a zip arrives.
 - The zip's central directory is read by `src/scoreFiles/zip.ts`, and deflated entries are inflated with the browser's `DecompressionStream("deflate-raw")` (Chrome and Edge 103, Firefox 113, Safari 16.4 and later); older browsers get a message asking for an uncompressed export. No zip library is used.
 - Inflating stops at 25 MB, whatever sizes the archive states. A damaged or unusable archive throws a `ScoreFileError`, whose message the page shows while keeping the current score.
+- Text that starts with `[#VERSION]` or `[#SETTING]` is a UTAU song (.ust), and text with a line `ustx_version:` is an OpenUtau project (.ustx). Both become MusicXML in `src/scoreFiles/utau/`, a chunk of its own that holds js-yaml: each track is a part, each note has at most one syllable, and songs timed by hand are rounded to sixteenths. Pitch bends, vibrato, expressions and audio tracks are left out, and a line above the parts says which of them the song had. See the `import-utau-projects` OpenSpec change.
 - Anything else is decoded as UTF-8 text, as `File.text()` does. The file chooser has no `accept` filter, because iOS greys out .mxl files when one is set.
 
 `load_score_from_url` reads the downloaded bytes the same way (with its 5 MB download limit); `load_musicxml` takes uncompressed text only. See the `open-compressed-mxl` OpenSpec change.

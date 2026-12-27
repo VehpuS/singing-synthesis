@@ -18,6 +18,7 @@ export interface ScoreState {
     partErrors: ReadonlyArray<PartGenerationError | undefined>;
     customVoicePerPart: ReadonlyArray<Voice | undefined>;
     scoreLanguage?: { language: string; guessed: boolean };
+    importNote?: string;
     playback: {
         state: PlaybackState;
         position: number;
@@ -30,6 +31,8 @@ export type ToolPartStatus = "generating" | "ready" | "failed";
 
 export interface ScoreSummary {
     lyrics_language?: { code: string; name: string; guessed: boolean };
+    /** For a song from a singing editor: the sentence the page shows on what the app left out of it. */
+    import_note?: string;
     parts: Array<{
         part: string;
         voice: Voice;
@@ -72,6 +75,7 @@ export const scoreSummary = (state: ScoreState): ScoreSummary => {
                   },
               }
             : {}),
+        ...(state.importNote ? { import_note: state.importNote } : {}),
         parts: state.oddVoiceOutputs.map((part, i) => {
             const mix = state.playback.mix.get(i) ?? DEFAULT_PART_MIX;
             const error = state.partErrors[i];

@@ -25,7 +25,7 @@ A throwaway converter read about 30 public files. Songs were opened on the live 
 
 ## Decision 1: Turn the file into MusicXML text, where .mxl is unpacked
 
-`scoreTextFromBytes` (`src/scoreFiles/index.ts`) already turns a zip into MusicXML text. It gains two more cases:
+`openScore` (`src/scoreFiles/index.ts`; `scoreTextFromBytes` before this change) already turns a zip into MusicXML text. It gains two more cases, and gives the sentence of Decision 6 beside the text:
 
 - the text starts with `[#VERSION]` or `[#SETTING]` (after a byte order mark or blank lines): `.ust`;
 - the text doesn't start with `<` and has a line starting `ustx_version:`: `.ustx`.

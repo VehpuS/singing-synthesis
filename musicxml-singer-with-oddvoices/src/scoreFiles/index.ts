@@ -1,18 +1,37 @@
-import { isZip } from "./signature";
+import { isUst, isUstx, isZip } from "./signature";
 
 export { ScoreFileError } from "./errors";
 
+/** A score file's MusicXML, and what the page says beside it. */
+export interface OpenedScore {
+    musicXml: string;
+    /** For a song from a singing editor: the sentence that says what the app left out of it, if anything. */
+    importNote?: string;
+}
+
 /**
- * The MusicXML text in a score file's bytes (openspec/changes/open-compressed-mxl, Decision 1): a file that starts
- * like a zip is opened as .mxl, whatever its name; anything else is read as UTF-8 text, as `File.text()` reads it.
- * The .mxl reader is loaded only when a zip arrives. Throws a `ScoreFileError` when an .mxl can't be opened.
+ * The MusicXML in a score file's bytes, by what they hold and not by its name: a file that starts like a zip is opened
+ * as .mxl (openspec/changes/open-compressed-mxl, Decision 1), a UTAU or OpenUtau song is turned into MusicXML
+ * (openspec/changes/import-utau-projects, Decision 1), and anything else is read as UTF-8 text, as `File.text()` reads
+ * it. Each reader is loaded only when such a file arrives. Throws a `ScoreFileError` when it can't open one.
  */
-export const scoreTextFromBytes = async (bytes: Uint8Array, fileName: string): Promise<string> => {
-    if (!isZip(bytes)) return new TextDecoder().decode(bytes);
-    const { readMxl } = await import("./mxl");
-    return readMxl(bytes, fileName);
+export const openScore = async (bytes: Uint8Array, fileName: string): Promise<OpenedScore> => {
+    if (isZip(bytes)) {
+        const { readMxl } = await import("./mxl");
+        return { musicXml: await readMxl(bytes, fileName) };
+    }
+    if (isUst(bytes)) {
+        const { openUst } = await import("./utau");
+        return openUst(bytes, fileName);
+    }
+    const text = new TextDecoder().decode(bytes);
+    if (isUstx(text)) {
+        const { openUstx } = await import("./utau");
+        return openUstx(text, fileName);
+    }
+    return { musicXml: text };
 };
 
-/** The MusicXML text in a chosen or dropped file, .musicxml, .xml or .mxl. */
-export const readScoreFile = async (file: File): Promise<string> =>
-    scoreTextFromBytes(new Uint8Array(await file.arrayBuffer()), file.name);
+/** The MusicXML in a chosen or dropped file. */
+export const openScoreFile = async (file: File): Promise<OpenedScore> =>
+    openScore(new Uint8Array(await file.arrayBuffer()), file.name);

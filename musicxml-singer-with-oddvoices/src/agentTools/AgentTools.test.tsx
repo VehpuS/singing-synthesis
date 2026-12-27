@@ -255,6 +255,33 @@ describe("AgentTools", () => {
         fetchMock.mockRestore();
     });
 
+    it("opens songs from singing editors by address, and says what was left out of them", async () => {
+        const app = start();
+        await waitFor(() => expect(app.tools.has("load_score_from_url")).toBe(true));
+        const fetchMock = vi.spyOn(globalThis, "fetch");
+        const fixture = (name: string) => fs.readFileSync(resolve(__dirname, "../../e2e/fixtures", name));
+
+        fetchMock.mockResolvedValueOnce(new Response(fixture("night-train.ustx"), { status: 200 }));
+        const project = summaryOf(await app.call("load_score_from_url", { url: "https://example.com/night.ustx" }));
+        expect(project.parts.map(({ part }) => part)).toEqual(["Lead", "Harmony"]);
+        const note =
+            "Opened with its notes and words. Not used here: pitch bends, vibrato, expressions and audio tracks.";
+        expect(project.import_note).toBe(note);
+        await waitFor(() => expect(app.tools.has("get_score")).toBe(true));
+        expect(summaryOf(await app.call("get_score", {})).import_note).toBe(note);
+
+        fetchMock.mockResolvedValueOnce(new Response(fixture("sakura-shift-jis.ust"), { status: 200 }));
+        const song = summaryOf(await app.call("load_score_from_url", { url: "https://example.com/sakura.ust" }));
+        expect(song.parts).toHaveLength(1);
+        expect(song.lyrics_language?.code).toBe("ja");
+        expect(song).not.toHaveProperty("import_note");
+
+        fetchMock.mockResolvedValueOnce(new Response("[#VERSION]\n[#SETTING]\n[#TRACKEND]\n", { status: 200 }));
+        const empty = await app.call("load_score_from_url", { url: "https://example.com/empty.ust" });
+        expect(empty).toMatchObject({ isError: true, text: SCORE_FILE_MESSAGES.noNotes("empty.ust") });
+        fetchMock.mockRestore();
+    });
+
     describe("with the choir sample loaded", () => {
         const loaded = async (contextOptions?: Parameters<typeof fakeContextFactory>[0]) => {
             const app = start(contextOptions);
@@ -395,7 +422,9 @@ describe("AgentTools", () => {
             expect(hebrew.parts[1]).toMatchObject({ voice: "air", lyrics_language: "he", status: "ready" });
             expect(sing.mock.calls.length).toBe(calls);
             // In Spanish they are pronounced as Spanish: the alto is sung again.
-            const spanish = summaryOf(await app.call("update_parts", { parts: [{ part: "Alto", lyrics_language: "es" }] }));
+            const spanish = summaryOf(
+                await app.call("update_parts", { parts: [{ part: "Alto", lyrics_language: "es" }] })
+            );
             expect(spanish.parts[1]).toMatchObject({ voice: "air", lyrics_language: "es", status: "ready" });
             expect(sing.mock.calls.length).toBe(calls + 1);
             const lyrics = (await app.call("get_lyrics", { part: "Alto" })).value as PartLyrics;
