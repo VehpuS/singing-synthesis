@@ -29,15 +29,15 @@ test("Help in the top bar opens the guide, and Close gives focus back", async ({
     const dialog = page.getByRole("dialog", { name: "Help", exact: true });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("heading", { level: 2, name: "Help", exact: true })).toBeFocused();
-    await expect(dialog.getByRole("navigation", { name: "Help sections" }).getByRole("link")).toHaveCount(9);
-    // The section list sits in columns where there is room: on desktop its nine links take at most three rows.
+    await expect(dialog.getByRole("navigation", { name: "Help sections" }).getByRole("link")).toHaveCount(10);
+    // The section list sits in columns where there is room: on desktop its ten links take at most four rows.
     const links = dialog.getByRole("navigation", { name: "Help sections" }).getByRole("link");
     const tops = new Set(
         await links.evaluateAll((elements) =>
             elements.map((element) => Math.round(element.getBoundingClientRect().top))
         )
     );
-    if (!isPhone(page)) expect(tops.size).toBeLessThanOrEqual(3);
+    if (!isPhone(page)) expect(tops.size).toBeLessThanOrEqual(4);
     if (isPhone(page)) {
         const box = await dialog.boundingBox();
         expect(box?.width).toBe(page.viewportSize()?.width);
@@ -71,6 +71,18 @@ test("How it works in the empty state opens the guide", async ({ page }) => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Help", exact: true })).toBeHidden();
     await expect(page.getByRole("button", { name: "How it works" })).toBeFocused();
+});
+
+test("Support human artists in the empty state opens the guide at that section", async ({ page }) => {
+    const app = new AppPage(page);
+    await app.open();
+    await page.getByRole("link", { name: "Support human artists" }).click();
+    const dialog = page.getByRole("dialog", { name: "Help", exact: true });
+    await expect(dialog.getByRole("heading", { name: "Better voices that pay their singers" })).toBeFocused();
+    expect(await scrollsSideways(page)).toBe("");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    expect(new URL(page.url()).hash).toBe("");
 });
 
 test("#help-languages opens the guide at that section, and closing takes the hash off", async ({ page }) => {

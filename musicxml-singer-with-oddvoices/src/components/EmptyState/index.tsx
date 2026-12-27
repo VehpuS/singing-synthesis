@@ -77,7 +77,8 @@ const LanguageDemoMenu: React.FC<{ onChoose: (demo: SampleScore) => void; disabl
 /**
  * What a first visit sees (spec: Empty state leads to upload): what the app does, what a MusicXML file is, that
  * UTAU and OpenUtau songs open too, one primary Upload, a sample score to try, and short demos in other
- * languages. On desktop the box also says a file can be dropped anywhere.
+ * languages. Last, a line about paid voices that pay their singers, whose link opens the guide there (useHelpLink).
+ * On desktop the box also says a file can be dropped anywhere.
  */
 export const EmptyState: React.FC<EmptyStateProps> = ({
     layout,
@@ -135,5 +136,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         <Button variant="text" onClick={onOpenHelp}>
             How it works
         </Button>
+        <Typography variant="body2">
+            Some paid voices sound better and pay their singers. <a href="#help-singers">Support human artists</a>
+        </Typography>
     </Box>
 );

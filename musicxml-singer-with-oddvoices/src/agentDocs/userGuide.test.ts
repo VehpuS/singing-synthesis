@@ -14,7 +14,7 @@ describe("use.md", () => {
     const useMd = renderUseMd();
 
     it("has every section of the guide, with its steps and lists", () => {
-        for (const section of GUIDE) {
+        for (const section of GUIDE.filter((section) => !section.peopleOnly)) {
             expect(useMd).toContain(`\n## ${section.title}\n`);
             for (const block of section.blocks) {
                 if (block.kind === "paragraph") expect(useMd).toContain(block.text);
@@ -23,6 +23,12 @@ describe("use.md", () => {
                 }
             }
         }
+    });
+
+    it("leaves out what is for people only", () => {
+        const left = GUIDE.filter((section) => section.peopleOnly);
+        expect(left.length).toBeGreaterThan(0);
+        for (const section of left) expect(useMd).not.toContain(section.title);
     });
 
     it("keeps the samples and names the in-app guide", () => {

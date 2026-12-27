@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { EmptyState } from ".";
+import { readHelpHash } from "../../help/useHelpLink";
 import { LANGUAGE_DEMOS } from "../../samples";
 
 const upload = <button type="button">Upload MusicXML</button>;
@@ -85,6 +86,21 @@ describe("EmptyState", () => {
         fireEvent.click(within(menu).getByRole("menuitem", { name: /^Hebrew/ }));
         expect(onTryLanguageDemo).toHaveBeenCalledWith(LANGUAGE_DEMOS.find((demo) => demo.language === "he"));
         expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("points to paid voices that pay their singers, in the guide", () => {
+        render(
+            <EmptyState
+                layout="portrait"
+                upload={upload}
+                onTrySample={vi.fn()}
+                onTryLanguageDemo={vi.fn()}
+                onOpenHelp={vi.fn()}
+            />
+        );
+        const link = screen.getByRole("link", { name: "Support human artists" });
+        expect(link).toHaveAttribute("href", "#help-singers");
+        expect(readHelpHash("#help-singers")).toEqual({ open: true, section: "singers" });
     });
 
     it("offers How it works, which opens Help", () => {

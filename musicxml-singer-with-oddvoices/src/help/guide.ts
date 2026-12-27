@@ -19,6 +19,8 @@ export interface GuideSection {
     /** The section's id: `#help-<id>` opens the guide there (Decision 5). */
     id: string;
     title: string;
+    /** Only in the app: left out of use.md, which agents read. */
+    peopleOnly?: boolean;
     blocks: readonly GuideBlock[];
 }
 
@@ -97,6 +99,24 @@ export const GUIDE: readonly GuideSection[] = [
                 "Every voice sings every language, so pick the one you like: the app never changes a part's voice by itself. You can mix them: one part on Sinsy and the rest on OddVoices still stay in time. When you change a voice, the part is sung again and rejoins playback once it's ready."
             ),
             p("If a part fails, its card says why, and **Retry** sings that part again."),
+        ],
+    },
+    {
+        id: "singers",
+        title: "Better voices that pay their singers",
+        // Products are for people to read about. Agent files naming them would look like marketing (user-guide U.5).
+        peopleOnly: true,
+        blocks: [
+            p(
+                "The voices here are free, and I hope they help you learn your part. But there are paid ones that sound much better, and that pay the singers whose voices they use. If you can afford one, please get it: it's how you support the human artists behind these voices."
+            ),
+            {
+                kind: "list",
+                items: [
+                    "[Cantai](https://cantai.app/) is the one I use. It sings scores in MuseScore Studio, Dorico and Sibelius. [It says](https://cantai.app/faq) its singers agreed to take part, are paid for their work, and get an ongoing share of the revenue whenever their voice is used.",
+                    "[ACE Studio](https://acestudio.ai) says the singers behind its voices get royalties based on how much they are used.",
+                ],
+            },
         ],
     },
     {
