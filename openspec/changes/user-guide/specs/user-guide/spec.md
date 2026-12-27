@@ -26,6 +26,16 @@ The system SHALL offer a Help guide, opened from a Help button in the top bar on
 - **WHEN** axe checks the open guide in light and dark schemes at the three viewports
 - **THEN** it reports no violations, every section is a heading, and nothing scrolls sideways except the phoneme table's own box
 
+### Requirement: The app points people to paid voices that pay their singers
+
+The system SHALL say, in the empty state, About and the Help guide, that some paid voices sound better and pay their singers, and encourage people who can afford one to support human artists. The guide SHALL name each service only for what that service's own site says about paying its singers. The agent files and the skill SHALL name none.
+
+#### Scenario: From the empty state to the guide
+
+- **GIVEN** no score is loaded
+- **WHEN** the user activates "Support human artists"
+- **THEN** the guide opens with focus on "Better voices that pay their singers"
+
 ### Requirement: The guide names the app's controls as the app does
 
 The guide SHALL name each control by the label the app shows or the accessible name it has, and the numbers it gives (languages Sinsy sings, sample ids) SHALL come from the same sources the app uses.

@@ -151,14 +151,14 @@ const guideBlockMd = (block: GuideBlock) => {
 
 /**
  * `use.md`: the app's Help guide in markdown (openspec/changes/user-guide, Decision 3), from the same source the app
- * renders, then the samples with their links.
+ * renders, then the samples with their links. Sections for people only stay in the app.
  */
 export const renderUseMd = () =>
     `# ${page("use.md").title}
 
 This is the guide people read in the app (Help in the top bar, or ${HELP_URL}), in markdown.
 
-${GUIDE.map((section) => `## ${section.title}\n\n${section.blocks.map(guideBlockMd).join("\n\n")}`).join("\n\n")}
+${GUIDE.filter((section) => !section.peopleOnly).map((section) => `## ${section.title}\n\n${section.blocks.map(guideBlockMd).join("\n\n")}`).join("\n\n")}
 
 ## Samples
 
