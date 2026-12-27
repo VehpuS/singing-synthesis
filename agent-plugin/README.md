@@ -1,9 +1,9 @@
-# MusicXML Singer
+# Score Singer
 
-Turn a MusicXML choir score into one synthesized voice per part, right in your browser.
+Turn a choir score into one synthesized voice per part, right in your browser.
 
-This plugin holds one skill, `singing-synthesis`, that teaches an AI assistant to use MusicXML Singer (https://vehpus.github.io/singing-synthesis/):
-a free web app that sings every part of a MusicXML choir score with its own synthetic voice, so a singer can learn
+This plugin holds one skill, `singing-synthesis`, that teaches an AI assistant to use Score Singer (https://vehpus.github.io/singing-synthesis/):
+a free web app that sings every part of a choir score with its own synthetic voice, so a singer can learn
 their line before rehearsal, in American English or, with the Sinsy voice, in 119 languages with their own sounds.
 
 ## Install

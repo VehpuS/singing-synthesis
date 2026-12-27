@@ -1,12 +1,14 @@
-# About MusicXML Singer
+# About Score Singer
 
-Turn a MusicXML choir score into one synthesized voice per part, right in your browser.
+Turn a choir score into one synthesized voice per part, right in your browser.
 
-MusicXML Singer sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal. It also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx).
+Score Singer sings every part of a choir score with its own synthetic voice, so a singer can hear their line before rehearsal. It opens MusicXML scores (.musicxml, .xml or .mxl), and songs from the singing editors UTAU (.ust) and OpenUtau (.ustx).
 
 Everything runs in the browser: the singing engines are compiled to WebAssembly and run in web workers, and the score is never sent to a server.
 
 The voices are meant for learning notes and words, not for a finished recording.
+
+Score Singer was formerly called MusicXML Singer.
 
 ## Features
 

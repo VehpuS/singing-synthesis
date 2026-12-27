@@ -4,6 +4,7 @@ import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 
 import { transformIndexHtml } from "./src/agentDocs/indexHtml";
+import { APP_NAME } from "./src/appName";
 import { VERSION_FILE, readBuildInfo, type BuildInfo } from "./src/version/buildInfo";
 
 /** The real synthesis clients and the fakes `vite --mode e2e` swaps in for them. */
@@ -54,7 +55,7 @@ const versionFile = (build: BuildInfo): Plugin => ({
 });
 
 /** Used when a mode has no .env file setting VITE_APP_TITLE, so the page never shows the raw placeholder. */
-const DEFAULT_APP_TITLE = "MusicXML Singer";
+const DEFAULT_APP_TITLE = APP_NAME;
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {

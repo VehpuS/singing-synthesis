@@ -4,9 +4,10 @@
 // come from elsewhere (the title, the description, the language count, the samples) against their sources.
 
 //
-// This file imports nothing from the app but its JSON data, because vite.config.ts loads it (through indexHtml.ts)
+// This file imports nothing from the app but its name and its JSON data, because vite.config.ts loads it (through indexHtml.ts)
 // in Node, where the app's modules don't load. The samples, which need the app's modules, are in `samples.ts`.
 
+import { APP_NAME, FORMER_APP_NAME } from "../appName";
 import SINSY_VOICES from "../sinsy/languages.json";
 
 /** The deployed site, ending in a slash. The one place the address is written (Decision 3). */
@@ -16,15 +17,15 @@ export const BASE_PATH = new URL(SITE_URL).pathname;
 export const SOURCE_URL = "https://github.com/VehpuS/singing-synthesis";
 export const LICENSE = { name: "GNU GPL v3.0", url: `${SOURCE_URL}/blob/main/LICENSE` };
 
-/** The app's name: the page title (`VITE_APP_TITLE` in `.env.production`). */
-export const APP_NAME = "MusicXML Singer";
+/** The app's name, and the one it had before (src/appName.ts). */
+export { APP_NAME, FORMER_APP_NAME };
 /** One line, as the page's meta description. */
 export const SHORT_DESCRIPTION =
-    "Turn a MusicXML choir score into one synthesized voice per part, right in your browser.";
+    "Turn a choir score into one synthesized voice per part, right in your browser.";
 
 /** What the app does and who it is for, in a few short paragraphs. */
 export const LONG_DESCRIPTION: readonly string[] = [
-    `${APP_NAME} sings every part of a MusicXML choir score with its own synthetic voice, so a singer can hear their line before rehearsal. It also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx).`,
+    `${APP_NAME} sings every part of a choir score with its own synthetic voice, so a singer can hear their line before rehearsal. It opens MusicXML scores (.musicxml, .xml or .mxl), and songs from the singing editors UTAU (.ust) and OpenUtau (.ustx).`,
     "Everything runs in the browser: the singing engines are compiled to WebAssembly and run in web workers, and the score is never sent to a server.",
     "The voices are meant for learning notes and words, not for a finished recording.",
 ];
@@ -130,7 +131,7 @@ export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.j
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
  */
-export const SKILL = { name: "singing-synthesis", version: "1.9.0" } as const;
+export const SKILL = { name: "singing-synthesis", version: "1.11.0" } as const;
 
 /** The skill's file on the site, at its current version (released versions stay served unchanged). */
 export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;

@@ -626,11 +626,11 @@ export class AppPage {
       await more.click();
       await this.page.getByRole("menuitem", { name: "About" }).click();
       await expect(
-        this.page.getByRole("dialog", { name: "About MusicXML Singer" }),
+        this.page.getByRole("dialog", { name: "About Score Singer" }),
       ).toBeVisible();
     } else {
       await this.page
-        .getByRole("button", { name: "About MusicXML Singer" })
+        .getByRole("button", { name: "About Score Singer" })
         .click();
     }
   }
@@ -647,7 +647,7 @@ export class AppPage {
   get newVersionNotice(): Locator {
     return this.page
       .getByRole("alert")
-      .filter({ hasText: "A newer version of MusicXML Singer is ready" });
+      .filter({ hasText: "A newer version of Score Singer is ready" });
   }
 
   /** Bring the page back to the front, as reopening an app from the Home Screen does. */
