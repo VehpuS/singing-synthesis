@@ -2,7 +2,7 @@
 
 ### Requirement: The guide names the UTAU formats
 
-The Help guide and `use.md` SHALL say that the app opens UTAU (.ust) and OpenUtau (.ustx) songs, that they are sung by the app's own voices, and that pitch bends and vibrato aren't used.
+The Help guide and `use.md` SHALL say that the app opens UTAU (.ust) and OpenUtau (.ustx) songs, that OddVoices or Sinsy sings them, and that pitch bends and vibrato aren't used.
 
 #### Scenario: Getting started
 

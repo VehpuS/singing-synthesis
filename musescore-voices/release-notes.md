@@ -1,4 +1,6 @@
-Air, Cicada, Quake and Sinsy, the voices of [Score Singer](https://vehpus.github.io/singing-synthesis/), as sounds in MuseScore Studio 4.7 and later. They sing a score's own lyrics as it plays, beside the sounds you already have. They sing your changes without a save, and they are in the audio you export.
+Four free singing voices as sounds in MuseScore Studio 4.7 and later: Air, Cicada and Quake from [OddVoices](https://oddvoices.org/), and Sinsy, built from [Sinsy-NG](https://github.com/740291272/Sinsy-NG) and [eSpeak NG](https://github.com/espeak-ng/espeak-ng). The voices are those projects' work. [Score Singer](https://vehpus.github.io/singing-synthesis/) uses them in the browser, and this brings them to MuseScore.
+
+They sing a score's own lyrics as it plays, beside the sounds you already have. They sing your changes without a save, and they are in the audio you export.
 
 ## On a Mac
 

@@ -64,7 +64,7 @@ export const ENGINES: readonly Engine[] = [
 
 export const FEATURES: readonly string[] = [
     "Reads a MusicXML score (.musicxml, .xml or compressed .mxl) chosen from the device or dropped on the page.",
-    "Opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx) the same way: its own voices sing their notes and words, without pitch bends, vibrato or other expressions.",
+    "Opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx) the same way: OddVoices or Sinsy sings their notes and words, without pitch bends, vibrato or other expressions.",
     "Sings each part with its own voice: OddVoices (air, cicada or quake) or Sinsy. Every voice sings every language, and the app never changes a part's voice because of its lyrics.",
     `Sings lyrics in ${SINSY_LANGUAGE_COUNT} languages, guessed from the score and changeable for the score, a part or a word.`,
     "Plays all parts together in sync with the score, with mute, solo and volume for each part.",
