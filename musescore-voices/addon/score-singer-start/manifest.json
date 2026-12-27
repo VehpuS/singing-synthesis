@@ -1,0 +1,10 @@
+{
+    "uri": "action://extensions/score-singer-start",
+    "type": "macros",
+    "title": "Score Singer start",
+    "description": "Starts Score Singer's live words with each score you open.",
+    "category": "",
+    "version": "1.0",
+    "apiversion": 1,
+    "actions": [{ "code": "main", "path": "start.js", "title": "Score Singer start", "show_on_appmenu": false }]
+}

@@ -104,26 +104,42 @@ jobs:
             - name: Install Score Singer as a person would, over the first version
               run: |
                   mkdir -p "$HOME/Library/Application Support/MuseScore singing voices"
+                  # Another add-on's setting, which has to stay.
+                  extensions="$HOME/Library/Application Support/MuseScore/MuseScore4/extensions"
+                  mkdir -p "$extensions"
+                  echo '[{"uri":"musescore://extensions/other","actions":[{"code":"main","exec_point":"manually"}]}]' > "$extensions/config.json"
                   bash score-singer/install-mac.sh
                   test ! -e "$HOME/Library/Application Support/MuseScore singing voices"
+                  grep "extensions/other" "$extensions/config.json"
                   test -f "$HOME/Documents/MuseScore4/Plugins/score-singer/score-singer.qml"
-                  codesign --verify --strict "$HOME/Library/Audio/Plug-Ins/VST3/Score Singer.vst3"
-            - name: Open a score whose sound it is
+                  for voice in Air Cicada Quake Sinsy; do
+                      codesign --verify --strict "$HOME/Library/Audio/Plug-Ins/VST3/Score Singer/$voice.vst3"
+                  done
+            - name: Open a score that Air sings, and see its words follow by themselves
               run: |
                   app="$(ls -d /Applications/MuseScore*.app)"
                   (cd musescore-voices/tests/saved && zip -q "$RUNNER_TEMP/line.mscz" line.mscx audiosettings.json)
                   open -a "$app" "$RUNNER_TEMP/line.mscz"
-                  # The plugin starts its singer once a score's part has it.
+                  # The plugin starts its singer, MuseScore starts the add-on, and the add-on writes the score's words.
+                  words="$(getconf DARWIN_USER_TEMP_DIR)score-singer-"
                   for _ in $(seq 45); do
                       sleep 2
-                      if pgrep -f "Score Singer.vst3/Contents/Resources/singer"; then break; fi
+                      if grep -q '"now"' "$words"*.json 2>/dev/null; then break; fi
                   done
-                  grep -A6 "Score Singer.vst3" "$HOME/Library/Application Support/MuseScore/MuseScore4/known_audio_plugins.json" || true
-                  pgrep -f "Score Singer.vst3/Contents/Resources/singer"
+                  ls -l "$words"* || true
+                  pgrep -f "Score Singer/shared/singer"
+                  grep '"now"' "$words"*.json
+                  # The add-on goes on writing: a sign of life every two seconds.
+                  before="$(stat -f %Fm "$words"*.on)"
+                  sleep 6
+                  test "$before" != "$(stat -f %Fm "$words"*.on)"
                   pkill -x mscore
             - name: Remove it again
               run: |
                   sleep 3
                   bash score-singer/install-mac.sh --remove
-                  test ! -e "$HOME/Library/Audio/Plug-Ins/VST3/Score Singer.vst3"
+                  test ! -e "$HOME/Library/Audio/Plug-Ins/VST3/Score Singer"
                   test ! -e "$HOME/Documents/MuseScore4/Plugins/score-singer"
+                  config="$HOME/Library/Application Support/MuseScore/MuseScore4/extensions/config.json"
+                  python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$config"
+                  ! grep "score-singer" "$config"

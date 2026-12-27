@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// Score Singer's live words: once started from MuseScore's Plugins menu, it reads the open score again and again, and
-// writes what the Score Singer instrument needs of it (src/musescoreVoices/liveScore.ts says how) to a file in the
+// Score Singer's live words: from when a score is opened, it reads the score again and again, and writes what the Score Singer instrument needs of it (src/musescoreVoices/liveScore.ts says how) to a file in the
 // computer's temporary folder. It has no window, never changes the score, and ends with MuseScore.
 //
 // MuseScore 4 tells a plugin nothing about edits, so this looks for them. It reads for a few milliseconds at a time to
@@ -21,6 +20,7 @@ MuseScore {
     readonly property int sliceMs: 8
     readonly property int betweenSlicesMs: 25
     readonly property int betweenPassesMs: 400
+    readonly property int betweenLooksMs: 1000
     readonly property int beatMs: 2000
     /// Tells this run of the add-on from another in the same MuseScore.
     readonly property string runId: String(Date.now())
@@ -33,13 +33,16 @@ MuseScore {
 
     FileIO { id: scoreFile }
     FileIO { id: beatFile }
+    /// There while an instrument wants the score.
+    FileIO { id: wantedFile }
     QProcess { id: shell }
 
     onRun: {
         base = scoreFile.tempPath() + "/score-singer-" + processId();
         scoreFile.source = base + ".json";
         beatFile.source = base + ".on";
-        beatFile.write(runId);
+        wantedFile.source = base + ".wanted";
+        replace(beatFile, runId);
         lastBeat = Date.now();
         clock.start();
     }
@@ -53,6 +56,10 @@ MuseScore {
                 stop();
                 return;
             }
+            if (!root.pass && !wantedFile.exists()) {
+                interval = root.betweenLooksMs;
+                return;
+            }
             var isDone = true;
             try {
                 isDone = root.readOn();
@@ -62,6 +69,13 @@ MuseScore {
             }
             interval = isDone ? root.betweenPassesMs : root.betweenSlicesMs;
         }
+    }
+
+    /// Writes a file anew. MuseScore allows a plugin the temporary folder, but on a Mac it refuses to write over a file
+    /// in there: that folder is a link, and only a file that exists is looked up where the link leads.
+    function replace(file, text) {
+        if (file.exists()) file.remove();
+        return file.write(text);
     }
 
     /// The number of the MuseScore that runs this, which the instrument in it knows too.
@@ -76,7 +90,7 @@ MuseScore {
         var now = Date.now();
         if (now - lastBeat < beatMs) return true;
         if (beatFile.exists() && Number(beatFile.read()) > Number(runId)) return false;
-        beatFile.write(runId);
+        replace(beatFile, runId);
         lastBeat = now;
         return true;
     }
@@ -100,7 +114,7 @@ MuseScore {
         var text = finishPass(pass);
         pass = null;
         // The computer may clear its temporary folder.
-        if ((text !== written || !scoreFile.exists()) && scoreFile.write(text)) written = text;
+        if ((text !== written || !scoreFile.exists()) && replace(scoreFile, text)) written = text;
         return true;
     }
 
