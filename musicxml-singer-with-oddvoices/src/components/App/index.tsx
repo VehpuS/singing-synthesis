@@ -151,6 +151,7 @@ function App() {
           setAboutOpen(false);
           openHelp();
         }}
+        onFollowHelpLink={() => setAboutOpen(false)}
       />
       <LicenseFooter />
     </>

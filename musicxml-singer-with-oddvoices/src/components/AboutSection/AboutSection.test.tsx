@@ -38,6 +38,16 @@ describe("AboutSection", () => {
         expect(screen.getByText("Development build")).toBeInTheDocument();
     });
 
+    it("points to paid voices that pay their singers, and lets its dialog close", () => {
+        const onFollowHelpLink = vi.fn();
+        render(<AboutSection onOpenHelp={vi.fn()} onFollowHelpLink={onFollowHelpLink} />);
+        expect(screen.getByRole("link", { name: "Cantai" })).toHaveAttribute("href", "https://cantai.app/");
+        const link = screen.getByRole("link", { name: "pay the singers" });
+        expect(link).toHaveAttribute("href", "#help-singers");
+        fireEvent.click(link);
+        expect(onFollowHelpLink).toHaveBeenCalledOnce();
+    });
+
     it("opens Help from How to use it", () => {
         const onOpenHelp = vi.fn();
         render(<AboutSection onOpenHelp={onOpenHelp} />);

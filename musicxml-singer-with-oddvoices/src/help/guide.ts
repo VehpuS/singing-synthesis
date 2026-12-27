@@ -99,6 +99,22 @@ export const GUIDE: readonly GuideSection[] = [
         ],
     },
     {
+        id: "singers",
+        title: "Better voices that pay their singers",
+        blocks: [
+            p(
+                "The voices here are free, and I hope they help you learn your part. But there are paid ones that sound much better, and that pay the singers whose voices they use. If you can afford one, please get it: it's how you support the human artists behind these voices."
+            ),
+            {
+                kind: "list",
+                items: [
+                    "[Cantai](https://cantai.app/) is the one I use. It sings scores in MuseScore Studio, Dorico and Sibelius. [It says](https://cantai.app/faq) its singers agreed to take part, are paid for their work, and get an ongoing share of the revenue whenever their voice is used.",
+                    "[ACE Studio](https://acestudio.ai) says the singers behind its voices get royalties based on how much they are used.",
+                ],
+            },
+        ],
+    },
+    {
         id: "languages",
         title: "Lyrics and languages",
         blocks: [

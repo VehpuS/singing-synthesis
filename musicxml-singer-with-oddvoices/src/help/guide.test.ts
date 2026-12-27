@@ -3,7 +3,7 @@ import { resolve } from "path";
 import { describe, expect, it } from "vitest";
 
 import { SAMPLES } from "../agentDocs/samples";
-import { SINSY_LANGUAGE_COUNT, SKILL_FILE } from "../agentDocs/content";
+import { PAID_SERVICES, SINSY_LANGUAGE_COUNT, SKILL_FILE } from "../agentDocs/content";
 import { GUIDE, guideTexts } from "./guide";
 import { boldNames, isExternal, links } from "./markup";
 
@@ -42,11 +42,12 @@ describe("the guide", () => {
         }
     });
 
-    it("covers the nine topics in order, agents last", () => {
+    it("covers the ten topics in order, agents last", () => {
         expect(GUIDE.map((section) => section.id)).toEqual([
             "start",
             "scores",
             "voices",
+            "singers",
             "languages",
             "play",
             "save",
@@ -92,6 +93,11 @@ describe("the guide", () => {
         for (const words of [".musicxml", ".mxl", "UTAU (.ust)", "OpenUtau (.ustx)", "Pitch bends, vibrato"]) {
             expect(start).toContain(words);
         }
+    });
+
+    it("links every paid service that the agent docs name", () => {
+        const singers = guideTexts(GUIDE.filter((section) => section.id === "singers")).flatMap(links);
+        expect(singers).toEqual(expect.arrayContaining(PAID_SERVICES.map((service) => service.url)));
     });
 
     it("gives the number of languages the app counts", () => {
