@@ -56,7 +56,9 @@ target_include_directories(sinsy PRIVATE src/compat ${SINSY}/include ${SINSY}/si
     ${ESPEAK}/src/include ${ESPEAK}/src/ucd-tools/src/include)
 target_compile_definitions(sinsy PRIVATE HAVE_CONFIG_H _BSD_SOURCE _DEFAULT_SOURCE _DARWIN_C_SOURCE
     LIBESPEAK_NG_EXPORT USE_KLATT=1 PATH_ESPEAK_DATA="/espeak-ng-data")
-if(NOT APPLE)
+if(APPLE)
+    target_include_directories(sinsy PRIVATE src/compat/mac)
+else()
     target_compile_definitions(sinsy PRIVATE _POSIX_C_SOURCE=200809L)
 endif()
 target_compile_options(sinsy PRIVATE -w)
