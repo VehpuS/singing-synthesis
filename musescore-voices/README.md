@@ -1,8 +1,8 @@
 # Score Singer in MuseScore Studio
 
-The app's voices as a sound in [MuseScore Studio](https://musescore.org/): OddVoices (air, cicada and quake) and Sinsy sing a score's own lyrics as it plays. It is an instrument plugin (VST3) that you choose in the mixer, beside the sounds you have. It sings your changes as you make them, and it is in the audio you export.
+The app's voices as sounds in [MuseScore Studio](https://musescore.org/): Air, Cicada and Quake (OddVoices) and Sinsy sing a score's own lyrics as it plays. They are instrument plugins (VST3) that you choose in the mixer, beside the sounds you have. They sing your changes as you make them, and they are in the audio you export.
 
-It is free, and it is for learning notes. For a voice that sounds better, and pays the singer behind it, see [If you can pay, pay for the singers](../README.md#if-you-can-pay-pay-for-the-singers).
+They are free, and they are for learning notes. For a voice that sounds better, and pays the singer behind it, see [If you can pay, pay for the singers](../README.md#if-you-can-pay-pay-for-the-singers).
 
 ## Install on a Mac
 
@@ -15,26 +15,26 @@ You need MuseScore Studio 4.7 or later. It works on Apple silicon and Intel.
    bash install-mac.sh
    ```
 
-3. Open MuseScore. Under **Home**, **Plugins**, choose **Score Singer** and **Enable**. That is once only.
-
 The files aren't signed by a registered Apple developer. The installer takes the "downloaded" mark off its own copies, so that macOS lets MuseScore load them.
 
-To take it off again, run `bash install-mac.sh --remove`. The installer adds only the plugin and the add-on: MuseScore, Muse Sounds, Cantai and your other sounds stay as they are, and all of them can play in one score.
+To take it off again, run `bash install-mac.sh --remove`. The installer adds the voices and an add-on, and sets MuseScore to start the add-on with each score. The rest of MuseScore, Muse Sounds, Cantai and your other sounds stay as they are, and all of them can play in one score.
 
 ## Use it
 
 1. Open a score with lyrics, and the mixer (F10).
-2. Click a part's sound and choose **VST3**, **Score Singer**, **Score Singer**. Its window opens, with the part it sings and a voice for its range. Change either there. Click the sound's name to open the window again.
-3. In the **Plugins** menu, choose **Score Singer**. The window then says **Live**, and you hear each change without saving.
+2. Click a part's sound and choose **VST3**, **Score Singer**, then **Air** (an alto), **Cicada** (a baritone), **Quake** (a bass) or **Sinsy**.
+3. Press play. Changes are sung without saving.
 
-Step 3 is once for each score you open: MuseScore has no way for an add-on to start by itself. Without it, Score Singer sings the score as you last saved it, and the window says so.
+A small window opens with the part that the voice sings, in case it isn't the right one, and whether it follows your changes (**Live**). You can close it.
+
+If it says **From your last save**, the add-on isn't running: choose **Score Singer** in the **Plugins** menu. Turning the add-on off and on again under **Home**, **Plugins** makes that a step for each score. Running the installer again puts it back.
 
 ## What it can't do yet
 
 - The language is guessed from the letters: Hebrew, Russian or Japanese lyrics are sung in their language, but Spanish or German ones as English.
 - Pitch bends, vibrato, slurs and breath marks are left out.
-- From the last save (without step 3), it keeps to the tempo marks and passes over fermatas and gradual changes of tempo.
-- MuseScore's command line exports a score without its VST3 instruments, this one too. Export from the **File** menu.
+- From the last save, it keeps to the tempo marks and passes over fermatas and gradual changes of tempo.
+- MuseScore's command line exports a score without its VST3 instruments, these too. Export from the **File** menu.
 - There is no Windows version.
 
 `openspec/changes/musescore-voices/tasks.md` has the list.
@@ -53,14 +53,14 @@ cmake --build build -j 4
 ctest --test-dir build --output-on-failure
 ```
 
-The folder to install is `build/score-singer/`. On Linux, copy `Score Singer.vst3` to `~/.vst3/` and `score-singer/` to `~/Documents/MuseScore4/Plugins/`.
+The folder to install is `build/score-singer/`. On Linux, copy `Score Singer/` to `~/.vst3/` and `score-singer/` to `~/Documents/MuseScore4/Plugins/`, and choose **Plugins**, **Score Singer** for each score you open.
 
 ## How it works
 
 MuseScore gives an instrument plugin the notes and the place in the music, but no lyrics. So there are two parts:
 
-- **The add-on** (`addon/score-singer`), a MuseScore plugin without a window, reads the open score a few milliseconds at a time and writes its notes and words to a file in the computer's temporary folder whenever they change.
-- **The plugin** (`src/`) reads that file, or else the last saved score:
+- **The add-on** (`addon/score-singer`), a MuseScore plugin without a window, reads the open score a few milliseconds at a time and writes its notes and words to a file in the computer's temporary folder whenever they change. A second one (`addon/score-singer-start`) has it start with each score.
+- **The plugins** (`src/`) are four small files, one for each voice (`plugin.cpp`), and a library that they share. It reads that file, or else the last saved score:
   - `score.cpp` follows the score, and `instrument.cpp` finds out which part it is for and answers MuseScore.
   - `performer.cpp` cuts a part into phrases at its rests and mixes them at the place MuseScore asks for.
   - `singers.cpp` has them sung in the background, by a process of its own, and remembers them. An edit has only its own phrase sung again.

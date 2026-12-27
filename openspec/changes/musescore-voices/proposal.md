@@ -6,10 +6,10 @@ Asked for by the user on Dec 27: "integrate both voices as instrument sounds tha
 
 ## What Changes
 
-- Score Singer, a VST3 instrument for MuseScore Studio 4.7 and later, in a new folder `musescore-voices/`. It is chosen in the mixer beside every other sound, sings the score's own lyrics as it plays, and is in exported audio.
-- A small MuseScore add-on that hands it the open score, so changes are heard without saving. Without the add-on it sings the last saved score.
+- Four VST3 instruments for MuseScore Studio 4.7 and later, in a new folder `musescore-voices/`: Air, Cicada, Quake and Sinsy, under "Score Singer". They are chosen in the mixer beside every other sound, sing the score's own lyrics as it plays, and are in exported audio.
+- A small MuseScore add-on that hands them the open score, so changes are heard without saving. It starts with each score.
 - The words are prepared by the app's own code, so a score sounds the same in MuseScore and in the app: split words, numbers, other languages, repeats.
-- An installer for the Mac that adds the two, and changes nothing else.
+- An installer for the Mac that adds them, sets the add-on to start by itself, and changes nothing else.
 - A workflow that builds and tests it on the Mac (Apple silicon and Intel) and Linux, and has MuseScore on a Mac load it.
 
 Out of scope: Windows (follow-up F.1), pitch bends and vibrato.

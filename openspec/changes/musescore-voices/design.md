@@ -16,20 +16,22 @@ The first version was a sound library. On the user's Mac it took the place of th
 
 A VST3 instrument is a published interface. MuseScore loads any number of them, has them in the mixer, in playback and in exports, and keeps their settings in the score.
 
+The user, after trying a first plugin with the voice chosen in its window: "I would also prefer not to rely on an external window to select the voice, but have them as four options in the VST3 menu". MuseScore lists one sound for each plugin file, under the maker's name. So there are four small plugins, Air, Cicada, Quake and Sinsy, and one library that they load. Being one library, it knows of every instrument in the score, whatever its voice (Decision 3), and reads and sings for all of them together.
+
 ## Decision 2: an add-on hands over the score
 
 The user asked to be certain about live lyrics: "make sure you are absolutely certain we can't pass live lyrics". They can be passed. A MuseScore plugin (QML) without a window goes on running after it is started, sees the open score with its unsaved changes and undo, and may write in the temporary folder. A VST3 instrument runs in the same process, so both know the file: `score-singer-<process number>.json`.
 
 - **Reading:** MuseScore 4 tells plugins nothing about edits, so the add-on reads the score over and over, at most 8 ms at a time, about twice a second for a small score. It writes only when something changed, and shows every 2 s that it still runs.
 - **Times:** the add-on asks MuseScore for its own playback clock, so fermatas and gradual tempo changes are right. Repeats, endings and jumps are played out by the app's own code (`playOrder.ts`). For a score with all of these, note times were the same as in MuseScore's own MIDI export.
-- **Starting it** is the user's step, once for each score opened: MuseScore has no plugin that starts by itself, and opens each further score in a process of its own.
-- **Without it**, the plugin reads the last saved score: the one MuseScore was started with, or the latest of its recent ones that uses Score Singer and has the notes that MuseScore plays.
+- **Starting it:** "with lyrics reading by default if possible". MuseScore has points at which it runs an add-on by itself, one of them after a score is opened or made. It shows no way to choose one, so the installer writes the choice to MuseScore's list (`extensions/config.json`), beside what is there. In 4.7.8 MuseScore looks such add-ons up by an address that only its newer kind can have, and those end at once. So a small one of the newer kind (`score-singer-start`) starts the reader through `cmd`, the plugin API's way to run a command. The reader has the same setting, for when MuseScore looks up both kinds.
+- **Only when needed:** the instruments leave a file while there are any (`.wanted`), and the add-on reads nothing without it.
+- **On a Mac** the temporary folder is a link. MuseScore checks where a plugin writes, and resolves the link only for a file that exists, so it let the add-on write its file once and refused after that. On the user's Mac the voices sang the first words they got until the score was saved. The add-on now makes the file anew each time, and the workflow checks on a Mac that it goes on writing.
+- **Without it**, the plugin reads the last saved score: the one MuseScore was started with, else the last one it opened, else an older one that uses these voices. One whose notes aren't the ones MuseScore plays is passed over.
 
 ## Decision 3: which part an instrument sings
 
 MuseScore doesn't tell an instrument its part. A new one takes the first part with words that no other Score Singer sings, which is right when they are added from the top. Then it listens: once the notes MuseScore plays are clearly another part's, it goes over to that one. The window shows the part and its first words, and a part chosen there stays. The choice is saved with the score.
-
-The voice follows the part's range (Air is an alto, Cicada a baritone, Quake a bass) until one is chosen.
 
 ## Decision 4: the app's own lyrics code
 
@@ -52,11 +54,11 @@ Notes of a chord are sung as lines of their own, the highest first, as the app d
 
 ## Decision 7: the window
 
-Drawn as a mock first, and built as the user approved it on Dec 27 ("Build it"): the part, four voices, the part's first words, and whether it sings live or from the last save. It is made with VSTGUI, which comes with the SDK.
+Drawn as a mock first, which the user approved on Dec 27, and then without the voices, which moved to MuseScore's menu (Decision 1): the part, its first words, and whether it sings live or from the last save. MuseScore opens it when a voice is chosen; nothing in it has to be used. It is made with VSTGUI, which comes with the SDK.
 
 ## Risks
 
-- A MuseScore release can change what an add-on may read or write. Then the plugin falls back to the last saved score.
+- A MuseScore release can change what an add-on may read or write, or when it runs. Then the voices sing the last saved score, or the add-on is started from the Plugins menu.
 - MuseScore's command line starts an export before its VST3 instruments are loaded, so they are silent there. The workflow therefore tests the plugin in a small host of its own (`tests/plugin_test.cpp`), and MuseScore on a Mac only loads it.
 - The folder is about 250 MB, nearly all OddVoices' recordings.
 - The Mac files are not signed by a registered Apple developer. The installer takes the "downloaded" mark off its own copies, which it says.

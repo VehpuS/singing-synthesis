@@ -13,11 +13,13 @@ Asked for by the user on Dec 27.
 - [x] 1.7 The VST3 instrument and its window.
 - [x] 1.8 `plugin_test`: loads the plugin as MuseScore does and checks parts, pitches, rests, unsaved changes, each voice's loudness, saved choices and a saved score.
 - [x] 1.9 In MuseScore 4.7.8 on Linux: four parts beside MuseScore's own sounds, played live and exported, an unsaved change heard, choices kept in the score, and note times compared with MuseScore's MIDI export.
+- [x] 1.10 Four voices in MuseScore's own menu in place of a choice in the window, after the user tried it.
+- [x] 1.11 The add-on starts with each score, and goes on writing where the temporary folder is a link, as on a Mac.
 
 ## 2. The Mac
 
-- [x] 2.1 Workflow: builds for Apple silicon and Intel, runs `plugin_test`, opens the window, and has the released MuseScore load the installed plugin.
-- [x] 2.2 Installer; `--remove` takes all of it away, the first version too.
+- [ ] 2.1 Workflow: builds for Apple silicon and Intel, runs `plugin_test`, opens the window, and has the released MuseScore open a score with the installed voices, whose words the add-on goes on passing by itself.
+- [ ] 2.2 Installer, which sets the add-on to start by itself; `--remove` takes all of it away, the first version too.
 - [ ] 2.3 The user's Mac: a score of theirs, with Score Singer beside their other sounds.
 
 ## Follow-ups
