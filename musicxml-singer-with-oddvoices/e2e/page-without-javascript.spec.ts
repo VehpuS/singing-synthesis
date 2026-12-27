@@ -14,10 +14,10 @@ test.describe("with JavaScript off", () => {
 
     test("the page describes the app and says it needs JavaScript", async ({ page }) => {
         await page.goto("./");
-        await expect(page.getByRole("heading", { level: 1, name: "MusicXML Singer" })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 1, name: "Score Singer" })).toBeVisible();
         await expect(page.getByRole("heading", { level: 2, name: "Features" })).toBeVisible();
         await expect(page.getByRole("heading", { level: 2, name: "How to use it" })).toBeVisible();
-        for (const name of ["About MusicXML Singer", "Using MusicXML Singer", "For agents"]) {
+        for (const name of ["About Score Singer", "Using Score Singer", "For agents"]) {
             await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
         }
     });

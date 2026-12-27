@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { colors } from "../theme/tokens";
 import { contrastRatio } from "../theme/contrast";
-import { APP_NAME, PAGES, SHORT_DESCRIPTION, SITE_URL } from "./content";
+import { APP_NAME, FORMER_APP_NAME, PAGES, SHORT_DESCRIPTION, SITE_URL } from "./content";
 import { structuredData, transformIndexHtml } from "./indexHtml";
 
 // index.html as the Vite plugin leaves it (openspec/changes/agent-access, tasks 2.1 and 2.2).
@@ -60,6 +60,7 @@ describe("index.html for readers that don't run the app", () => {
         expect(data).toEqual(structuredData());
         expect(data["@type"]).toBe("WebApplication");
         expect(data.name).toBe(APP_NAME);
+        expect(data.alternateName).toBe(FORMER_APP_NAME);
         expect(data.description).toBe(doc.querySelector('meta[name="description"]')?.getAttribute("content"));
         expect(data.url).toBe(SITE_URL);
         expect(existsSync(resolve(appDir, "public", new URL(data.image).pathname.slice(new URL(SITE_URL).pathname.length)))).toBe(true);
