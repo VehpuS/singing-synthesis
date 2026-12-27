@@ -81,10 +81,8 @@ describe("the open score, as the add-on writes it", () => {
         expect(times(line)).toEqual([[1, 2, 60]]);
     });
 
-    it("gives a part the voice for its range, and its words' language", () => {
-        expect(sing(bars({}), [note(0, 0, HALF, 72, "high")]).voice).toBe("air");
-        expect(sing(bars({}), [note(0, 0, HALF, 57, "mid")]).voice).toBe("cicada");
-        expect(sing(bars({}), [note(0, 0, HALF, 45, "low")]).voice).toBe("quake");
+    it("finds the language of a part's words", () => {
+        expect(sing(bars({}), [note(0, 0, HALF, 60, "word")]).language).toBe("en");
         expect(sing(bars({}), [note(0, 0, HALF, 60, "שָׁלוֹם")]).language).toBe("he");
     });
 
@@ -115,7 +113,7 @@ describe("a saved score", () => {
         expect(asText("A\tname", singScore(readSavedScore(mscx)))).toBe(
             [
                 "score\tA name",
-                "part\tAlto\tcicada\ten\tlatin",
+                "part\tAlto\ten\tlatin",
                 "line",
                 "note\t0\t2000000\t60\t0",
                 "note\t2000000\t2000000\t60\t0",

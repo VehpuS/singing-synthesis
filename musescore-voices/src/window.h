@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// The instrument's window: the part it sings, its voice, and where the words come from.
+// The instrument's window: the part it sings, and where the words come from.
 #pragma once
 
 #include "public.sdk/source/vst/vstguieditor.h"
@@ -21,7 +21,6 @@ public:
 
 private:
     class PartMenu;
-    class VoiceButtons;
     class Words;
     class Status;
 
@@ -32,7 +31,6 @@ private:
     Instrument::View m_view;
     const Colors* m_colors = nullptr;
     PartMenu* m_part = nullptr;
-    VoiceButtons* m_voice = nullptr;
     Words* m_words = nullptr;
     Status* m_status = nullptr;
 };

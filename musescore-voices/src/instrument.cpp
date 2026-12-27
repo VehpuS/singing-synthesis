@@ -28,17 +28,6 @@ constexpr int ENOUGH_NOTES = 6;
 
 void writeLog(const std::string& text) { std::fprintf(stderr, "Score Singer: %s\n", text.c_str()); }
 
-/// Where the plugin's bundle keeps the singer and its data: beside the folder this library is in.
-std::string resources()
-{
-    Dl_info info;
-    if (!dladdr(reinterpret_cast<const void*>(&resources), &info) || !info.dli_fname) return ".";
-    const std::filesystem::path library = std::filesystem::absolute(info.dli_fname);
-    return (library.parent_path().parent_path() / "Resources").string();
-}
-
-bool isVoice(const std::string& name) { return std::find(VOICES.begin(), VOICES.end(), name) != VOICES.end(); }
-
 /// The instruments in this MuseScore, for giving each new one a part that nobody sings yet.
 struct Choir {
     std::mutex mutex;
@@ -61,6 +50,14 @@ std::shared_ptr<Shared> shared()
     return shared;
 }
 } // namespace
+
+/// They are beside this library.
+std::string resources()
+{
+    Dl_info info;
+    if (!dladdr(reinterpret_cast<const void*>(&resources), &info) || !info.dli_fname) return ".";
+    return std::filesystem::absolute(info.dli_fname).parent_path().string();
+}
 
 Shared::Shared()
     : singers(std::make_shared<Singers>(resources(), writeLog)), watch(std::make_unique<ScoreWatch>(resources(), writeLog)) {}
@@ -123,12 +120,10 @@ void Instrument::follow()
     std::lock_guard following(m_following);
     ScorePtr score;
     int part;
-    std::string voice;
     {
         std::lock_guard lock(m_mutex);
         score = m_score;
         part = findPart();
-        voice = m_voice;
     }
     if (part < 0 && !score->parts.empty()) part = firstFreePart();
     {
@@ -143,8 +138,7 @@ void Instrument::follow()
         m_performer->performNothing();
         return;
     }
-    const Part& sung = score->parts[size_t(part)];
-    m_performer->perform(sung, voice.empty() ? sung.voice : voice);
+    m_performer->perform(score->parts[size_t(part)], m_voice);
 }
 
 /// The part of the choice in the score there is, or -1. With m_mutex held.
@@ -217,12 +211,7 @@ Instrument::View Instrument::view() const
     view.source = m_score->source;
     for (const Part& part : m_score->parts) view.parts.push_back(part.name);
     view.part = findPart();
-    view.voice = m_voice;
-    if (view.part >= 0) {
-        const Part& part = m_score->parts[size_t(view.part)];
-        if (view.voice.empty()) view.voice = part.voice;
-        view.words = part.firstWords();
-    }
+    if (view.part >= 0) view.words = m_score->parts[size_t(view.part)].firstWords();
     view.progress = m_performer->progress();
     return view;
 }
@@ -233,15 +222,6 @@ void Instrument::choosePart(int part)
         std::lock_guard lock(m_mutex);
         if (part < 0 || size_t(part) >= m_score->parts.size()) return;
         m_choice = { part, m_score->parts[size_t(part)].name, true };
-    }
-    changed();
-}
-
-void Instrument::chooseVoice(const std::string& voice)
-{
-    {
-        std::lock_guard lock(m_mutex);
-        m_voice = voice;
     }
     changed();
 }
@@ -297,7 +277,7 @@ tresult PLUGIN_API Instrument::process(ProcessData& data)
             if (event.type == Event::kNoteOnEvent) {
                 const double pitch = event.noteOn.pitch + event.noteOn.tuning / 100;
                 if (isPlaying) weigh(static_cast<long long>(double(position + event.sampleOffset) / sampleRate * 1e6), pitch);
-                else m_performer->startNote(pitch, voiceNow());
+                else m_performer->startNote(pitch, m_voice);
             } else if (event.type == Event::kNoteOffEvent && !isPlaying) {
                 m_performer->stopNote(event.noteOff.pitch);
             }
@@ -314,14 +294,6 @@ tresult PLUGIN_API Instrument::process(ProcessData& data)
     return kResultOk;
 }
 
-/// With m_mutex held.
-std::string Instrument::voiceNow() const
-{
-    if (!m_voice.empty()) return m_voice;
-    const int part = findPart();
-    return part < 0 ? "air" : m_score->parts[size_t(part)].voice;
-}
-
 // What is saved with the score: lines of a name and its value, with a tab between them.
 
 tresult PLUGIN_API Instrument::getState(IBStream* state)
@@ -330,7 +302,6 @@ tresult PLUGIN_API Instrument::getState(IBStream* state)
     {
         std::lock_guard lock(m_mutex);
         text = "score-singer\t1\n";
-        if (!m_voice.empty()) text += "voice\t" + m_voice + "\n";
         if (m_choice.part >= 0) {
             text += "part\t" + std::to_string(m_choice.part) + "\n";
             text += "name\t" + m_choice.name + "\n";
@@ -348,13 +319,11 @@ tresult PLUGIN_API Instrument::setState(IBStream* state)
     while (state->read(bytes, sizeof bytes, &count) == kResultOk && count > 0) text.append(bytes, size_t(count));
     if (text.compare(0, 13, "score-singer\t") != 0) return kResultFalse;
     Choice choice;
-    std::string voice;
     std::istringstream lines(text);
     for (std::string line; std::getline(lines, line);) {
         const size_t tab = line.find('\t');
         if (tab == std::string::npos) continue;
         const std::string name = line.substr(0, tab), value = line.substr(tab + 1);
-        if (name == "voice" && isVoice(value)) voice = value;
         if (name == "part") choice.part = std::atoi(value.c_str());
         if (name == "name") choice.name = value;
         if (name == "chosen") choice.isChosen = value == "1";
@@ -362,7 +331,6 @@ tresult PLUGIN_API Instrument::setState(IBStream* state)
     {
         std::lock_guard lock(m_mutex);
         m_choice = choice;
-        m_voice = voice;
     }
     m_isStateNew = true;
     return kResultOk;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// The plugin: one instrument in MuseScore's mixer, which sings one part of the score. MuseScore tells a plugin which
+// One instrument in MuseScore's mixer, which sings one part of the score with one voice. MuseScore tells a plugin which
 // notes it plays and when, but not their words, so the plugin follows the score itself (score.h) and sings what the
 // score has at the position MuseScore plays. MuseScore's notes only show which part that is.
 #pragma once
@@ -17,7 +17,10 @@
 #include "performer.h"
 #include "score.h"
 
-/// What the plugins in one MuseScore share.
+/// The folder of the singer, its data and the window's icon.
+std::string resources();
+
+/// What the instruments in one MuseScore share.
 struct Shared {
     Shared();
     std::shared_ptr<Singers> singers;
@@ -26,7 +29,8 @@ struct Shared {
 
 class Instrument : public Steinberg::Vst::SingleComponentEffect {
 public:
-    static Steinberg::FUnknown* create(void*) { return static_cast<Steinberg::Vst::IAudioProcessor*>(new Instrument); }
+    explicit Instrument(const std::string& voice)
+        : m_voice(voice) {}
 
     // What the window shows and changes, all on MuseScore's main thread.
 
@@ -34,13 +38,11 @@ public:
         Score::Source source = Score::Source::None;
         std::vector<std::string> parts;
         int part = -1;
-        std::string voice;
         std::string words;
         Performer::Progress progress;
     };
     View view() const;
     void choosePart(int part);
-    void chooseVoice(const std::string& voice);
     /// Now and then while the window is open.
     void saveIfNeeded();
 
@@ -77,11 +79,11 @@ private:
     int firstFreePart() const;
     void weigh(long long time, double pitch);
     bool judge();
-    std::string voiceNow() const;
     /// Has MuseScore keep the choices with the score.
     void changed();
     void saveFromMainThread();
 
+    const std::string m_voice;
     std::shared_ptr<Shared> m_shared;
     std::unique_ptr<Performer> m_performer;
     int m_listener = 0;
@@ -92,7 +94,6 @@ private:
     mutable std::mutex m_mutex;
     ScorePtr m_score = std::make_shared<Score>();
     Choice m_choice;
-    std::string m_voice; // Empty for the one that suits the part.
     Evidence m_evidence;
     std::vector<float> m_mix;
     std::atomic<bool> m_isStateNew { false };

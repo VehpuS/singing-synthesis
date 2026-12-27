@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <fstream>
+#include <iterator>
 
 #ifdef __APPLE__
 #include <CoreFoundation/CoreFoundation.h>
@@ -20,6 +22,8 @@
 #include "vstgui/lib/controls/ctextlabel.h"
 #include "vstgui/lib/cvstguitimer.h"
 #include "vstgui/lib/events.h"
+#include "vstgui/lib/platform/iplatformbitmap.h"
+#include "vstgui/lib/platform/platformfactory.h"
 
 using namespace VSTGUI;
 
@@ -36,7 +40,7 @@ const Colors LIGHT { hex(0xf4f4f8), hex(0xffffff), hex(0x161826), hex(0x4a4d5c),
 const Colors DARK { hex(0x161826), hex(0x232532), hex(0xe9e9ed), hex(0xb2b6ca), hex(0xb5abfc),
                     hex(0x75798c), hex(0x3f424d), hex(0x2b2741), hex(0x81c995) };
 
-constexpr CCoord WIDTH = 400, HEIGHT = 368, EDGE = 20, ROUND = 8;
+constexpr CCoord WIDTH = 400, HEIGHT = 286, EDGE = 20, ROUND = 8;
 constexpr int REFRESH_MS = 200;
 #ifndef __APPLE__
 /// The windows share one event loop: the first one's.
@@ -79,10 +83,23 @@ void drawBox(CDrawContext& context, CRect rect, const CColor& fill, const CColor
     context.drawGraphicsPath(path, CDrawContext::kPathStroked);
 }
 
-std::string labelOf(std::string voice)
+/// The icon in one of its sizes, or null.
+PlatformBitmapPtr readImage(const std::string& name, double scale)
 {
-    if (!voice.empty()) voice[0] = char(std::toupper(static_cast<unsigned char>(voice[0])));
-    return voice;
+    std::ifstream file(resources() + "/" + name, std::ios::binary);
+    const std::string bytes { std::istreambuf_iterator<char>(file), {} };
+    PlatformBitmapPtr image = getPlatformFactory().createBitmapFromMemory(bytes.data(), uint32_t(bytes.size()));
+    if (image) image->setScaleFactor(scale);
+    return image;
+}
+
+SharedPointer<CBitmap> readIcon()
+{
+    const PlatformBitmapPtr image = readImage("icon.png", 1);
+    if (!image) return nullptr;
+    auto icon = makeOwned<CBitmap>(image);
+    if (const PlatformBitmapPtr sharp = readImage("icon_2.0x.png", 2)) icon->addBitmap(sharp);
+    return icon;
 }
 } // namespace
 
@@ -122,84 +139,6 @@ public:
     }
 
 private:
-    const Colors& m_colors;
-};
-
-class Window::VoiceButtons : public CControl {
-public:
-    VoiceButtons(const CRect& rect, IControlListener* listener, const Colors& colors)
-        : CControl(rect, listener, 1), m_colors(colors)
-    {
-        setMax(float(VOICES.size() - 1));
-        setWantsFocus(true);
-    }
-    CLASS_METHODS(VoiceButtons, CControl)
-
-    size_t chosen() const { return size_t(std::lround(getValue())); }
-
-    void draw(CDrawContext* context) override
-    {
-        const CRect rect = getViewSize();
-        drawBox(*context, rect, m_colors.surface, m_colors.border);
-        for (size_t i = 0; i < VOICES.size(); i++) {
-            CRect button = buttonAt(i);
-            const bool isChosen = i == chosen();
-            if (isChosen) {
-                CRect fill = button;
-                fill.inset(1, 1);
-                context->setFillColor(m_colors.chosen);
-                context->drawRect(fill, kDrawFilled);
-                fill.top = fill.bottom - 3;
-                context->setFillColor(m_colors.accent);
-                context->drawRect(fill, kDrawFilled);
-            }
-            if (i > 0) {
-                context->setFrameColor(m_colors.divider);
-                context->setLineWidth(1);
-                context->drawLine(CPoint(button.left, rect.top + 1), CPoint(button.left, rect.bottom - 1));
-            }
-            context->setFont(font(15, true));
-            context->setFontColor(isChosen ? m_colors.accent : m_colors.text);
-            context->drawString(labelOf(VOICES[i]).c_str(), button, kCenterText);
-        }
-        setDirty(false);
-    }
-
-    void onMouseDownEvent(MouseDownEvent& event) override
-    {
-        if (!event.buttonState.isLeft()) return;
-        for (size_t i = 0; i < VOICES.size(); i++) if (buttonAt(i).pointInside(event.mousePosition)) choose(i);
-        event.consumed = true;
-    }
-
-    void onKeyboardEvent(KeyboardEvent& event) override
-    {
-        if (event.type != EventType::KeyDown) return;
-        const bool isBack = event.virt == VirtualKey::Left;
-        if (!isBack && event.virt != VirtualKey::Right) return;
-        choose((chosen() + (isBack ? VOICES.size() - 1 : 1)) % VOICES.size());
-        event.consumed = true;
-    }
-
-private:
-    CRect buttonAt(size_t i) const
-    {
-        CRect rect = getViewSize();
-        const CCoord width = rect.getWidth() / CCoord(VOICES.size());
-        rect.left += width * CCoord(i);
-        rect.setWidth(width);
-        return rect;
-    }
-
-    void choose(size_t i)
-    {
-        beginEdit();
-        setValue(float(i));
-        valueChanged();
-        endEdit();
-        invalid();
-    }
-
     const Colors& m_colors;
 };
 
@@ -313,7 +252,6 @@ bool PLUGIN_API Window::open(void* parent, const PlatformType& type)
 void PLUGIN_API Window::close()
 {
     m_part = nullptr;
-    m_voice = nullptr;
     m_words = nullptr;
     m_status = nullptr;
     if (!frame) return;
@@ -344,16 +282,14 @@ void Window::build()
         frame->addView(view);
     };
     auto* icon = new CView(CRect(EDGE, 18, EDGE + 30, 48));
-    icon->setBackground(makeOwned<CBitmap>("icon.png"));
+    icon->setBackground(readIcon());
     icon->setMouseEnabled(false);
     frame->addView(icon);
     label("Score Singer", CRect(EDGE + 40, 18, WIDTH - EDGE, 48), 18, true);
     label("Part it sings", box(62, 18), 13, false);
     frame->addView(m_part = new PartMenu(box(84, 44), this, colors));
-    label("Voice", box(142, 18), 13, false);
-    frame->addView(m_voice = new VoiceButtons(box(164, 44), this, colors));
-    frame->addView(m_words = new Words(box(224, 44), colors));
-    frame->addView(m_status = new Status(box(284, 66), colors));
+    frame->addView(m_words = new Words(box(142, 44), colors));
+    frame->addView(m_status = new Status(box(202, 66), colors));
     m_view = {};
     refresh();
 }
@@ -374,11 +310,6 @@ void Window::refresh()
         if (view.part >= 0) m_part->setCurrent(view.part);
         m_part->setMouseEnabled(!view.parts.empty());
         m_part->invalid();
-    }
-    const auto voice = std::find(VOICES.begin(), VOICES.end(), view.voice.empty() ? VOICES[0] : view.voice);
-    if (size_t(voice - VOICES.begin()) != m_voice->chosen()) {
-        m_voice->setValue(float(voice - VOICES.begin()));
-        m_voice->invalid();
     }
     m_words->setVisible(view.part >= 0);
     m_words->show(view.words);
@@ -407,7 +338,6 @@ void Window::refresh()
 void Window::valueChanged(CControl* control)
 {
     if (control == m_part) m_instrument->choosePart(m_part->getCurrentIndex());
-    if (control == m_voice) m_instrument->chooseVoice(VOICES[m_voice->chosen()]);
 }
 
 CMessageResult Window::notify(CBaseObject* sender, const char* message)

@@ -37,8 +37,6 @@ struct Line {
 
 struct Part {
     std::string name;
-    /// The voice that suits its range (plan.ts).
-    std::string voice;
     std::string language, script;
     std::vector<Line> lines;
 

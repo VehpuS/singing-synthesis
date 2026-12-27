@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// Loads the finished plugin as MuseScore does, and checks what it sings:
-//   plugin_test <Score Singer.vst3>                 the score that the add-on writes, with changes to it
-//   plugin_test <Score Singer.vst3> <score.mscz>    a saved score, without the add-on
+// Loads the four finished plugins as MuseScore does, and checks what it sings:
+//   plugin_test <Score Singer>                 the score that the add-on writes, with changes to it
+//   plugin_test <Score Singer> <score.mscz>    a saved score, without the add-on
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -206,16 +206,18 @@ private:
     const std::string m_file;
 };
 
-using Make = std::function<std::unique_ptr<Instrument>()>;
+/// An instrument with a voice: 0 to 3 for Air, Cicada, Quake and Sinsy.
+using Make = std::function<std::unique_ptr<Instrument>(int voice)>;
+const std::vector<std::string> NAMES { "Air", "Cicada", "Quake", "Sinsy" };
 
 void testLive(const Make& make, const fs::path& folder)
 {
     const AddOn addOn(folder);
     addOn.write(HIGH, LOW);
-    const auto high = make();
+    const auto high = make(0);
     check(waitFor([&] { return has(high->state(), "name\tHigh\n"); }), "the first instrument takes the first part");
-    const auto low = make();
-    check(waitFor([&] { return has(low->state(), "name\tLow\n"); }), "the second instrument takes the next part");
+    const auto low = make(2);
+    check(waitFor([&] { return has(low->state(), "name\tLow\n"); }), "the second instrument, with another voice, takes the next part");
 
     std::vector<float> sound = high->play(8.5, true);
     checkNotes(sound, HIGH, "the high part");
@@ -248,29 +250,30 @@ void testLive(const Make& make, const fs::path& folder)
 
     // Each voice, about as loud as the others.
     double quietest = 1, loudest = 0;
-    for (const std::string voice : { "air", "cicada", "quake", "sinsy" }) {
-        high->setState("score-singer\t1\nvoice\t" + voice + "\npart\t0\nname\tHigh\nchosen\t1\n");
+    for (int i = 0; i < 4; i++) {
+        const std::string& voice = NAMES[size_t(i)];
+        const auto singer = make(i);
+        singer->setState("score-singer\t1\npart\t0\nname\tHigh\nchosen\t1\n");
         std::this_thread::sleep_for(std::chrono::milliseconds(600));
-        sound = high->play(8.5, true);
+        sound = singer->play(8.5, true);
         const double level = loudness(sound, 0, 8);
         const float peak = *std::max_element(sound.begin(), sound.end());
         std::printf("     %s: %.1f dB, at most %.1f dB\n", voice.c_str(), 20 * std::log10(level), 20 * std::log10(peak));
         quietest = std::min(quietest, level);
         loudest = std::max(loudest, level);
         check(peak < 0.7, voice + " leaves room for other parts");
-        if (voice == "sinsy") checkNotes(sound, changed, "Sinsy");
+        if (voice == "Sinsy") checkNotes(sound, changed, "Sinsy");
     }
     check(loudest / quietest < 1.6, "the voices are about as loud as each other");
 
     // What a score keeps.
-    const std::string kept = high->state();
-    check(has(kept, "voice\tsinsy\n") && has(kept, "chosen\t1\n"), "the choices are saved");
-    const auto again = make();
+    const std::string kept = "score-singer\t1\npart\t1\nname\tLow\nchosen\t1\n";
+    const auto again = make(3);
     again->setState(kept);
-    check(waitFor([&] { return again->state() == kept; }), "the choices come back");
+    check(waitFor([&] { return again->state() == kept; }), "the choice of a part is kept");
 
     // MuseScore plays the low part's notes with an instrument that took the high one.
-    const auto unsure = make();
+    const auto unsure = make(1);
     unsure->setState("score-singer\t1\npart\t0\nname\tHigh\n");
     std::this_thread::sleep_for(std::chrono::milliseconds(600));
     unsure->play(8.5, false, LOW);
@@ -280,7 +283,7 @@ void testLive(const Make& make, const fs::path& folder)
 /// tests/saved: "Sing we now", with its audio settings naming Score Singer.
 void testSaved(const Make& make)
 {
-    const auto instrument = make();
+    const auto instrument = make(3);
     check(waitFor([&] { return has(instrument->state(), "name\tVoice\n"); }), "the saved score's part is found");
     checkNotes(instrument->play(4.2, true), { { 0, 67 }, { 1, 69 }, { 2, 71 } }, "the saved part");
 }
@@ -296,18 +299,23 @@ int main(int count, char** values)
     setenv("HOME", folder.c_str(), 1);
     unsetenv("XDG_DATA_HOME");
 
-    std::string error;
-    const auto module = VST3::Hosting::Module::create(fs::absolute(values[1]).string(), error);
-    check(bool(module), "the plugin loads " + error);
-    if (module) {
-        const auto factory = module->getFactory();
-        auto host = owned(new HostApplication);
-        const auto classes = factory.classInfos();
-        check(classes.size() == 1 && classes[0].name() == "Score Singer", "it is called Score Singer");
-        const Make make = [&] { return std::make_unique<Instrument>(factory, classes[0].ID(), host); };
+    auto host = owned(new HostApplication);
+    std::vector<VST3::Hosting::Module::Ptr> modules;
+    for (const std::string& name : NAMES) {
+        std::string error;
+        modules.push_back(VST3::Hosting::Module::create((fs::absolute(values[1]) / (name + ".vst3")).string(), error));
+        const auto classes = modules.back() ? modules.back()->getFactory().classInfos() : VST3::Hosting::PluginFactory::ClassInfos {};
+        check(classes.size() == 1 && classes[0].name() == name && classes[0].vendor() == "Score Singer", name + " loads " + error);
+    }
+    if (!s_failures) {
+        const Make make = [&](int voice) {
+            const auto& factory = modules[size_t(voice)]->getFactory();
+            return std::make_unique<Instrument>(factory, factory.classInfos()[0].ID(), host);
+        };
         if (count > 2) testSaved(make);
         else testLive(make, folder);
     }
+    modules.clear();
     fs::remove_all(folder);
     std::printf(s_failures ? "%d failed\n" : "All passed\n", s_failures);
     return s_failures ? 1 : 0;

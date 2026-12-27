@@ -30,8 +30,8 @@ constexpr auto FIRST_SCORE = 10s;
 /// How far MuseScore may play a note from where the score has it: grace notes and swing move some.
 constexpr long long NEAR = 80000;
 constexpr size_t PREVIEW = 60;
-/// How a score file names this plugin.
-constexpr const char* PLUGIN = "Score Singer";
+/// How a score file names whose sound these are.
+constexpr const char* MAKER = "Score Singer";
 
 std::vector<std::string> fieldsOf(const std::string& line)
 {
@@ -136,13 +136,13 @@ std::vector<fs::path> recentScores()
     return scores;
 }
 
-/// Whether a saved score plays a part with this plugin. A folder of its own (.mscx) keeps its sounds beside it.
-bool readsThisPlugin(const fs::path& path)
+/// Whether a saved score plays a part with one of these voices. A folder of its own (.mscx) keeps its sounds beside it.
+bool hasThisSound(const fs::path& path)
 {
     try {
         const std::string sounds = path.extension() == ".mscz" ? fileIn(contentsOf(path), "audiosettings.json")
                                                                : contentsOf(path.parent_path() / "audiosettings.json");
-        return sounds.find(PLUGIN) != std::string::npos;
+        return sounds.find(MAKER) != std::string::npos;
     } catch (const std::exception&) {
         return false; // Damaged, or being written.
     }
@@ -157,7 +157,7 @@ bool usesThisPlugin(const fs::path& path)
     if (error) return false;
     const auto before = known.find(path);
     if (before != known.end() && before->second.first == time) return before->second.second;
-    const bool uses = readsThisPlugin(path);
+    const bool uses = hasThisSound(path);
     known[path] = { time, uses };
     return uses;
 }
@@ -200,8 +200,8 @@ std::vector<Part> readParts(const std::string& text)
     for (std::string line; std::getline(lines, line);) {
         const std::vector<std::string> fields = fieldsOf(line);
         const std::string& kind = fields[0];
-        if (kind == "part" && fields.size() >= 5) {
-            parts.push_back({ fields[1], fields[2], fields[3], fields[4], {} });
+        if (kind == "part" && fields.size() >= 4) {
+            parts.push_back({ fields[1], fields[2], fields[3], {} });
         } else if (kind == "line" && !parts.empty()) {
             parts.back().lines.emplace_back();
         } else if (!parts.empty() && !parts.back().lines.empty()) {
@@ -224,7 +224,11 @@ std::vector<Part> readParts(const std::string& text)
 }
 
 ScoreWatch::ScoreWatch(const std::string& directory, Log log)
-    : m_directory(directory), m_log(std::move(log)), m_thread([this] { work(); }) {}
+    : m_directory(directory), m_log(std::move(log)), m_thread([this] { work(); })
+{
+    // The add-on runs with every score, and reads one only while there is an instrument to sing it.
+    std::ofstream(addOnFile(".wanted")) << "wanted";
+}
 
 ScoreWatch::~ScoreWatch()
 {
@@ -234,6 +238,8 @@ ScoreWatch::~ScoreWatch()
     }
     m_changed.notify_all();
     m_thread.join();
+    std::error_code error;
+    fs::remove(addOnFile(".wanted"), error);
 }
 
 int ScoreWatch::listen(Listener listener)
@@ -313,8 +319,11 @@ void ScoreWatch::look(SingerProcess& reader)
 
 std::optional<fs::path> ScoreWatch::savedScore()
 {
+    // The open score is most likely one that MuseScore was started with, or else the last one it opened. That one may
+    // have been saved before it was given this sound. An older one is looked at only if it has it.
     std::vector<fs::path> scores = scoresItWasOpenedWith();
     const std::vector<fs::path> recent = recentScores();
+    const size_t likely = scores.size() + 1;
     scores.insert(scores.end(), recent.begin(), recent.end());
     std::set<fs::path> rejected;
     {
@@ -325,8 +334,10 @@ std::optional<fs::path> ScoreWatch::savedScore()
             return m_path;
         }
     }
-    for (const fs::path& score : scores) {
-        if (!rejected.count(score) && usesThisPlugin(score)) return score;
+    for (size_t i = 0; i < scores.size(); i++) {
+        std::error_code error;
+        if (rejected.count(scores[i]) || !fs::exists(scores[i], error)) continue;
+        if (i < likely || usesThisPlugin(scores[i])) return scores[i];
     }
     return std::nullopt;
 }

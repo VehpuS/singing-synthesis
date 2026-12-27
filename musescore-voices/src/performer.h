@@ -13,7 +13,7 @@
 #include "score.h"
 #include "singers.h"
 
-/// The voices plan.ts knows, in the order the window shows them.
+/// The voices plan.ts knows, in the order of the plugins (entry.cpp).
 inline const std::vector<std::string> VOICES { "air", "cicada", "quake", "sinsy" };
 
 /// A phrase in its place in the score.

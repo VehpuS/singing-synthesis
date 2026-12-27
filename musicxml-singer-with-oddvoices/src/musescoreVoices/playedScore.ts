@@ -95,8 +95,6 @@ export interface SungLine {
 
 export interface SungPart {
     name: string;
-    /** The oddvoices voice nearest the part's range. */
-    voice: "air" | "cicada" | "quake";
     /** The language of its words, and their script (plan.ts). */
     language: string;
     script?: string;
@@ -144,16 +142,6 @@ const singLine = (
     return sung;
 };
 
-/** Below these pitches, on average, a part is for the lower voice. */
-const BASS_BELOW = 54;
-const TENOR_BELOW = 62;
-
-const voiceFor = (lines: SungLine[]): SungPart["voice"] => {
-    const notes = lines.flatMap((line) => line.notes);
-    const pitch = notes.reduce((sum, note) => sum + note.pitch, 0) / (notes.length || 1);
-    return pitch < BASS_BELOW ? "quake" : pitch < TENOR_BELOW ? "cicada" : "air";
-};
-
 /** All the words of a part, each once through its lines. */
 const wordsOf = (lines: SungLine[]): string =>
     lines
@@ -178,7 +166,7 @@ export const singScore = ({ bars, parts }: PlayedScore): SungPart[] => {
     return parts.map(({ name, lines }) => {
         const sung = lines.map((line) => singLine(line, bars, order, starts)).filter(({ notes }) => notes.length);
         const words = wordsOf(sung);
-        return { name, voice: voiceFor(sung), language: guessLyricsLanguage("", words), script: scriptOf(words), lines: sung };
+        return { name, language: guessLyricsLanguage("", words), script: scriptOf(words), lines: sung };
     });
 };
 
@@ -190,7 +178,7 @@ export const asText = (name: string, parts: SungPart[]): string =>
     [
         `score\t${field(name)}`,
         ...parts.flatMap((part) => [
-            `part\t${field(part.name)}\t${part.voice}\t${part.language}\t${part.script ?? ""}`,
+            `part\t${field(part.name)}\t${part.language}\t${part.script ?? ""}`,
             ...part.lines.flatMap(({ notes, syllables }) => [
                 "line",
                 ...notes.map(

@@ -19,7 +19,9 @@ find_package(ZLIB REQUIRED)
 find_program(NODE node REQUIRED)
 find_program(GZIP gzip REQUIRED)
 set(OUT ${CMAKE_BINARY_DIR}/score-singer)
-set(PLUGIN "${OUT}/Score Singer.vst3")
+# A plugin for each voice, and what they share.
+set(PLUGINS "${OUT}/Score Singer")
+set(SHARED "${PLUGINS}/shared")
 
 set(APP ${CMAKE_CURRENT_SOURCE_DIR}/../musicxml-singer-with-oddvoices)
 set(ODDVOICES ${APP}/src/oddvoices/cpp/oddvoices)
@@ -73,7 +75,7 @@ target_link_libraries(sinsy PRIVATE m)
 add_executable(singer src/singer.cpp src/mscz.cpp src/voice_loudness.cpp)
 target_link_libraries(singer PRIVATE quickjs oddvoices sinsy ZLIB::ZLIB)
 target_compile_options(singer PRIVATE -Wall -Wextra)
-set_target_properties(singer PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PLUGIN}/Contents/Resources)
+set_target_properties(singer PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${SHARED})
 
 # What follows the score and has it sung, for the plugin and its tests.
 add_library(performer STATIC src/score.cpp src/performer.cpp src/singers.cpp src/singer_process.cpp src/mscz.cpp)
@@ -116,24 +118,47 @@ add_library(score_singer MODULE src/entry.cpp src/instrument.cpp src/window.cpp)
 target_include_directories(score_singer PRIVATE ${CMAKE_BINARY_DIR}/generated)
 target_link_libraries(score_singer PRIVATE performer vst3)
 target_compile_options(score_singer PRIVATE -Wall -Wextra -Wno-unused-parameter -Wno-multichar)
-set_target_properties(score_singer PROPERTIES PREFIX "" OUTPUT_NAME "Score Singer" CXX_VISIBILITY_PRESET hidden
-    VISIBILITY_INLINES_HIDDEN ON)
+set(LIBRARY_NAME score-singer.so)
 if(APPLE)
-    set_target_properties(score_singer PROPERTIES SUFFIX "" LIBRARY_OUTPUT_DIRECTORY ${PLUGIN}/Contents/MacOS)
-    configure_file(resources/Info.plist.in ${PLUGIN}/Contents/Info.plist)
-    file(WRITE ${PLUGIN}/Contents/PkgInfo "BNDL????")
-else()
-    # A program finds the plugin in here by the processor it is for.
-    set_target_properties(score_singer PROPERTIES
-        LIBRARY_OUTPUT_DIRECTORY ${PLUGIN}/Contents/${CMAKE_SYSTEM_PROCESSOR}-linux)
+    set(LIBRARY_NAME score-singer.dylib)
+endif()
+set_target_properties(score_singer PROPERTIES PREFIX "" SUFFIX "" OUTPUT_NAME ${LIBRARY_NAME}
+    LIBRARY_OUTPUT_DIRECTORY ${SHARED} CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+if(NOT APPLE)
     target_link_options(score_singer PRIVATE -Wl,--no-undefined)
 endif()
 foreach(image icon.png icon_2.0x.png)
-    configure_file(resources/${image} ${PLUGIN}/Contents/Resources/${image} COPYONLY)
+    configure_file(resources/${image} ${SHARED}/${image} COPYONLY)
+endforeach()
+
+# The four plugins, in the order of src/entry.cpp. MuseScore shows a plugin by its file's name.
+set(NUMBER 0)
+foreach(NAME Air Cicada Quake Sinsy)
+    set(PLUGIN ${PLUGINS}/${NAME}.vst3)
+    add_library(${NAME} MODULE src/plugin.cpp ${VST3}/pluginterfaces/base/coreiids.cpp
+        ${VST3}/pluginterfaces/base/funknown.cpp)
+    target_include_directories(${NAME} SYSTEM PRIVATE ${VST3})
+    target_compile_definitions(${NAME} PRIVATE VOICE_NUMBER=${NUMBER} LIBRARY_NAME="${LIBRARY_NAME}"
+        $<IF:$<CONFIG:Debug>,DEVELOPMENT=1,RELEASE=1>)
+    target_compile_options(${NAME} PRIVATE -Wall -Wextra)
+    target_link_libraries(${NAME} PRIVATE ${CMAKE_DL_LIBS})
+    set_target_properties(${NAME} PROPERTIES PREFIX "" CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+    if(APPLE)
+        target_link_libraries(${NAME} PRIVATE "-framework CoreFoundation")
+        set_target_properties(${NAME} PROPERTIES SUFFIX "" LIBRARY_OUTPUT_DIRECTORY ${PLUGIN}/Contents/MacOS)
+        configure_file(resources/Info.plist.in ${PLUGIN}/Contents/Info.plist)
+        file(WRITE ${PLUGIN}/Contents/PkgInfo "BNDL????")
+    else()
+        # A program finds the plugin in here by the processor it is for.
+        set_target_properties(${NAME} PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY ${PLUGIN}/Contents/${CMAKE_SYSTEM_PROCESSOR}-linux)
+    endif()
+    list(APPEND PLUGIN_FILES ${PLUGIN})
+    math(EXPR NUMBER "${NUMBER} + 1")
 endforeach()
 
 # The singer's data: the app's lyrics code, both engines' data and the oddvoices recordings.
-set(DATA ${PLUGIN}/Contents/Resources/data)
+set(DATA ${SHARED}/data)
 file(GLOB_RECURSE APP_CODE ${APP}/src/*.ts ${APP}/src/sinsy/languages.json)
 add_custom_command(OUTPUT ${DATA}/plan.js
     COMMAND ${NODE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/bundle-plan.mjs ${DATA}/plan.js
@@ -160,14 +185,16 @@ add_custom_target(data ALL
     DEPENDS ${DATA}/plan.js ${DATA}/cmudict-0.7b ${DATA}/espeak-ng-data/phondata ${VOICES})
 
 if(APPLE)
-    # Seals the plugin once it is whole. The signature is nobody's ("-"), which is enough for programs on this Mac.
-    add_custom_target(sealed ALL COMMAND codesign --force --sign - ${PLUGIN}/Contents/Resources/singer
-        COMMAND codesign --force --sign - ${PLUGIN} VERBATIM)
-    add_dependencies(sealed score_singer data)
+    # The signature is nobody's ("-"), which is enough for programs on this Mac.
+    add_custom_target(signed ALL
+        COMMAND codesign --force --sign - ${SHARED}/singer ${SHARED}/${LIBRARY_NAME} ${PLUGIN_FILES} VERBATIM)
+    add_dependencies(signed score_singer singer data Air Cicada Quake Sinsy)
 endif()
 
-# The add-on, which goes in MuseScore's own plugins folder.
-configure_file(addon/score-singer/score-singer.qml ${OUT}/score-singer/score-singer.qml COPYONLY)
+# The add-on, which goes in MuseScore's own plugins folder, and what starts it, which goes with MuseScore's extensions.
+foreach(file score-singer/score-singer.qml score-singer-start/manifest.json score-singer-start/start.js)
+    configure_file(addon/${file} ${OUT}/${file} COPYONLY)
+endforeach()
 if(APPLE)
     configure_file(scripts/install-mac.sh ${OUT}/install-mac.sh COPYONLY)
 endif()
@@ -212,15 +239,15 @@ if(APPLE)
 endif()
 target_link_libraries(plugin_test PRIVATE host)
 target_compile_options(plugin_test PRIVATE -Wall -Wextra)
-add_dependencies(plugin_test score_singer data)
+add_dependencies(plugin_test score_singer data Air Cicada Quake Sinsy)
 if(APPLE)
-    add_dependencies(plugin_test sealed)
+    add_dependencies(plugin_test signed)
 endif()
-add_test(NAME live COMMAND plugin_test ${PLUGIN})
+add_test(NAME live COMMAND plugin_test ${PLUGINS})
 set(SAVED ${CMAKE_BINARY_DIR}/tests/saved.mscz)
 add_custom_command(OUTPUT ${SAVED}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_BINARY_DIR}/tests
     COMMAND ${CMAKE_COMMAND} -E tar cf ${SAVED} --format=zip line.mscx audiosettings.json
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/tests/saved DEPENDS tests/saved/line.mscx tests/saved/audiosettings.json)
 target_sources(plugin_test PRIVATE ${SAVED})
-add_test(NAME saved COMMAND plugin_test ${PLUGIN} ${SAVED})
+add_test(NAME saved COMMAND plugin_test ${PLUGINS} ${SAVED})

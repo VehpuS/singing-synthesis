@@ -5,13 +5,13 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>English</string>
     <key>CFBundleExecutable</key>
-    <string>Score Singer</string>
+    <string>@NAME@</string>
     <key>CFBundleIdentifier</key>
-    <string>io.github.vehpus.score-singer</string>
+    <string>io.github.vehpus.score-singer.@NAME@</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Score Singer</string>
+    <string>@NAME@</string>
     <key>CFBundlePackageType</key>
     <string>BNDL</string>
     <key>CFBundleShortVersionString</key>

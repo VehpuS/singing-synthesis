@@ -1,5 +1,5 @@
 {
     "tracks": [
-        { "in": { "resourceMeta": { "id": "Score Singer", "type": "vst_plugin", "vendor": "Score Singer" } }, "instrumentId": "voice", "partId": "1" }
+        { "in": { "resourceMeta": { "id": "Air", "type": "vst_plugin", "vendor": "Score Singer" } }, "instrumentId": "voice", "partId": "1" }
     ]
 }
