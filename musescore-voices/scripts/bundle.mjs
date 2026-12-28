@@ -2,8 +2,9 @@
 // musicxml-singer-with-oddvoices first.
 //   node scripts/bundle.mjs singer <out.js>    what the singer runs in QuickJS
 //   node scripts/bundle.mjs addon <out.js>     what the add-on's QML imports, as `ScoreSinger`
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const app = fileURLToPath(new URL("../../musicxml-singer-with-oddvoices/", import.meta.url));
@@ -58,4 +59,5 @@ const { outputFiles } = await build({
     write: false,
     ...FORMATS[entry],
 });
+mkdirSync(dirname(outfile), { recursive: true });
 writeFileSync(outfile, entry === "addon" ? writeOutProperties(outputFiles[0].text) : outputFiles[0].contents);

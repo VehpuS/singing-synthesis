@@ -220,7 +220,9 @@ export class LanguagesPanel {
             .filter((word) => word.verse === verse)
             .map(({ from }) => from)
             .sort(comparePositions);
-        const parts = this.score.parts.map(({ index }) => index).filter((index) => words.some(({ part }) => part === index));
+        const parts = this.score.parts
+            .map(({ index }) => index)
+            .filter((index) => words.some(({ part }) => part === index));
         return { place: { kind: "words", from: starts[0], to: starts[starts.length - 1] }, parts, verse };
     }
 
@@ -290,9 +292,7 @@ export class LanguagesPanel {
                 isForPart(change.parts, { part: index }) &&
                 this.wordsAt({ place: change.place, parts: [index], verse: change.verse }).length
         );
-        const words = inPart
-            ? this.wordsAt({ place: change.place, parts: [inPart.index], verse: change.verse })
-            : [];
+        const words = inPart ? this.wordsAt({ place: change.place, parts: [inPart.index], verse: change.verse }) : [];
         const texts = words.filter(({ verse }) => verse === words[0].verse).map(({ text }) => text);
         return placeLabel(change, names.bars, texts);
     }
@@ -327,7 +327,9 @@ export class LanguagesPanel {
                           versesValue: this.forVerses,
                           languages: offeredLanguages(
                               languages,
-                              this.words.filter(({ part }) => part === selected.parts[0]).map(({ language }) => language),
+                              this.words
+                                  .filter(({ part }) => part === selected.parts[0])
+                                  .map(({ language }) => language),
                               this.guess
                           ).map((language) => ({ language, name: languageName(language) })),
                           canClear: JSON.stringify(this.cleared(selected)) !== JSON.stringify(languages),
@@ -431,12 +433,11 @@ export class LanguagesPanel {
         const change = this.languages.changes[index];
         if (!change) return undefined;
         const { bars } = this.score;
-        const parts = this.score.parts
-            .map((part) => part.index)
-            .filter((part) => isForPart(change.parts, { part }));
+        const parts = this.score.parts.map((part) => part.index).filter((part) => isForPart(change.parts, { part }));
         const { place } = change;
         if (place.kind === "part") return { from: 0, parts };
-        const tickOf = ({ bar, at }: ScorePosition) => (bars[bar] ? bars[bar].start + Math.round(at * TICKS) : undefined);
+        const tickOf = ({ bar, at }: ScorePosition) =>
+            bars[bar] ? bars[bar].start + Math.round(at * TICKS) : undefined;
         const from = tickOf(place.kind === "bars" ? { bar: place.from, at: 0 } : place.from);
         if (from === undefined) return undefined;
         if (place.kind === "bars") return { from, to: bars[place.to + 1]?.start, parts };

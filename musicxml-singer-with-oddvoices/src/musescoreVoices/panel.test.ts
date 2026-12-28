@@ -53,7 +53,12 @@ describe("the Lyrics languages panel in MuseScore", () => {
 
     it("sings the bars that are selected in another language, in the parts they are selected in", () => {
         panel.select(bars(5, 6));
-        expect(selected()).toMatchObject({ title: "Bars 5 to 6", parts: [{ label: "All parts" }], verses: [], canClear: false });
+        expect(selected()).toMatchObject({
+            title: "Bars 5 to 6",
+            parts: [{ label: "All parts" }],
+            verses: [],
+            canClear: false,
+        });
         expect(kept(panel.sing("de"))).toEqual({ version: 1, changes: [{ language: "de", bars: [4, 5] }] });
         expect(panel.view().message).toBe("Bars 5 to 6: German.");
         expect(changes()).toEqual(["German: Bars 5 to 6 · All parts"]);
@@ -79,11 +84,26 @@ describe("the Lyrics languages panel in MuseScore", () => {
             ],
         });
         expect(kept(panel.sing("es")).changes).toEqual([
-            { language: "es", words: [[2, 0], [2, 0]], parts: [{ part: 0, name: "Soprano" }] },
+            {
+                language: "es",
+                words: [
+                    [2, 0],
+                    [2, 0],
+                ],
+                parts: [{ part: 0, name: "Soprano" }],
+            },
         ]);
         expect(changes()).toEqual(["Spanish (Spain): “canta”, bar 3 · Soprano"]);
         panel.choosePartsFor("all");
-        expect(kept(panel.sing("es")).changes).toEqual([{ language: "es", words: [[2, 0], [2, 0]] }]);
+        expect(kept(panel.sing("es")).changes).toEqual([
+            {
+                language: "es",
+                words: [
+                    [2, 0],
+                    [2, 0],
+                ],
+            },
+        ]);
 
         // "light" and "bells" differ.
         panel.select({ kind: "items", items: [{ part: 0, tick: 8 * HALF }] });
