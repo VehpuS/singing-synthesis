@@ -256,6 +256,11 @@ void ScoreWatch::ignore(int listener)
     m_listeners.erase(listener);
 }
 
+void ScoreWatch::openLanguages()
+{
+    std::ofstream(addOnFile(".languages")) << "open";
+}
+
 ScorePtr ScoreWatch::waitForScore()
 {
     std::unique_lock lock(m_mutex);

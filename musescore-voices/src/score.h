@@ -75,6 +75,9 @@ public:
     int listen(Listener listener);
     void ignore(int listener);
 
+    /// Has the add-on open its panel to choose the lyrics' languages. It does while it runs (Score::Source::Live).
+    static void openLanguages();
+
     /// Waits for the first score, for as long as finding one can take.
     ScorePtr waitForScore();
 
