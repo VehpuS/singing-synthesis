@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { choose, type LyricsLanguages, type Target } from "../../lyricsLanguages";
+import { openMscx } from "../../scoreFiles/museScore";
+import { bar, chord, lyrics, mscx, rest, sung } from "../../scoreFiles/museScore/tests/smallScores";
 import {
     type ReadScore,
     type ScorePart,
@@ -315,6 +317,17 @@ describe("readScore", () => {
         expect(voicesIn(alto.uscore)).toContain("voice es");
         expect(soprano.hasChosenLanguage).toBe(false);
         expect(alto.hasChosenLanguage).toBe(true);
+    });
+
+    it("opens a MuseScore file in the languages saved in it", () => {
+        const saved = JSON.stringify({ version: 1, song: "de", changes: [{ language: "es", bars: [1, 1] }] });
+        const bars = [bar(sung("la") + rest("quarter") + rest("half")), bar(chord("whole", 60, lyrics("lo")))];
+        const line = { name: "Alto", staves: [bars] };
+        const score = `<metaTag name="scoreSingerLanguages">${saved.replace(/"/g, "&quot;")}</metaTag>`;
+        const { languages, parts } = read(openMscx(mscx([line], { score }), "a.mscx"));
+        expect(languages.song).toEqual({ language: "de", guessed: false });
+        expect(languages.changes).toMatchObject([{ language: "es", place: { kind: "bars", from: 1, to: 1 } }]);
+        expect(voicesIn(parts[0].uscore)).toEqual(["voice de", "voice es"]);
     });
 
     it("says when a file is not a MusicXML score", () => {
