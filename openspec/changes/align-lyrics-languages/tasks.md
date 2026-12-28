@@ -23,15 +23,15 @@ Each numbered section is a PR or more, and each merge and any release of the plu
 
 ## 3. MuseScore
 
-- [ ] 3.1 Try in MuseScore 4.7.8, before building on it: the panel beside the score, reading a range and a clicked lyric, `setMetaTag` through save, reopen and MusicXML export, and opening the panel by `cmd`. Record the result in Decisions 3 and 4.
-- [ ] 3.2 The add-on passes the languages with the score, and moves them along when bars change. The saved score gives them too. Unit tests in `playedScore.test.ts`, and a check in `plugin_test` that a passage is sung in its language.
-- [ ] 3.3 The panel.
-- [ ] 3.4 The voice's window: the languages in a line, and the button.
-- [ ] 3.5 The installer, the workflow's check on a Mac, the plugin's readme and design (closes musescore-voices F.2).
+- [x] 3.1 Try in MuseScore 4.7.8, before building on it: the panel beside the score, reading a range and a clicked lyric, `setMetaTag` through save, reopen and MusicXML export, and opening the panel by `cmd`. Record the result in Decisions 3 and 4.
+- [x] 3.2 The add-on passes the languages with the score, and moves them along when bars change. The saved score gives them too. Unit tests in `playedScore.test.ts`, and a check in `plugin_test` that a passage is sung in its language.
+- [x] 3.3 The panel.
+- [x] 3.4 The voice's window: the languages in a line, and the button.
+- [x] 3.5 The installer, the workflow's check on a Mac, the plugin's readme and design (closes musescore-voices F.2).
 
 ## 4. From MuseScore to the app
 
-- [ ] 4.1 `readScore` takes the property from a `.mscz`, a `.mscx` and a MusicXML export. Unit tests on a file saved by MuseScore 4.7.8 with the panel's choices.
+- [x] 4.1 `readScore` takes the property from a `.mscz`, a `.mscx` and a MusicXML export. Unit tests, and a try with a `.mscz` and a MusicXML export that MuseScore 4.7.8 made from the panel's choices.
 
 ## 5. Manual checks (the user)
 

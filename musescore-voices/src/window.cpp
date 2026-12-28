@@ -196,8 +196,10 @@ public:
             context->drawString(shown, CRect(rect.left, rect.top + y, rect.right, rect.top + y + 20), kLeftText);
         };
         if (!m_languages.empty()) {
-            write("Language", 0, 13, m_colors.quiet);
-            write(m_languages.c_str(), 21, 15, m_colors.text);
+            // "Spanish (Latin America), with 2 changes" is too long for a line: the changes go above.
+            const size_t name = std::min(m_languages.find(", with "), m_languages.size());
+            write(("Language" + m_languages.substr(name)).c_str(), 0, 13, m_colors.quiet);
+            write(m_languages.substr(0, name).c_str(), 21, 15, m_colors.text);
         }
         setDirty(false);
     }

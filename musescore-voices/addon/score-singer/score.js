@@ -16,6 +16,19 @@ function nameOf(part) {
     return plain(part.longName || part.partName);
 }
 
+/// The open Lyrics languages panel's last sign of life, and whether it is asked to come to the front: one is enough.
+var panel = { seenAt: 0, isWanted: false };
+
+function isPanelOpen() {
+    return Date.now() - panel.seenAt < 1500;
+}
+
+/// A bar's number as printed, and 0 for a pickup bar, as in the score's MusicXML export and so in the app. (`no` counts
+/// from 0, whatever the API's documentation says, and has the bar's offset in it.)
+function numberOf(measure) {
+    return String(measure.no + (measure.irregular && !measure.prevMeasure ? 0 : 1));
+}
+
 /// A text without its fonts and styles, with the join between two syllables as the app writes it.
 function plain(text) {
     return String(text || "")

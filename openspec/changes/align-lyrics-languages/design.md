@@ -53,6 +53,13 @@ A window of the add-on (QML, `pluginType: "dialog"`), with MuseScore's own contr
 
 It opens from the Plugins menu, from a shortcut the user sets there, and from a button in a voice's window.
 
+Tried in MuseScore 4.7.8 on Linux: it stays beside the score, follows a range, a word and several words, and works by keyboard alone. What was found there:
+
+- MuseScore opens a second panel if it is asked twice, and closing one from the other closes both. So a panel that finds an open one closes itself and has that one come to the front.
+- `measure.no` counts from 0 with the bar's offset in it, though the API's documentation says from 1. The panel shows the printed number, and 0 for a pickup bar, as a MusicXML export and the app do.
+- A selection made by an add-on is only drawn after `endCmd`.
+- A part's own tab has only that part's music, so the panel says to go to the score's tab.
+
 - *In each voice's window:* languages are for the whole score, so four windows would show the same list. VSTGUI has no list with a search and nothing for a screen reader, and the user would rather not depend on that window ("I would also prefer not to rely on an external window to select the voice").
 - *Words by bar in the panel, as in the app:* the score is there already.
 
@@ -62,8 +69,8 @@ Choices are sung at once, since only the phrases they touch are sung again.
 
 One property (`scoreSingerLanguages`, JSON with a version) set with the plugin API's `setMetaTag`. MuseScore saves it in the file, shows it under File → Project properties, and writes it into a MusicXML export as `miscellaneous-field`. The app reads it from both. It never shows on the page.
 
-- **Not undone by Undo:** `setMetaTag` is outside MuseScore's undo, and doesn't mark the score as changed. So the panel has its own Undo, and a voice in the score asks MuseScore to save (`setDirty`, as for its part).
-- **Bars that are added or deleted:** the add-on compares the bars with those of its last pass and moves the places along. Without the add-on running they stay at their old numbers.
+- **Not undone by Undo:** `setMetaTag` is outside MuseScore's undo, and doesn't mark the score as changed. So the panel has its own Undo. For MuseScore to ask for a save, the panel hides and shows an element again in one command, which leaves the score as it was and one more step in MuseScore's Undo.
+- **Bars that are added or deleted:** the add-on compares the bars with those of its last pass and moves the places along, and back again when MuseScore undoes it. Without the add-on running they stay at their old numbers.
 - *In each voice's saved state:* the copies would have to agree, and a MusicXML export has none of them.
 - *Hidden texts in the score:* they move with the music and can be undone, but they fill the user's score with marks, and show in the editor.
 
@@ -75,6 +82,5 @@ The model, its rules and its JSON are one module in `src/lyricsLanguages/`, used
 
 ## Risks
 
-- `setMetaTag` and the selection are read by an add-on in a way not tried here yet: task 3.1.
 - A file whose bars were changed without the add-on has changes at the wrong bars. The list shows where each is, and pressing it selects the place.
 - What emulation can't show: dragging and pressing on real phones, VoiceOver and TalkBack in the words, and the panel on a Mac beside the user's own scores and sounds.

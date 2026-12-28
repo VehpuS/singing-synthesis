@@ -7,6 +7,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 import MuseScore 3.0
 import FileIO 3.0
 import Muse.Ui
@@ -46,10 +47,17 @@ MuseScore {
     property double lastPass: 0
 
     onRun: {
+        if (ScoreFile.isPanelOpen()) {
+            ScoreFile.panel.isWanted = true;
+            quit();
+            return;
+        }
         panel = new Rules.ScoreSinger.LanguagesPanel();
         follow();
         clock.start();
     }
+
+    Component.onDestruction: if (panel) ScoreFile.panel.seenAt = 0
 
     Timer {
         id: clock
@@ -61,6 +69,12 @@ MuseScore {
     // Reading the score, a few milliseconds at a time
 
     function follow() {
+        ScoreFile.panel.seenAt = Date.now();
+        if (ScoreFile.panel.isWanted) {
+            ScoreFile.panel.isWanted = false;
+            root.Window.window.raise();
+            root.Window.window.requestActivate();
+        }
         var score = curScore;
         if (!score) {
             problem = "Open a score to choose its languages.";
@@ -97,7 +111,7 @@ MuseScore {
     function startPass(score) {
         var next = { bars: [], end: 0, parts: [], lines: [], line: 0, tick: 0 };
         for (var measure = score.firstMeasure; measure; measure = measure.nextMeasure) {
-            next.bars.push({ number: String(measure.no + measure.noOffset), start: measure.tick.ticks });
+            next.bars.push({ number: ScoreFile.numberOf(measure), start: measure.tick.ticks });
             next.end = measure.tick.ticks + measure.ticks.ticks;
         }
         var parts = score.parts;
@@ -199,7 +213,10 @@ MuseScore {
         if (!score || !place) return;
         var end = score.lastMeasure.tick.ticks + score.lastMeasure.ticks.ticks;
         var first = score.parts[place.parts[0]], last = score.parts[place.parts[place.parts.length - 1]];
+        // Between these two MuseScore draws the score again, with what is selected.
+        score.startCmd();
         score.selection.selectRange(place.from, place.to === undefined ? end + 1 : place.to, first.startTrack / 4, last.endTrack / 4);
+        score.endCmd();
         follow();
     }
 
@@ -214,6 +231,8 @@ MuseScore {
         lastRead = "";
         lastPass = 0;
         show();
+        // The buttons are made anew, so the keyboard goes on from what was done, which a screen reader then says.
+        (view.canUndo ? undoButton : songButton).navigation.requestActive();
     }
 
     /// Has MuseScore ask to save the score. A property isn't a change to it, so this makes one that comes to nothing.
@@ -231,6 +250,13 @@ MuseScore {
         var isSong = picking === "song";
         picking = "";
         keep(isSong ? panel.singSongIn(language) : panel.sing(language));
+    }
+
+    /// Back to the button that opened the list, for the keyboard and a screen reader.
+    function stopPicking() {
+        var button = picking === "song" ? songButton : otherButton;
+        picking = "";
+        button.navigation.requestActive();
     }
 
     // The panel
@@ -259,13 +285,18 @@ MuseScore {
     StyledFlickable {
         id: page
         anchors.fill: parent
-        anchors.margins: root.margin
+        anchors.margins: root.margin - focusRing
         visible: root.problem === "" && root.view !== null && root.picking === ""
-        contentHeight: content.implicitHeight
+        contentHeight: content.implicitHeight + 2 * focusRing
+
+        /// Room for the outline of what the keyboard is on.
+        readonly property int focusRing: 4
 
         ColumnLayout {
             id: content
-            width: page.width
+            x: page.focusRing
+            y: page.focusRing
+            width: page.width - 2 * page.focusRing
             spacing: 12
 
             RowLayout {
@@ -274,6 +305,7 @@ MuseScore {
                 StyledTextLabel { text: "Song sung in" }
 
                 FlatButton {
+                    id: songButton
                     navigation.panel: NavigationPanel { name: "Song"; section: section; order: 1; direction: NavigationPanel.Both }
                     text: root.view ? root.view.song : ""
                     accessible.name: "Song sung in " + text + ". Change"
@@ -328,6 +360,7 @@ MuseScore {
                         choices: selectedContent.selected ? selectedContent.selected.parts : []
                         current: selectedContent.selected ? selectedContent.selected.partsValue : ""
                         navigationPanel: selectedNavigation
+                        firstRow: 0
                         onChosen: function(value) {
                             root.panel.choosePartsFor(value);
                             root.show();
@@ -338,6 +371,7 @@ MuseScore {
                         choices: selectedContent.selected ? selectedContent.selected.verses : []
                         current: selectedContent.selected ? selectedContent.selected.versesValue : ""
                         navigationPanel: selectedNavigation
+                        firstRow: 100
                         onChosen: function(value) {
                             root.panel.chooseVersesFor(value);
                             root.show();
@@ -359,7 +393,10 @@ MuseScore {
 
                             FlatButton {
                                 required property var modelData
+                                required property int index
                                 navigation.panel: selectedNavigation
+                                navigation.row: 200
+                                navigation.column: index
                                 text: modelData.name
                                 accessible.name: "Sing in " + text
                                 minWidth: 64
@@ -368,7 +405,10 @@ MuseScore {
                         }
 
                         FlatButton {
+                            id: otherButton
                             navigation.panel: selectedNavigation
+                            navigation.row: 200
+                            navigation.column: 100
                             text: "Other…"
                             accessible.name: "Sing in another language"
                             minWidth: 64
@@ -377,6 +417,8 @@ MuseScore {
 
                         FlatButton {
                             navigation.panel: selectedNavigation
+                            navigation.row: 200
+                            navigation.column: 101
                             text: "Automatic"
                             minWidth: 64
                             enabled: selectedContent.selected !== null && selectedContent.selected.canClear
@@ -409,15 +451,21 @@ MuseScore {
                 FlatButton {
                     visible: root.view !== null && root.view.canChangeInside
                     navigation.panel: messageNavigation
+                    navigation.row: 0
+                    navigation.column: 0
                     text: "Change them too"
                     minWidth: 64
                     onClicked: root.keep(root.panel.changeInside())
                 }
 
                 FlatButton {
+                    id: undoButton
                     visible: root.view !== null && root.view.canUndo
                     navigation.panel: messageNavigation
+                    navigation.row: 0
+                    navigation.column: 1
                     text: "Undo"
+                    accessible.name: root.view && root.view.message ? root.view.message + " Undo" : "Undo"
                     minWidth: 64
                     onClicked: root.keep(root.panel.undo())
                 }
@@ -455,6 +503,8 @@ MuseScore {
                         Layout.fillWidth: true
                         implicitHeight: Math.max(44, words.implicitHeight + 12)
                         navigation.panel: changesNavigation
+                        navigation.row: change.index
+                        navigation.column: 0
                         navigation.accessible.name: change.modelData.language + ", " + change.modelData.where
                         onClicked: root.select(change.index)
 
@@ -482,6 +532,8 @@ MuseScore {
 
                     FlatButton {
                         navigation.panel: changesNavigation
+                        navigation.row: change.index
+                        navigation.column: 1
                         icon: IconCode.DELETE_TANK
                         accessible.name: "Remove " + change.modelData.language + ", " + change.modelData.where
                         transparent: true
@@ -562,7 +614,7 @@ MuseScore {
             navigation.panel: pickerNavigation
             navigation.row: 1000
             text: "Cancel"
-            onClicked: root.picking = ""
+            onClicked: root.stopPicking()
         }
     }
 
@@ -572,6 +624,7 @@ MuseScore {
         property var choices: []
         property string current: ""
         property var navigationPanel: null
+        property int firstRow: 0
         signal chosen(string value)
         visible: choices.length > 0
         spacing: 6
@@ -581,8 +634,11 @@ MuseScore {
 
             RoundedRadioButton {
                 required property var modelData
+                required property int index
                 visible: list.choices.length > 1
                 navigation.panel: list.navigationPanel
+                navigation.row: list.firstRow + index
+                navigation.column: 0
                 text: modelData.label
                 checked: modelData.value === list.current
                 onToggled: list.chosen(modelData.value)

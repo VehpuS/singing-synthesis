@@ -73,7 +73,8 @@ MuseScore {
             }
             if (panelFile.exists()) {
                 panelFile.remove();
-                cmd("action://extensions/v1/score-singer/languages.qml?action=main");
+                if (ScoreFile.isPanelOpen()) ScoreFile.panel.isWanted = true;
+                else cmd("action://extensions/v1/score-singer/languages.qml?action=main");
             }
             var isDone = true;
             try {

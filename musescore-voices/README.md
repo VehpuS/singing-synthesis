@@ -53,7 +53,7 @@ The language is guessed from the letters: Hebrew, Russian or Japanese lyrics are
 
 A choice for bars is for the parts you selected, or for all of them. Clicking a word offers the other parts that sing it at the same time. The smallest place counts: a word's language, then its bars', then its part's, then the song's.
 
-The panel lists the changes. Press one to select its place in the score, and ✕ to remove it. It has its own **Undo**: MuseScore's Undo doesn't take a language back.
+The panel lists the changes. Press one to select its place in the score, and its bin to remove it. It has its own **Undo**: MuseScore's Undo doesn't take a language back.
 
 The languages are saved in the score (**File**, **Project properties**, `scoreSingerLanguages`) and add nothing to its pages. They stay with their bars when you add or delete some, and [the app](https://vehpus.github.io/singing-synthesis/) finds them in a MuseScore file or a MusicXML export.
 
