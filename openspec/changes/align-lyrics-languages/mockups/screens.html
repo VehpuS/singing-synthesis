@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lyrics languages mock-up</title>
+<meta name="claude:search" content="A clickable mock-up of one way to choose the languages a song's lyrics are sung in, drawn twice: as a dialog in the Score Singer web app and as a small panel beside a score in MuseScore Studio. Select bars or words, pick a language, and see the list of changes. Switches show phone, sideways and desktop sizes, light or dark, and a song with two verses. A design to review before it is built.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10111b);--ink:light-dark(#161826,#e9e9ed);--sub:light-dark(#4a4d5c,#b2b6ca);--rule:light-dark(#cfd3e5,#3f424d);--band:light-dark(#5b4fa8,#2b2741);--band2:light-dark(#dfe6ef,#1b2430);--ac:light-dark(#5b4fa8,#b5abfc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+h1{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 12px;letter-spacing:-.02em}
+h2{font-size:26px;line-height:1.15;margin:0 0 6px;letter-spacing:-.01em}
+h3{font-size:17px;margin:0 0 4px}p{margin:0}
+.in{max-width:1180px;margin-inline:auto;padding-inline:16px}
+.top{padding-block:32px 24px}.top p,.sec p{color:var(--sub);max-width:68ch}
+.band{background:var(--band);color:#fff;padding-block:28px 32px}.band.two{background:var(--band2);color:var(--ink)}
+.band p{max-width:68ch}
+.tog{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0}
+.tog fieldset{border:0;margin:0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.tog button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer}
+.tog button[aria-pressed=true]{background:#fff;color:#161826;border-color:#fff}
+.two .tog button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--foc,#7a6ee0);outline-offset:2px}.band .tog button:focus-visible{outline-color:currentColor}
+
+/* The app: colors from src/theme/tokens.ts */
+.app{--b:light-dark(#f4f4f8,#161826);--s:light-dark(#fff,#232532);--t:light-dark(#161826,#e9e9ed);--m:light-dark(#4a4d5c,#b2b6ca);--a:light-dark(#5b4fa8,#b5abfc);--o:light-dark(#fff,#161826);--n:light-dark(#ebe8fb,#3a3363);--k:#75798c;--l:light-dark(#cfd3e5,#3f424d);--foc:var(--a);
+background:var(--b);color:var(--t);border-radius:16px;overflow:hidden;position:relative;margin-inline:auto;container-type:size;box-shadow:0 18px 50px #0006;font-size:16px;line-height:1.45}
+.app.phone{width:min(390px,100%);height:800px}.app.side{width:min(844px,100%);height:390px}.app.desk{width:100%;height:700px}
+.app button,.app select,.app input{font:inherit;color:inherit}
+.page{height:100%;display:flex;flex-direction:column}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--s);border-bottom:1px solid var(--l);min-height:56px}.bar b{font-size:18px}
+.parts{flex:1;overflow:auto;padding:14px;display:grid;gap:10px;align-content:start;width:100%;max-width:760px;margin-inline:auto}
+.lrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;color:var(--m);font-size:15px}.lrow strong{color:var(--t);font-weight:500}
+.txt{background:none;border:0;color:var(--a)!important;font-weight:600!important;min-height:44px;padding:0 8px;border-radius:8px;cursor:pointer}
+.card{background:var(--s);border-radius:12px;padding:10px 12px;box-shadow:0 1px 3px #0003;display:grid;gap:2px;position:relative}
+.card>div{display:flex;align-items:center;gap:8px}.card .g{flex:1}.card small{color:var(--m)}
+.dots{width:44px;height:44px;border:0;background:none;border-radius:22px;cursor:pointer;font-size:22px!important}
+.card>.menu{position:absolute;right:10px;top:52px;z-index:3;gap:0;background:var(--s);border:1px solid var(--l);border-radius:8px;box-shadow:0 8px 24px #0005;padding:6px 0;display:grid;align-items:stretch;width:250px}
+.menu button{border:0;background:none;text-align:start;padding:8px 16px;min-height:48px;cursor:pointer}.menu button:hover{background:var(--n)}.menu small{display:block;color:var(--m)}
+.play{background:var(--s);border-top:1px solid var(--l);padding:8px;text-align:center}.play span{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--a);color:var(--o)}
+.scrim{position:absolute;inset:0;background:#0007;display:flex;align-items:center;justify-content:center;z-index:5}
+.dlg{background:var(--s);width:100%;height:100%;display:flex;flex-direction:column;min-height:0}
+.dh{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 18px;border-bottom:1px solid var(--l);min-height:56px}.dh h3{flex:1;font-size:20px;margin:0;font-weight:500}
+.pri{background:var(--a);color:var(--o)!important;border:0;border-radius:8px;min-height:44px;padding:0 18px;font-weight:600!important;cursor:pointer}
+.db{flex:1;min-height:0;overflow:auto;padding:12px 18px 18px;display:grid;gap:16px;align-content:start}
+.sum{display:grid;gap:12px;align-content:start}
+.pick{min-height:44px;border:1px solid var(--k);border-radius:8px;background:none;padding:0 12px;cursor:pointer;font-weight:500!important}.pick::after{content:"▾";margin-inline-start:8px;color:var(--a)}
+.mainl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.h{font-size:14px;color:var(--m);margin:0 0 4px;font-weight:500}
+.chg{list-style:none;margin:0;padding:0;border-top:1px solid var(--l)}
+.chg li{display:flex;align-items:center;border-bottom:1px solid var(--l)}
+.chg li>button:first-child{flex:1;text-align:start;background:none;border:0;padding:6px 4px;min-height:48px;cursor:pointer;line-height:1.3}
+.chg small{color:var(--m);display:block;font-size:14px}.x{width:44px;height:44px;border:0;background:none;cursor:pointer;border-radius:22px;font-size:18px!important;flex:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end}.tools label{display:grid;gap:2px;font-size:13px;color:var(--m)}
+.tools select,.tools input{height:44px;border:1px solid var(--k);border-radius:8px;background:var(--s);color:var(--t);padding:0 8px;font-size:16px}.tools select{appearance:none;-webkit-appearance:none;padding-inline-end:28px;background:linear-gradient(45deg,#0000 50%,var(--a) 50%) no-repeat right 15px center/6px 6px,linear-gradient(-45deg,#0000 50%,var(--a) 50%) no-repeat right 9px center/6px 6px}.tools input{width:58px;text-align:center}
+.tools .rg{display:flex;gap:6px;align-items:center;color:var(--t)}
+.wds{display:flex;flex-wrap:wrap;gap:8px 6px}
+.b{border:1px solid var(--l);border-radius:10px;padding:0 4px 4px;display:grid;align-content:start}
+.b.f{background:var(--n)}
+.bn{display:flex;gap:8px;align-items:center;border:0;background:none;min-height:44px;padding:0 8px;cursor:pointer;color:var(--m)!important;font-size:14px!important;text-align:start;border-radius:8px}.bn b{color:var(--t);font-weight:600}
+.b .r{display:flex;flex-wrap:wrap;gap:2px}
+.w{border:0;background:none;border-radius:8px;min-height:44px;min-width:44px;padding:2px 8px;cursor:pointer;display:grid;align-content:center;justify-items:center;line-height:1.2;font-size:17px!important}
+.w small{font-size:13px;color:var(--m)}.w.f{background:var(--n)}
+.bn[aria-pressed=true],.w[aria-pressed=true]{background:var(--a);color:var(--o)!important}.w[aria-pressed=true] small,.bn[aria-pressed=true] b{color:var(--o)}
+.sel{flex:none;border-top:1px solid var(--l);padding:10px 18px 14px;display:grid;gap:10px;background:var(--s)}
+.st{display:flex;align-items:center;gap:8px}.st b{flex:1;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg>div{display:inline-flex;border:1px solid var(--k);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-inline-start:1px solid var(--l);background:none;min-height:44px;padding:0 12px;cursor:pointer;font-size:15px}.seg button:first-child{border-inline-start:0}.seg button[aria-pressed=true]{background:var(--n);font-weight:600;box-shadow:inset 0 -3px var(--a)}.seg button:focus-visible{outline-offset:-3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;border-radius:22px;border:1px solid var(--k);background:none;padding:0 16px;cursor:pointer}.chips button:hover{background:var(--n)}
+.say{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:44px;color:var(--m);font-size:15px}
+.hint{color:var(--m);font-size:15px}
+.sheet{position:absolute;inset:0;z-index:8;background:#0007;display:flex;align-items:center;justify-content:center}
+.sheet>div{background:var(--s);color:var(--t);border-radius:12px;width:min(360px,94%);height:min(480px,94%);display:flex;flex-direction:column;padding:14px;gap:10px}
+.sheet h3{font-size:18px;margin:0}.sheet input{height:44px;border:1px solid var(--k);border-radius:8px;background:none;padding:0 12px;font:inherit;color:inherit}
+.sheet ul{list-style:none;margin:0;padding:0;overflow:auto;flex:1}.sheet li button{width:100%;min-height:44px;text-align:start;border:0;background:none;padding:0 10px;cursor:pointer;border-radius:6px;font:inherit;color:inherit}.sheet li button:hover{background:var(--n)}
+@container (min-width:640px){.db{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);grid-template-rows:auto;gap:0 24px;padding-block:0;overflow:hidden;align-content:stretch}.db>*{overflow:auto;padding-block:12px;max-height:100%}.db .lyr{order:-1}.sel{padding-block:8px 10px;grid-template-columns:auto 1fr;gap:6px 18px}.sel .st{grid-column:1/-1}}
+@container (min-width:640px) and (max-height:500px){.dlg{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1.35fr) minmax(0,1fr)}.dh{grid-column:1/-1}.db{grid-column:1/-1}.sel{grid-column:1/-1}.picking .db{grid-column:1;grid-template-columns:minmax(0,1fr)}.picking .sum{display:none}.picking .sel{grid-column:2;border-top:0;border-inline-start:1px solid var(--l);overflow:auto;grid-template-columns:minmax(0,1fr);align-content:start}}
+@container (min-width:900px){.dlg{width:min(980px,94%);height:min(640px,94%);border-radius:14px;overflow:hidden}}
+
+/* MuseScore */
+.ms{--b:light-dark(#f5f5f6,#2d2d30);--s:light-dark(#fff,#26272b);--t:light-dark(#111431,#ebebeb);--m:light-dark(#4d5166,#bfc1c9);--a:light-dark(#1f6fb5,#70aeec);--o:light-dark(#fff,#10202e);--n:light-dark(#dcebfa,#2d4a63);--k:light-dark(#8a90a1,#7c808c);--l:light-dark(#d5d8e0,#45464d);--foc:var(--a);background:var(--b);color:var(--t);border-radius:10px;overflow:hidden;box-shadow:0 18px 50px #0004;font-size:14px;position:relative}
+.ms button,.ms input{font:inherit;color:inherit}
+.mb{display:flex;gap:18px;padding:9px 16px;border-bottom:1px solid var(--l);flex-wrap:wrap}.mb b{background:var(--n);border-radius:3px;padding:0 6px;margin:0 -6px;font-weight:500}
+.desk2{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:18px;background:light-dark(#bcc1ce,#4a4f5c);padding:18px;align-items:start}
+.pap{background:#fff;color:#111;overflow-x:auto;touch-action:pan-x pan-y}.pap svg{display:block;width:100%;min-width:560px;user-select:none;-webkit-user-select:none}
+.pap .bx{fill:transparent;cursor:pointer}.pap .bx.on{fill:#70aeec55}.pap text.ly{cursor:pointer;font-family:Georgia,serif}.pap text.on{fill:#0a62b0;font-weight:700}
+.pan{background:var(--b);border-radius:10px;box-shadow:0 10px 32px #0006;overflow:hidden;position:relative}
+.ttl{background:var(--l);text-align:center;font-size:13px;padding:6px;position:relative}.ttl::before{content:"";position:absolute;left:12px;top:10px;width:11px;height:11px;border-radius:50%;background:#ff5f57;box-shadow:18px 0 #febc2e,36px 0 #28c840}
+.pi{padding:14px 16px 16px;display:grid;gap:14px;font-size:15px}
+.pan .pick,.pan .chips button,.pan .seg button{min-height:36px;border-radius:4px}.pan .seg>div{border-radius:4px}.pan .pick{border-color:var(--k)}
+.selm{background:var(--s);border:1px solid var(--l);border-radius:6px;padding:12px;display:grid;gap:10px}
+.pan .chg li>button:first-child{min-height:44px}.pan .x{width:36px;height:36px}.pan .sheet>div{height:94%}
+.vw{width:min(400px,100%);background:light-dark(#f4f4f8,#161826);color:light-dark(#161826,#e9e9ed);border-radius:10px;overflow:hidden;box-shadow:0 10px 30px #0004;border:1px solid var(--rule)}
+.vw .ttl{background:light-dark(#cfd3e5,#3f424d)}.vw>div:last-child{padding:16px 20px 20px;display:grid;gap:12px;font-size:15px}.vw .bxs{border:1px solid #75798c;border-radius:8px;background:light-dark(#fff,#232532);padding:10px 12px}.vw small{color:light-dark(#4a4d5c,#b2b6ca);font-size:13px}
+.vw .ln{display:flex;align-items:center;gap:10px}.vw .ln span{flex:1}.vw .ln button{font:inherit;min-height:44px;border:1px solid #75798c;border-radius:8px;background:none;color:light-dark(#5b4fa8,#b5abfc);font-weight:600;padding:0 14px;cursor:pointer}
+@media(max-width:980px){.desk2{grid-template-columns:minmax(0,1fr);padding:12px}.pan{width:min(360px,100%);margin-inline:auto}}
+
+.sec{padding-block:36px}
+.win{display:grid;gap:6px;margin:16px 0 0;padding:0;list-style:none}.win li{background:var(--ac);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:600}.win span{font-weight:400}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 40px;margin-top:18px}.cols>div{border-top:2px solid var(--ac);padding-top:12px}
+</style>
+</head>
+<body>
+<header class="top in"><h1>Choosing the languages lyrics are sung in</h1>
+<p>The same steps in the app and in MuseScore: select bars or words, pick a language, and see it in the list of changes. Everything below works, so try it. The song is a made-up sample.</p></header>
+
+<section class="band"><div class="in"><h2>In the app</h2>
+<p>One “Lyrics languages” dialog takes the place of the three there are now. Tap a bar’s number for the whole bar or a word for just that word, then tap a second one to take in everything between.</p>
+<div class="tog" id="at"></div></div>
+<div class="in"><div class="app desk" id="app"></div></div></section>
+
+<section class="band two"><div class="in"><h2>In MuseScore</h2>
+<p>The score is where you select, as you do for anything else: drag over bars, or click a word. A small panel follows your selection. It opens from Plugins, from a shortcut you set, or from a voice’s window.</p>
+<div class="tog" id="mt"></div></div>
+<div class="in"><div class="ms"><div class="mb"><span>File</span><span>Edit</span><span>View</span><span>Add</span><span>Format</span><span>Tools</span><b>Plugins</b><span>Help</span></div>
+<div class="desk2"><div class="pap" id="pap"></div><div class="pan" id="pan"></div></div></div></div></section>
+
+<section class="sec in"><h2>In the voice’s window</h2><p>The window that MuseScore opens from the mixer stays as it is, with one new line. You never have to use it.</p>
+<div style="margin-top:18px"><div class="vw"><div class="ttl">Score Singer</div><div><div><small>Part it sings</small><div class="bxs">Soprano</div></div><div class="bxs">Can-ta el mar en la ma-ña-na</div><div class="ln"><span><small>Language</small><br><span id="vwl"></span></span><button id="vwb">Languages…</button></div></div></div></div></section>
+
+<section class="sec in" style="padding-top:0"><h2>When choices overlap, the smallest place wins</h2>
+<ol class="win"><li style="width:100%">Words you selected</li><li style="width:88%">Bars <span>(one part before all parts)</span></li><li style="width:76%">A whole part</li><li style="width:64%">The song</li></ol>
+<div class="cols"><div><h3>Another alphabet still sorts itself out</h3><p>A Hebrew word in a Spanish line is sung in Hebrew without being told, as today.</p></div>
+<div><h3>Choices stay with the notes</h3><p>Change a word and its place keeps its language. Repeats need it only once. In MuseScore, bars you add or delete move the choices along.</p></div>
+<div><h3>MuseScore’s choices reach the app</h3><p>They are saved in the score’s own properties, so the app finds them in a MuseScore file or a MusicXML export. Nothing is added to the page you print.</p></div></div></section>
+
+<script>
+{
+const L={af:'Afrikaans',ar:'Arabic',eu:'Basque',ca:'Catalan',cmn:'Chinese (Mandarin)',hr:'Croatian',cs:'Czech',da:'Danish',nl:'Dutch',en:'English',eo:'Esperanto',et:'Estonian',fi:'Finnish',fr:'French',de:'German',el:'Greek',he:'Hebrew',hi:'Hindi',hu:'Hungarian',is:'Icelandic',id:'Indonesian',ga:'Irish',it:'Italian',ja:'Japanese',ko:'Korean',la:'Latin',lv:'Latvian',lt:'Lithuanian',nb:'Norwegian',pl:'Polish',pt:'Portuguese',ro:'Romanian',ru:'Russian',sr:'Serbian',es:'Spanish',sw:'Swahili',sv:'Swedish',tr:'Turkish',uk:'Ukrainian',vi:'Vietnamese',cy:'Welsh'};
+const PARTS=['Soprano','Alto','Tenor','Bass'],ALL=[0,1,2,3],BARS=8;
+const split=s=>s.split('|').map(b=>b.trim().split(' '));
+const v1=split('Can-ta el|mar en la|ma-ña-na,|can-ta.|Sin-ge, mein|Herz, heu-te.|Can-ta, my|love, שלום');
+const b1=split('Mar,|mar en la|ma-ña-na,|can-ta.|Sin-ge,|Herz, heu-te.|Can-ta,|love, שלום');
+const v2=split('Sing with the|sea in the|mor-ning,|sing now.|Sing now, my|heart, to-day.|Sing now, my|love, שלום');
+const b2=split('Sing,|sea in the|mor-ning,|sing now.|Sing now,|heart, to-day.|Sing now,|love, שלום');
+const SONG=[[v1,v1,v1,b1],[v2,v2,v2,b2]];
+let verses=1;
+const $=i=>document.getElementById(i);
+const make=o=>Object.assign({main:'es',guessed:false,rules:[],sel:null,parts:null,both:true,say:null,past:[],pick:null},o);
+const app=make({view:'desk',dark:null,open:true,part:0,verse:0,rules:[{k:'bars',from:[4,0],to:[5,9],parts:ALL,v:null,lang:'de'}],sel:{k:'words',from:[6,1],to:[7,0]},menu:null});
+const ms=make({verse:0,part:0,sel:{k:'bars',from:[4,0],to:[5,9]},sp:ALL});
+
+// The rules
+const cmp=(a,b)=>a[0]-b[0]||a[1]-b[1];
+const covers=(r,at)=>r.k==='part'||(cmp(r.from,at)<=0&&cmp(at,r.to)<=0);
+const langAt=(s,p,v,b,i)=>{let best=null,top=-1;
+  for(const r of s.rules){if(!r.parts.includes(p)||(r.v!==null&&r.v!==v)||!covers(r,[b,i]))continue;
+    const n={words:3,bars:2,part:1}[r.k]+(r.parts.length<4?.5:0)+(r.v!==null?.25:0);if(n>=top){top=n;best=r}}
+  const he=/[\u0590-\u05ff]/.test(SONG[v][p][b][i]);
+  if(best&&(best.k==='words'||!he))return best.lang;return he?'he':best?best.lang:s.main};
+const wordsIn=(sel,p,v)=>{const o=[];SONG[v][p].forEach((ws,b)=>ws.forEach((w,i)=>{if(cmp(sel.from,[b,i])<=0&&cmp([b,i],sel.to)<=0)o.push([w,b,i])}));return o};
+const isAll=sel=>sel.k==='bars'&&sel.from[0]===0&&sel.to[0]===BARS-1;
+const inside=(arr,all)=>arr.every(x=>all.includes(x));
+const bars=(a,b)=>a===b?`Bar ${a+1}`:`Bars ${a+1} to ${b+1}`;
+const where=(sel,p,v,ps=ALL)=>isAll(sel)?(ps.length<4?'Whole part':'Whole song'):sel.k==='bars'?bars(sel.from[0],sel.to[0]):`“${wordsIn(sel,p,v).map(x=>x[0].replace(/[-.,]/g,'')).join(' ')}”, ${bars(sel.from[0],sel.to[0]).toLowerCase()}`;
+const who=ps=>ps.length===4?'All parts':ps.map(p=>PARTS[p]).join(', ');
+const keep=s=>s.past.push(JSON.stringify([s.main,s.guessed,s.rules]));
+const undo=s=>{[s.main,s.guessed,s.rules]=JSON.parse(s.past.pop());s.say=null};
+const setLang=(s,sel,ps,v,lang)=>{keep(s);
+  const k=sel.k==='words'?'words':isAll(sel)?'part':'bars';
+  if(k==='part'&&ps.length===4&&v===null&&lang){s.main=lang;s.guessed=false;s.say={t:`The song is sung in ${L[lang]}.`};return}
+  const next=[];
+  for(const r of s.rules){
+    if(r.k!==k||!inside(r.parts,ps)||(v!==null&&r.v!==v)){next.push(r);continue}
+    if(k==='part')continue;
+    if(cmp(r.to,sel.from)<0||cmp(sel.to,r.from)<0){next.push(r);continue}
+    if(k==='bars'){if(r.from[0]<sel.from[0])next.push({...r,to:[sel.from[0]-1,9]});if(r.to[0]>sel.to[0])next.push({...r,from:[sel.to[0]+1,0]})}
+  }
+  if(lang)next.push({k,from:sel.from,to:sel.to,parts:ps,v,lang});
+  s.rules=next.sort((a,b)=>cmp(a.from,b.from));
+  const kept=k==='words'||!lang?[]:s.rules.filter(r=>r.k==='words'&&cmp(sel.from,r.from)<=0&&cmp(r.to,sel.to)<=0&&r.parts.some(p=>ps.includes(p))&&r.lang!==lang);
+  s.say={t:`${where(sel,ps[0],v||0,ps)}: ${lang?L[lang]:'automatic'}.`+(kept.length?` ${kept.length===1?'Words inside that you chose keep':kept.length+' choices inside keep'} their language.`:''),kept}};
+const samePlace=(sel,p,v)=>ALL.filter(q=>q===p||wordsIn(sel,p,v).every(([w,b,i])=>SONG[v][q][b][i]===w));
+const used=s=>{const o=[s.main];s.rules.forEach(r=>o.includes(r.lang)||o.push(r.lang));for(const l of ['en','he','de','es'])if(o.length<4&&!o.includes(l))o.push(l);return o.slice(0,5)};
+const sumUp=s=>`${L[s.main]}${s.rules.length?`, with ${s.rules.length} ${s.rules.length>1?'changes':'change'}`:''}`;
+
+// Pieces both share
+const press=(id,on,t)=>`<button type="button" id="${id}" aria-pressed="${on}">${t}</button>`;
+const changes=(s,x)=>`<div><h4 class="h">Changes</h4>${s.rules.length?`<ul class="chg">${s.rules.map((r,i)=>{const w=r.k==='part'?'Whole part':where(r,r.parts[0],r.v||0);return `<li><button type="button" data-${x}go="${i}">${L[r.lang]}<small>${w} · ${who(r.parts)}${verses>1&&r.v!==null?` · Verse ${r.v+1}`:''}</small></button><button type="button" class="x" data-${x}rm="${i}" aria-label="Remove ${L[r.lang]}, ${w}">✕</button></li>`}).join('')}</ul>`:`<p class="hint">None yet.</p>`}</div>`;
+const mainRow=(s,x)=>`<div class="mainl"><span>Song sung in</span><button type="button" class="pick" id="${x}main">${L[s.main]}</button>${s.guessed?'<span class="hint">guessed from the lyrics</span>':''}</div>`;
+const say=(s,x)=>`<div class="say" role="status">${s.say?`<span>${s.say.t}</span>${s.say.kept&&s.say.kept.length?`<button type="button" class="txt" id="${x}too">Change them too</button>`:''}${s.past.length?`<button type="button" class="txt" id="${x}undo">Undo</button>`:''}`:''}</div>`;
+const chips=(s,x)=>`<div><div class="h" id="${x}si">Sing in</div><div class="chips" role="group" aria-labelledby="${x}si">${used(s).map(l=>`<button type="button" data-${x}l="${l}">${L[l]}</button>`).join('')}<button type="button" id="${x}other">Other…</button><button type="button" data-${x}l="">Automatic</button></div></div>`;
+const forRow=(x,opts,n,vv)=>`<div><div class="h">For</div><div class="seg"><div role="group" aria-label="Parts">${opts.map(([t],i)=>press(`${x}p${i}`,i===n,t)).join('')}</div>${verses>1?`<div role="group" aria-label="Verses">${press(x+'v0',vv,'Both verses')}${press(x+'v1',!vv,`Verse ${(x==='a'?app:ms).verse+1}`)}</div>`:''}</div></div>`;
+const sheet=(s,x)=>s.pick?`<div class="sheet"><div role="dialog" aria-label="Choose a language"><h3>${s.pick==='main'?'Song’s language':'Sing it in'}</h3><input id="${x}q" placeholder="Search languages" aria-label="Search languages"><ul id="${x}ls"></ul><button type="button" class="txt" id="${x}pc">Cancel</button></div></div>`:'';
+const fill=x=>{const q=$(x+'q').value.trim().toLowerCase();$(x+'ls').innerHTML=Object.keys(L).filter(l=>L[l].toLowerCase().includes(q)).map(l=>`<li><button type="button" data-${x}pl="${l}">${L[l]}</button></li>`).join('')||'<li class="hint">No language matches.</li>'};
+
+// The app
+const appParts=()=>app.sel.k==='words'?[[`${PARTS[app.part]} only`,[app.part]],['Same words in every part',samePlace(app.sel,app.part,app.verse)]]:[['All parts',ALL],[`${PARTS[app.part]} only`,[app.part]]];
+const drawApp=()=>{const s=app,v=s.verse=Math.min(s.verse,verses-1),on=(b,i)=>s.sel&&cmp(s.sel.from,[b,i])<=0&&cmp([b,i],s.sel.to)<=0;
+  const f=$('app'),scroll=f.querySelector('.lyr')?.scrollTop||0,sc2=f.querySelector('.db')?.scrollTop||0;f.className='app '+s.view;f.style.colorScheme=s.dark===null?'':s.dark?'dark':'light';
+  const lyr=SONG[v][s.part].map((ws,b)=>{const ls=ws.map((_,i)=>langAt(s,s.part,v,b,i)),one=ls.every(l=>l===ls[0])&&ls[0]!==s.main,bon=s.sel&&s.sel.k==='bars'&&on(b,0);
+    return `<div class="b ${one?'f':''}" role="group" aria-label="Bar ${b+1}"><button type="button" class="bn" id="ab${b}" aria-pressed="${!!bon}" aria-label="Bar ${b+1}${one?', '+L[ls[0]]:''}"><b>${b+1}</b>${one?L[ls[0]]:''}</button><div class="r">${ws.map((w,i)=>`<button type="button" class="w ${!one&&ls[i]!==s.main?'f':''}" id="aw${b}-${i}" aria-pressed="${!!on(b,i)}" aria-label="${w.replace(/-/g,'')}, bar ${b+1}, ${L[ls[i]]}"><span dir="auto">${w}</span>${!one&&ls[i]!==s.main?`<small>${L[ls[i]]}</small>`:''}</button>`).join('')}</div></div>`}).join('');
+  let bar;
+  if(s.sel){const o=appParts(),n=s.parts??0;bar=`<div class="sel"><div class="st"><b>${where(s.sel,s.part,v,o[n][1])}</b><button type="button" class="x" id="aclr" aria-label="Clear the selection">✕</button></div>${forRow('a',o,n,s.both)}${chips(s,'a')}</div>`}
+  else bar=`<div class="sel" style="display:block">${s.say?say(s,'a'):'<p class="hint">Tap a bar’s number or a word to change its language.</p>'}</div>`;
+  f.innerHTML=`<div class="page" ${s.open?'inert':''}><div class="bar"><b>Score Singer</b></div><div class="parts"><div class="lrow"><span>Sung in <strong>${sumUp(s)}</strong></span><button type="button" class="txt" id="aopen">Lyrics languages</button></div>${PARTS.map((p,i)=>`<div class="card"><div><b>${p}</b><span class="g"></span><small>Air</small><button type="button" class="dots" data-dots="${i}" aria-label="More actions for ${p}" aria-expanded="${s.menu===i}">⋮</button></div><small>${SONG[0][i].slice(0,3).flat().join(' ')}…</small>${s.menu===i?`<div class="menu"><button type="button" data-m="close">Edit lyrics</button><button type="button" data-mp="${i}">Lyrics languages<small>${sumUp(s)}</small></button><button type="button" data-m="close">Download audio (.wav)</button></div>`:''}</div>`).join('')}</div><div class="play"><span>▶</span></div></div>
+  ${s.open?`<div class="scrim"><div class="dlg ${s.sel?'picking':''}" role="dialog" aria-label="Lyrics languages"><div class="dh"><h3>Lyrics languages</h3><button type="button" class="txt" id="acan">Cancel</button><button type="button" class="pri" id="adone">Done</button></div>
+  <div class="db"><div class="sum">${mainRow(s,'a')}${changes(s,'a')}</div><div class="lyr"><div class="tools" style="margin-bottom:12px"><label>Lyrics of<select id="apart">${PARTS.map((p,i)=>`<option value="${i}" ${i===s.part?'selected':''}>${p}</option>`).join('')}</select></label>${verses>1?`<label>Verse<select id="averse">${[0,1].map(i=>`<option value="${i}" ${i===v?'selected':''}>${i+1}</option>`).join('')}</select></label>`:''}<label>Bars<span class="rg"><input id="afrom" inputmode="numeric" aria-label="From bar" value="${s.sel?s.sel.from[0]+1:''}">to<input id="ato" inputmode="numeric" aria-label="To bar" value="${s.sel?s.sel.to[0]+1:''}"></span></label><button type="button" class="txt" id="aall">Select all</button></div><div class="wds">${lyr}</div></div></div>${bar}</div></div>`:''}${sheet(s,'a')}`;
+  const l=f.querySelector('.lyr');if(l)l.scrollTop=scroll;const d=f.querySelector('.db');if(d)d.scrollTop=sc2;if(s.pick)fill('a');
+  $('at').innerHTML=`<fieldset><legend>Screen</legend>${[['phone','Phone'],['side','Phone sideways'],['desk','Desktop']].map(([k,t])=>press('av-'+k,s.view===k,t)).join('')}</fieldset><fieldset><legend>Colors</legend>${press('ad0',s.dark===false,'Light')}${press('ad1',s.dark===true,'Dark')}</fieldset><fieldset><legend>Song</legend>${press('ver1',verses===1,'One verse')}${press('ver2',verses===2,'Two verses')}</fieldset>`};
+const extend=(k,at,end)=>{const o=app.sel;app.say=null;app.parts=null;app.both=k==='bars';
+  if(o&&o.k===k&&o.fresh&&cmp(o.from,at)!==0)app.sel=cmp(at,o.from)<0?{k,from:at,to:o.to}:{k,from:o.from,to:end};
+  else if(o&&o.k===k&&cmp(o.from,at)===0&&cmp(o.to,end)===0)app.sel=null;
+  else app.sel={k,from:at,to:end,fresh:true}};
+const draws={a:()=>{const id=document.activeElement?.id;drawApp();id&&$(id)?.focus({preventScroll:true})},m:()=>{const id=document.activeElement?.id;drawMs();id&&$(id)?.focus({preventScroll:true})}};
+let before=null;
+const openApp=()=>{before=JSON.stringify([app.main,app.guessed,app.rules]);app.open=true;app.menu=null;app.sel=null;app.say=null;app.past=[]};
+before=JSON.stringify([app.main,app.guessed,app.rules]);
+
+// What both do on a press; true when it was theirs
+const both=(s,x,t,act)=>{const d=t.dataset,id=t.id;
+  if(x+'rm' in d){keep(s);const r=s.rules.splice(+d[x+'rm'],1)[0];s.say={t:`${L[r.lang]} removed.`};s.sel=x==='a'?null:s.sel}
+  else if(x+'l' in d)act(d[x+'l']||null);
+  else if(x+'pl' in d){const l=d[x+'pl'];if(s.pick==='main'){keep(s);s.main=l;s.guessed=false;s.say={t:`The song is sung in ${L[l]}.`}}else act(l);s.pick=null}
+  else if(id===x+'other')s.pick='sel';else if(id===x+'main')s.pick='main';else if(id===x+'pc')s.pick=null;
+  else if(id===x+'undo')undo(s);
+  else if(id===x+'too'){const k=s.say.kept;s.rules=s.rules.filter(r=>!k.includes(r));s.say={t:'Done.'}}
+  else if(id===x+'v0')s.both=true;else if(id===x+'v1')s.both=false;
+  else return false;if(s.pick===null&&s.say&&x==='a'&&(x+'pl' in d)&&s.sel)s.say=null;return true};
+$('app').onclick=e=>{const t=e.target.closest('button');if(!t)return;const s=app,d=t.dataset,id=t.id;
+  const act=l=>{setLang(s,{k:s.sel.k,from:s.sel.from,to:s.sel.to},appParts()[s.parts??0][1],verses>1&&!s.both?s.verse:null,l);s.sel=null;s.parts=null};
+  if(both(s,'a',t,act)){}
+  else if('ago' in d){const r=s.rules[+d.ago];s.part=r.parts.includes(s.part)?s.part:r.parts[0];if(r.v!==null)s.verse=r.v;s.sel=r.k==='part'?{k:'bars',from:[0,0],to:[BARS-1,9]}:{k:r.k,from:r.from,to:r.to};s.parts=r.k==='words'?(r.parts.length>1?1:0):(r.parts.length===4?0:1);s.both=r.v===null}
+  else if(id.startsWith('ab')&&t.classList.contains('bn'))extend('bars',[+id.slice(2),0],[+id.slice(2),9]);
+  else if(id.startsWith('aw')){const [b,i]=id.slice(2).split('-').map(Number);extend('words',[b,i],[b,i])}
+  else if(id==='ap0'||id==='ap1')s.parts=+id[2];
+  else if(id==='aclr')s.sel=null;else if(id==='aall'){s.sel={k:'bars',from:[0,0],to:[BARS-1,9]};s.parts=null;s.both=true}
+  else if(id==='aopen')openApp();else if(id==='adone'){s.open=false}else if(id==='acan'){[s.main,s.guessed,s.rules]=JSON.parse(before);s.open=false}
+  else if('dots' in d)s.menu=s.menu===+d.dots?null:+d.dots;else if('mp' in d){const p=+d.mp;openApp();s.part=p}else if('m' in d)s.menu=null;
+  draws.a();if(id==='aother'||id==='amain')$('aq')?.focus({preventScroll:true})};
+$('app').onchange=e=>{const i=e.target.id;if(i==='apart'){app.part=+e.target.value;if(app.sel?.k==='words')app.sel=null}else if(i==='averse')app.verse=+e.target.value;
+  else if(i==='afrom'||i==='ato'){const n=x=>Math.min(BARS,Math.max(1,parseInt($(x).value)||0));let a=parseInt($('afrom').value)?n('afrom'):n('ato'),b=parseInt($('ato').value)?n('ato'):a;if(b<a)[a,b]=i==='afrom'?[a,a]:[b,b];app.sel={k:'bars',from:[a-1,0],to:[b-1,9]};app.parts=null;app.both=true}draws.a()};
+$('app').oninput=e=>{if(e.target.id==='aq')fill('a')};
+$('at').onclick=e=>{const id=e.target.id;if(!id)return;if(id.startsWith('av-'))app.view=id.slice(3);else if(id==='ad0')app.dark=app.dark===false?null:false;else if(id==='ad1')app.dark=app.dark===true?null:true;else{verses=+id[3];app.verse=ms.verse=0;for(const s of [app,ms]){s.rules=s.rules.filter(r=>r.v===null);s.sel=null}ms.sel={k:'bars',from:[4,0],to:[5,9]};draws.m()}draws.a()};
+
+// MuseScore
+const Y=[[42,37,32,37,42],[52,47,47,52,52],[37,42,42,37,42],[52,57,52,47,52]];
+const drawScore=()=>{const W=760,GAP=verses>1?92:78,H=4*GAP+34,M=34,bw=(W-M-8)/4;let o='';
+  for(let sy=0;sy<2;sy++)for(let p=0;p<4;p++){const y0=sy*H+p*GAP+10,line=k=>y0+20+k*7;
+    o+=[0,1,2,3,4].map(k=>`<path d="M${M} ${line(k)}H${W-8}" stroke="#111" stroke-width=".8"/>`).join('')+`<text x="${M+2}" y="${line(3)+5}" font-size="30" font-family="serif">${p===3?'𝄢':'𝄞'}</text><text x="${M-6}" y="${line(2)+4}" font-size="12" text-anchor="end">${PARTS[p][0]}</text>`;
+    for(let q=0;q<4;q++){const b=sy*4+q,x=M+q*bw,on=ms.sel&&ms.sel.k==='bars'&&ms.sp.includes(p)&&ms.sel.from[0]<=b&&b<=ms.sel.to[0];
+      o+=`<rect class="bx ${on?'on':''}" data-b="${b}" data-p="${p}" x="${x}" y="${y0+4}" width="${bw}" height="${verses>1?80:66}"/>`+(p===0?`<text x="${x+2}" y="${y0+12}" font-size="10">${b+1}</text>`:'')+`<path d="M${x+bw} ${line(0)}V${line(4)}" stroke="#111"/>`;
+      const sl=SONG[0][p][b].flatMap((w,i)=>w.split('-').map((t,j,a)=>[t+(j<a.length-1?' -':''),i])),x0=q?18:40,st=(bw-x0-10)/sl.length;
+      sl.forEach((_,n)=>{const nx=x+x0+n*st+6,ny=y0+Y[p][(n+b)%5]-14;o+=`<g pointer-events="none"><ellipse cx="${nx}" cy="${ny}" rx="4.300" ry="3.200" transform="rotate(-20 ${nx} ${ny})"/><path d="M${nx+3.900} ${ny}v-21" stroke="#111"/></g>`});
+      for(let v=0;v<verses;v++){const ss=SONG[v][p][b].flatMap((w,i)=>w.split('-').map((t,j,a)=>[t+(j<a.length-1?' -':''),i])),sx=(bw-x0-10)/ss.length;ss.forEach(([t,i],n)=>{const w=ms.sel&&ms.sel.k==='words'&&ms.part===p&&ms.verse===v&&cmp(ms.sel.from,[b,i])<=0&&cmp([b,i],ms.sel.to)<=0;o+=`<text class="ly ${w?'on':''}" data-w="${b}-${i}" data-p="${p}" data-v="${v}" x="${x+x0+n*sx+6}" y="${line(4)+17+v*15}" text-anchor="middle" font-size="13">${t}</text>`})}}}
+  $('pap').innerHTML=`<svg viewBox="0 0 ${W} ${2*H+4}" role="img" aria-label="A score for four parts, eight bars. Use the buttons above to select without a mouse.">${o}</svg>`};
+const msParts=()=>ms.sel.k==='words'?[[`${PARTS[ms.part]} only`,[ms.part]],['Same words in every part',samePlace(ms.sel,ms.part,ms.verse)]]:ms.sp.length===4?[['All parts',ALL]]:[[who(ms.sp),ms.sp],['All parts',ALL]];
+const drawMs=()=>{drawScore();const s=ms;let mid;
+  if(s.sel){const o=msParts(),n=Math.min(s.parts??0,o.length-1);mid=`<div class="selm"><div class="st"><b>${where(s.sel,s.sel.k==='words'?s.part:s.sp[0],s.verse,o[n][1])}</b></div>${o.length>1||verses>1?forRow('m',o,n,s.both):`<div class="hint">All parts</div>`}${chips(s,'m')}</div>`}
+  else mid=`<div class="selm"><p class="hint">Select bars or words in the score.</p></div>`;
+  $('pan').innerHTML=`<div class="ttl">Lyrics languages</div><div class="pi">${mainRow(s,'m')}<div><h4 class="h">Selected in the score</h4>${mid}</div>${s.say?say(s,'m'):''}${changes(s,'m')}</div>${sheet(s,'m')}`;if(s.pick)fill('m');
+  $('mt').innerHTML=`<fieldset><legend>Select in the score</legend>${press('ms1',false,'Select bars 5 and 6')}${press('ms2',false,'Select “my love”')}${press('ms3',false,'Select the whole bass')}</fieldset>`;
+  $('vwl').textContent=sumUp(s)};
+$('pan').onclick=e=>{const t=e.target.closest('button');if(!t)return;const s=ms,d=t.dataset,id=t.id;
+  const act=l=>setLang(s,{k:s.sel.k,from:s.sel.from,to:s.sel.to},msParts()[Math.min(s.parts??0,msParts().length-1)][1],verses>1&&!s.both?s.verse:null,l);
+  if(both(s,'m',t,act)){}
+  else if('mgo' in d){const r=s.rules[+d.mgo];s.sp=r.parts;s.part=r.parts[0];if(r.v!==null)s.verse=r.v;s.sel=r.k==='part'?{k:'bars',from:[0,0],to:[BARS-1,9]}:{k:r.k,from:r.from,to:r.to};s.parts=r.k==='words'&&r.parts.length>1?1:0;s.both=r.v===null}
+  else if(id==='mp0'||id==='mp1')s.parts=+id[2];
+  draws.m();if(id==='mother'||id==='mmain')$('mq')?.focus({preventScroll:true})};
+$('pan').oninput=e=>{if(e.target.id==='mq')fill('m')};
+let drag=null;
+const span=(a,b)=>{ms.sel={k:'bars',from:[Math.min(a.b,b.b),0],to:[Math.max(a.b,b.b),9]};ms.sp=ALL.filter(p=>p>=Math.min(a.p,b.p)&&p<=Math.max(a.p,b.p));ms.parts=0;ms.both=true;ms.say=null;draws.m()};
+const boxAt=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t?.dataset?.b?{b:+t.dataset.b,p:+t.dataset.p}:t?.dataset?.w?{b:parseInt(t.dataset.w),p:+t.dataset.p}:null};
+$('pap').onpointerdown=e=>{const t=e.target;if(t.dataset.w){const at=t.dataset.w.split('-').map(Number),p=+t.dataset.p,v=+t.dataset.v,o=ms.sel;
+    ms.sel=e.shiftKey&&o?.k==='words'&&ms.part===p&&cmp(o.from,at)<0?{k:'words',from:o.from,to:at}:{k:'words',from:at,to:at};ms.part=p;ms.verse=v;ms.sp=[p];ms.parts=0;ms.both=false;ms.say=null;draws.m();return}
+  if(t.dataset.b){const at={b:+t.dataset.b,p:+t.dataset.p};if(e.shiftKey&&ms.sel?.k==='bars'){span({b:ms.sel.from[0],p:ms.sp[0]},at);return}drag=at;span(at,at)}else{ms.sel=null;draws.m()}};
+addEventListener('pointermove',e=>{if(!drag)return;const at=boxAt(e);if(at)span(drag,at)});addEventListener('pointerup',()=>drag=null);addEventListener('pointercancel',()=>drag=null);
+$('mt').onclick=e=>{const id=e.target.id;if(id==='ms1')span({b:4,p:0},{b:5,p:3});if(id==='ms3')span({b:0,p:3},{b:7,p:3});if(id==='ms2'){ms.verse=0;ms.part=0;ms.sp=[0];ms.sel={k:'words',from:[6,1],to:[7,0]};ms.parts=0;ms.both=false;ms.say=null;draws.m()}};
+$('vwb').onclick=()=>$('pan').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+if(innerWidth<760)app.view='phone';
+drawApp();drawMs();
+// Opens mid-use, with the selected words in sight.
+for(const c of document.querySelectorAll('.db,.lyr'))c.scrollTop=c.scrollHeight;
+}
+</script>
+</body>
+</html>
