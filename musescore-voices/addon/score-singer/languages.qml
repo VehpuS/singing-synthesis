@@ -237,7 +237,10 @@ MuseScore {
 
     /// Has MuseScore ask to save the score. A property isn't a change to it, so this makes one that comes to nothing.
     function markAsChanged(score) {
-        var element = score.firstMeasure.firstSegment.elementAt(0);
+        var element = null;
+        for (var segment = score.firstMeasure.firstSegment; segment && !element; segment = segment.next) {
+            element = segment.elementAt(0);
+        }
         if (!element) return;
         var isVisible = element.visible;
         score.startCmd("Lyrics languages");
