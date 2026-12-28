@@ -182,7 +182,7 @@ test("a word in other letters is sung in their language, or in the one picked fo
     await app.waitReady("Soprano");
     expect(new Set(dictionaries)).toEqual(new Set(["he_dict"]));
 
-    await app.choosePartAction("Soprano", "Lyrics languages");
+    await (await app.openPartMenu("Soprano")).getByRole("menuitem", { name: /^Lyrics languages/ }).click();
     const dialog = languagesDialog(page);
     const words = dialog.getByRole("group", { name: "Words by bar", exact: true });
     await words.getByRole("button", { name: "שִׁיר, bar 3, Hebrew", exact: true }).click();
