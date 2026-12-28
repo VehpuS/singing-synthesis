@@ -4,7 +4,8 @@ Each numbered section is a PR or more, and each merge and any release of the plu
 
 ## 0. The screens
 
-- [ ] 0.1 `mockups/screens.html`, clickable: the app's dialog at the three viewports in light and dark, the panel in MuseScore, and the voice's window. Get the user's approval, and record any change here and in the design.
+- [x] 0.1 `mockups/screens.html`, clickable: the app's dialog at the three viewports in light and dark, the panel in MuseScore, and the voice's window. Get the user's approval, and record any change here and in the design.
+  - Approved on Dec 28 as drawn ("Build it").
 
 ## 1. The model (no visible change)
 
