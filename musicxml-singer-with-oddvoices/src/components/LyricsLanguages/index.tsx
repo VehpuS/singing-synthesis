@@ -44,7 +44,7 @@ import {
     wordsOfChange,
     writtenWords,
 } from "./selection";
-import { type ScoreNames, placeLabel, partsLabel } from "./wording";
+import { type ScoreNames, chosenMessage, offeredLanguages, partsLabel, placeLabel } from "./wording";
 
 export interface LyricsLanguagesDialogProps {
     open: boolean;
@@ -64,9 +64,6 @@ export interface LyricsLanguagesDialogProps {
     /** Where focus goes when the dialog has closed: the control that opened it. */
     returnFocusTo?: React.RefObject<HTMLElement>;
 }
-
-/** The languages offered at once for a selection, before the whole list. */
-const MOST_OFFERED = 5;
 
 interface Message {
     text: string;
@@ -198,13 +195,7 @@ const LyricsLanguagesForm: React.FC<LyricsLanguagesDialogProps & { titleId: stri
     const sing = (wanted: Target, language: string, name: string) => {
         const inside = choicesInside(languages, wanted, language, shape);
         change(choose(languages, wanted, language, shape), {
-            text:
-                `${name}: ${languageName(language)}.` +
-                (inside.length
-                    ? inside.length === 1
-                        ? " One choice inside keeps its language."
-                        : ` ${inside.length} choices inside keep their languages.`
-                    : ""),
+            text: chosenMessage(name, language, inside),
             ...(inside.length ? { inside: { target: wanted, language } } : {}),
         });
         setSelection(undefined);
@@ -250,15 +241,11 @@ const LyricsLanguagesForm: React.FC<LyricsLanguagesDialogProps & { titleId: stri
     };
     const partsLabelOf = (listed: LanguageChange) => partsLabel(listed, names);
 
-    // Languages the song has already, the likeliest to be picked again.
-    const offered = [
-        ...new Set([
-            languages.song.language,
-            ...languages.changes.map(({ language }) => language),
-            ...words.flatMap(({ language }) => (language ? [language] : [])),
-            guessedLanguage,
-        ]),
-    ].slice(0, MOST_OFFERED);
+    const offered = offeredLanguages(
+        languages,
+        words.map(({ language }) => language),
+        guessedLanguage
+    );
 
     const song = (
         <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1.5 }}>

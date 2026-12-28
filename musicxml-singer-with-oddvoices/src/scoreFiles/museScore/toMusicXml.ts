@@ -3,6 +3,7 @@
  * Limited and others, under the GNU General Public License version 3, as this file is.
  */
 
+import { SAVED_LANGUAGES } from "../../lyricsLanguages/saved";
 import { escapeXml } from "../escapeXml";
 import { beamsXml } from "./beams";
 import { clefXml } from "./clefs";
@@ -327,6 +328,14 @@ export const toMusicXml = (score: MuseScore): string => {
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<score-partwise version="4.0">',
         ...(score.title ? [tag("work", tag("work-title", escapeXml(score.title)))] : []),
+        // As MuseScore's own export writes a score's properties.
+        ...(score.languages
+            ? [
+                  "<identification><miscellaneous>",
+                  tag("miscellaneous-field", escapeXml(score.languages), ` name="${SAVED_LANGUAGES}"`),
+                  "</miscellaneous></identification>",
+              ]
+            : []),
         "<part-list>",
         ...partList,
         "</part-list>",

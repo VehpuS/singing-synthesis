@@ -77,11 +77,14 @@ export const readSavedScore = (mscx: string): PlayedScore => {
     const score = readMscx(mscx);
     return {
         name: score.title ?? "",
+        languages: score.languages,
         bars: readBars(score.bars),
         parts: score.parts
+            .map((part, index) => ({ ...part, index }))
             .filter(({ unpitched }) => !unpitched)
-            .map(({ name, staves }) => ({
+            .map(({ name, index, staves }) => ({
                 name,
+                index,
                 lines: staves.flatMap(({ bars }) => {
                     const voices = Math.max(0, ...bars.map((bar) => bar.voices.length));
                     return Array.from({ length: voices }, (_, voice) =>

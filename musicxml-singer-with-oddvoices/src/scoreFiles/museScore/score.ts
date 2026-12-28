@@ -6,6 +6,8 @@ import type { Fraction } from "./fraction";
  */
 export interface MuseScore {
     title?: string;
+    /** The languages chosen for its lyrics in MuseScore (lyricsLanguages/saved.ts). */
+    languages?: string;
     bars: Bar[];
     parts: Part[];
 }

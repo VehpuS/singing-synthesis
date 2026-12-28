@@ -27,6 +27,7 @@ struct Note {
 struct Syllable {
     std::string text;
     bool isHyphenedToNext;
+    std::string language;
 };
 
 /// A staff's voice.
@@ -37,7 +38,8 @@ struct Line {
 
 struct Part {
     std::string name;
-    std::string language, script;
+    /// The languages of its words, for the window.
+    std::string languages;
     std::vector<Line> lines;
 
     bool hasWords() const;

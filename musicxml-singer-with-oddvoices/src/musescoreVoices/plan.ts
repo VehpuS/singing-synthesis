@@ -23,15 +23,14 @@ export interface PlayedNote {
     syllable?: string;
     /** Whether the syllable goes on with the word of the one before. */
     continuesWord?: boolean;
+    /** The language the syllable is sung in, which the whole score has decided (playedScore.ts). */
+    language?: string;
 }
 
 export interface Phrase {
     voice: "air" | "cicada" | "quake" | "sinsy";
     /** One voice's notes in order, none overlapping the next. */
     notes: PlayedNote[];
-    /** What all of the part's words say about them (playedScore.ts), so that a changed word changes no other phrase. */
-    language: string;
-    script?: string;
 }
 
 /** What one engine sings: oddvoices' JSON or Sinsy's score text. */
@@ -78,13 +77,14 @@ export const noteEventsOf = (notes: readonly PlayedNote[]): MusicXmlNoteEvent[] 
 };
 
 /** What the phrase's voice sings. Rejects when a pronunciation can't be had. */
-export const planPhrase = async ({ voice, notes, language, script }: Phrase, engines: Engines): Promise<Plan> => {
+export const planPhrase = async ({ voice, notes }: Phrase, engines: Engines): Promise<Plan> => {
     const noteEvents = noteEventsOf(notes);
+    const languages = notes.filter(({ syllable }) => isSung(syllable)).map(({ language }) => language);
     const uscore = generateUscoreForSplit({
         splitParams: SPLIT,
         noteEvents,
-        language,
-        context: { script },
+        language: languages[0],
+        wordLanguages: Object.fromEntries(languages.flatMap((language, i) => (language ? [[i, language]] : []))),
     });
     if (voice === "sinsy") return { engine: "sinsy", uscore };
     const oddVoiceJson = generateOddVoiceJsonForSplit({ splitParams: SPLIT, noteEvents });

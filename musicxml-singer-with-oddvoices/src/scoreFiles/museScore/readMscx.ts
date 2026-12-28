@@ -3,6 +3,7 @@
  * and others, under the GNU General Public License version 3, as this file is.
  */
 
+import { SAVED_LANGUAGES } from "../../lyricsLanguages/saved";
 import { child, childNumber, children, childText, isOn, parseScoreXml } from "./dom";
 import { ZERO } from "./fraction";
 import { OldScoreError, unreadable } from "./problems";
@@ -78,13 +79,18 @@ const readBars = (music: Element | undefined): Bar[] => {
     return bars;
 };
 
+/** One of the score's properties (File, Project properties). */
+const propertyOf = (score: Element, name: string): string | undefined =>
+    children(score, "metaTag")
+        .find((tag) => tag.getAttribute("name") === name)
+        ?.textContent?.trim() || undefined;
+
 const titleOf = (score: Element): string | undefined => {
     const frames = children(child(score, "Staff"), "VBox");
     const title = frames
         .flatMap((frame) => children(frame, "Text"))
         .find((text) => /^title$/i.test(childText(text, "style") ?? ""));
-    const workTitle = children(score, "metaTag").find((tag) => tag.getAttribute("name") === "workTitle");
-    return readText(child(title, "text")).replace(/\s+/g, " ") || workTitle?.textContent?.trim() || undefined;
+    return readText(child(title, "text")).replace(/\s+/g, " ") || propertyOf(score, "workTitle");
 };
 
 /** Reads the text of a score saved by MuseScore 3 or 4 (.mscx). Throws one of `problems.ts` when it can't. */
@@ -113,5 +119,10 @@ export const readMscx = (text: string): MuseScore => {
     });
     if (!score || !shared.bars.length || music.length !== staffIndex) unreadable("Its staves and parts don't match");
     placeTempos(shared);
-    return { title: titleOf(score!), bars: shared.bars, parts };
+    return {
+        title: titleOf(score!),
+        languages: propertyOf(score!, SAVED_LANGUAGES),
+        bars: shared.bars,
+        parts,
+    };
 };

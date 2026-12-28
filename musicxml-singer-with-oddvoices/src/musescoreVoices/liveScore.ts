@@ -6,7 +6,10 @@ import { type BarNote, NO_MARKS, type PlayedBar, type PlayedScore } from "./play
 export interface LiveScore {
     name: string;
     bars: LiveBar[];
-    parts: Array<{ name: string; lines: LiveNote[][] }>;
+    /** Not those it leaves out, for drums, so each has its place among the score's parts. */
+    parts: Array<{ name: string; index: number; lines: LiveNote[][] }>;
+    /** The languages chosen for the lyrics, as the score keeps them (lyricsLanguages/saved.ts); empty without any. */
+    languages?: string;
 }
 
 export interface LiveBar {
@@ -72,10 +75,11 @@ const readNote = ([bar, at, length, pitches, staccato, lyrics]: LiveNote): BarNo
 });
 
 export const readLiveScore = (json: string): PlayedScore => {
-    const { name, bars, parts } = JSON.parse(json) as LiveScore;
+    const { name, bars, parts, languages } = JSON.parse(json) as LiveScore;
     return {
         name,
         bars: bars.map(readBar),
-        parts: parts.map((part) => ({ name: part.name, lines: part.lines.map((line) => line.map(readNote)) })),
+        languages,
+        parts: parts.map((part) => ({ name: part.name, index: part.index, lines: part.lines.map((line) => line.map(readNote)) })),
     };
 };

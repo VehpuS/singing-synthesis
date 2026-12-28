@@ -18,7 +18,7 @@ constexpr double TAIL_SECONDS = 0.5;
 constexpr double NOTE_FADE_SECONDS = 0.08;
 constexpr double NOTE_SECONDS = 2;
 /// What a note sings by itself.
-const Syllable SINGLE_SYLLABLE { "la", false };
+const Syllable SINGLE_SYLLABLE { "la", false, "en" };
 
 /// Brings the voices to about the same loudness (tests/plugin_test.cpp measures it), a little above that of MuseScore's
 /// own sounds, and leaves room for a choir of them.
@@ -61,8 +61,7 @@ struct SungNote {
     bool continuesWord = false;
 };
 
-std::string requestOf(const std::string& voice, const std::vector<SungNote>& notes, const std::string& language,
-                      const std::string& script)
+std::string requestOf(const std::string& voice, const std::vector<SungNote>& notes)
 {
     const long long start = notes.front().note.start;
     std::string json = "{\"voice\":";
@@ -82,17 +81,13 @@ std::string requestOf(const std::string& voice, const std::vector<SungNote>& not
         if (sung.syllable) {
             json += ",\"syllable\":";
             appendString(json, sung.syllable->text);
+            json += ",\"language\":";
+            appendString(json, sung.syllable->language);
             if (sung.continuesWord) json += ",\"continuesWord\":true";
         }
         json += '}';
     }
-    json += "],\"language\":";
-    appendString(json, language);
-    if (!script.empty()) {
-        json += ",\"script\":";
-        appendString(json, script);
-    }
-    return json + "}";
+    return json + "]}";
 }
 
 /// The sample between two others, from the four around it (Catmull-Rom), which keeps the voices' highs.
@@ -154,7 +149,7 @@ std::vector<std::pair<PlacedPhrase, std::string>> phrasesOf(const Part& part, co
             if (phrase.empty()) return;
             const Note& last = phrase.back().note;
             PlacedPhrase placed { phrase.front().note.start, last.start + last.duration, nullptr };
-            phrases.emplace_back(placed, requestOf(voice, phrase, part.language, part.script));
+            phrases.emplace_back(placed, requestOf(voice, phrase));
             phrase.clear();
         };
         for (const SungNote& sung : sungLine) {
@@ -234,7 +229,7 @@ void Performer::startNote(double pitch, const std::string& voice)
     SungNote note;
     note.note = { 0, static_cast<long long>(NOTE_SECONDS * 1e6), pitch, false };
     note.syllable = &SINGLE_SYLLABLE;
-    PhrasePtr phrase = m_singers->sing(requestOf(voice, { note }, "en", "latin"));
+    PhrasePtr phrase = m_singers->sing(requestOf(voice, { note }));
     std::lock_guard lock(m_mutex);
     m_notes.push_back({ pitch, std::move(phrase), gainOf(voice) });
 }
