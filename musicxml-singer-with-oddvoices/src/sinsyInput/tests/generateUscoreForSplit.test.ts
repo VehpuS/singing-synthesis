@@ -521,7 +521,7 @@ describe("a word's language chosen by hand (sinsy-languages 5.5)", () => {
     it("lists each syllable sung, as written, with its language and the one it gets by itself", () => {
         const score = params([" sing", " שָׁ", ""], [{}, {}, { lyricsChanged: false, frequency: B4 }]);
         const sung = sungSyllablesForSplit({ ...score, wordLanguages: { 0: "de" } });
-        expect(sung.map(({ note, ...syllable }) => syllable)).toEqual([
+        expect(sung.map((syllable) => ({ ...syllable, note: undefined }))).toEqual([
             { index: 0, text: " sing", language: "de", automatic: "en" },
             { index: 1, text: " שָׁ", language: "he", automatic: "he" },
         ]);
@@ -529,7 +529,7 @@ describe("a word's language chosen by hand (sinsy-languages 5.5)", () => {
         expect(sung.map(({ note }) => note)).toEqual(score.noteEvents.slice(0, 2));
         // Edited lyrics: only the syllables sung, so none past the last note that starts one.
         const edited = sungSyllablesForSplit({ ...params([" a", " b"]), syllables: ["hi", "there", "you"] });
-        expect(edited.map(({ note, ...syllable }) => syllable)).toEqual([
+        expect(edited.map((syllable) => ({ ...syllable, note: undefined }))).toEqual([
             { index: 0, text: "hi", language: "en", automatic: "en" },
             { index: 1, text: "there", language: "en", automatic: "en" },
         ]);

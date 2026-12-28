@@ -121,5 +121,6 @@ describe("LyricsDialog", () => {
         const dialog = await open();
         expect(within(dialog).queryByRole("list")).toBeNull();
         expect(dialog).not.toHaveTextContent(/English/);
+        expect(dialog).toHaveTextContent("use Lyrics languages in the part’s menu");
     });
 });

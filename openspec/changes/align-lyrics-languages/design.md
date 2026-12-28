@@ -34,11 +34,11 @@ A new choice cuts the older ones of its own size out of its place (bars 5 to 6 o
 
 ## Decision 2: the app's dialog
 
-One dialog, opened from the line above the parts, from a part's More actions menu (with that part's words) and from Edit lyrics, which no longer lists words.
+One dialog, opened from the line above the parts, and from a part's More actions menu (with that part's words). Edit lyrics no longer lists words; it says where their languages are. It doesn't open the dialog itself, since the words being edited there aren't in the score until Save.
 
 - **Words by bar.** Pressing a bar's number selects the bar, pressing a word selects the word, and a second press takes in everything between. "Bars … to …" does the same by typing. "Select all" with one part is that part's own language, so it needs no control of its own.
 - **For** says which parts: every part at first for bars, only this part at first for words. For words, "Same words in every part" takes the parts that have those words at that place. With several verses there is a second choice, every verse or the one shown.
-- **Sing in** has the song's languages first, then Other (the list with its search, as now) and Automatic, which takes choices away.
+- **Sing in** has the languages the song already has (five at most), then Other (the list with its search, as now) and Automatic, which takes choices away and is unavailable where there are none.
 - **Changes** lists each change. Pressing one selects its place again; ✕ removes it.
 - A language is written out wherever it differs from the song's, never shown by colour alone.
 - Nothing is sung again until **Done**, so several changes cost one regeneration.

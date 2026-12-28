@@ -9,17 +9,17 @@ Each numbered section is a PR or more, and each merge and any release of the plu
 
 ## 1. The model (no visible change)
 
-- [ ] 1.1 `src/lyricsLanguages/`: the changes, which one a syllable takes, cutting and joining places, the JSON (Decisions 1 and 4). Unit tests for each rule.
-- [ ] 1.2 Notes carry their bar as written, their place in it and their verse through `noteEvents`. Unit tests with repeats and verses.
-- [ ] 1.3 `sinsyInput` and `readScore` take languages from the model in place of `lyricsLanguageOverride` and `wordLanguageOverrides`. A failing test first: a word in a repeat, and another way through the verses. Edited lyrics keep their places' languages.
+- [x] 1.1 `src/lyricsLanguages/`: the changes, which one a syllable takes, cutting and joining places, the JSON (Decisions 1 and 4). Unit tests for each rule.
+- [x] 1.2 Notes carry their bar as written, their place in it and their verse through `noteEvents`. Unit tests with repeats and verses.
+- [x] 1.3 `sinsyInput` and `readScore` take languages from the model in place of `lyricsLanguageOverride` and `wordLanguageOverrides`. A failing test first: a word in a repeat, and another way through the verses. Edited lyrics keep their places' languages.
 
 ## 2. The app
 
-- [ ] 2.1 The way in: the line above the parts shows for every score with words. A failing browser scenario first: a Spanish score with the default voices.
-- [ ] 2.2 The dialog: words by bar, selecting, For, Sing in, Changes, Undo, Cancel and Done. Component tests, with keyboard and names.
-- [ ] 2.3 Open it from the part's menu and from Edit lyrics; take the three old places out. Browser scenarios at the three viewports, with axe in both schemes.
-- [ ] 2.4 `update_parts` and `set_score_language` keep working, and one tool sets a passage's language. A new skill version, `npm run agent-docs`.
-- [ ] 2.5 The guide's "Lyrics and languages", `use.md` and the README.
+- [x] 2.1 The way in: the line above the parts shows for every score with words. A failing browser scenario first: a Spanish score with the default voices.
+- [x] 2.2 The dialog: words by bar, selecting, For, Sing in, Changes, Undo, Cancel and Done. Component tests, with keyboard and names.
+- [x] 2.3 Open it from the part's menu, and point to it in Edit lyrics; take the three old places out. Browser scenarios at the three viewports, with axe in both schemes.
+- [x] 2.4 `update_parts` and `set_score_language` keep working, and `set_bars_language` sets a passage's language. A new skill version, `npm run agent-docs`.
+- [x] 2.5 The guide's "Lyrics and languages", `use.md` and the README.
 
 ## 3. MuseScore
 

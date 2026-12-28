@@ -82,12 +82,14 @@ const openDialog = async (score: ReadScore, props: Partial<React.ComponentProps<
 const pickOther = async (dialog: HTMLElement, search: string, name: string) => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Other…" }));
     const picker = await screen.findByRole("dialog", { name: /^Sing in: / });
-    await userEvent.type(within(picker).getByRole("textbox", { name: "Search languages" }), search);
+    // In one go: each letter typed draws the long list again.
+    fireEvent.change(within(picker).getByLabelText("Search languages"), { target: { value: search } });
     await userEvent.click(within(picker).getByRole("button", { name }));
     await waitFor(() => expect(picker).not.toBeInTheDocument());
 };
 
-describe("Lyrics languages (align-lyrics-languages)", () => {
+// Finding buttons by role is slow among this many, and slower on a busy machine.
+describe("Lyrics languages (align-lyrics-languages)", { timeout: 20_000 }, () => {
     let satb: ReadScore;
     let twoVerses: ReadScore;
     beforeAll(() => {
@@ -219,7 +221,7 @@ describe("Lyrics languages (align-lyrics-languages)", () => {
         const { dialog, click, done } = await openDialog(satb);
         await click(/^Song sung in/);
         const picker = await screen.findByRole("dialog", { name: "Song’s language" });
-        await userEvent.type(within(picker).getByRole("textbox", { name: "Search languages" }), "spanish");
+        fireEvent.change(within(picker).getByLabelText("Search languages"), { target: { value: "spanish" } });
         await userEvent.click(within(picker).getByRole("button", { name: "Spanish (Spain)" }));
         await waitFor(() => expect(picker).not.toBeInTheDocument());
         const song = within(dialog).getByRole("button", { name: "Song sung in Spanish (Spain). Change" });

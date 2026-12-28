@@ -9,10 +9,10 @@ import { collectPageErrors } from "./helpers/page-errors";
 import { MIN_TARGET, targetProblems } from "./helpers/targets";
 import { AppPage } from "./pages/app";
 
-// Spec: sinsy-languages, "Choosing the lyrics language" (task 5.2, fast lane). While a part is sung by Sinsy, a row
-// above the parts names the score's lyrics language and opens a searchable picker. Changing it sings again only the
-// Sinsy parts that follow the score, and downloads that language's dictionary. A part can have its own language, from
-// its "More actions" menu, which a later change of the score's language leaves alone.
+// Spec: lyrics-languages (openspec/changes/align-lyrics-languages, tasks 2.1 to 2.5, fast lane). A line above the parts
+// says which language the lyrics are sung in, whatever the voices are, and opens "Lyrics languages": the song's
+// language, and changes for bars or words. Done sings again only the parts whose words are sung another way, and
+// downloads the languages they need.
 
 /** Every eSpeak NG dictionary downloaded so far, by name (`es_dict`); the dev server's `?url` scripts are left out. */
 const watchDictionaries = (context: BrowserContext) => {
@@ -45,7 +45,7 @@ const scanDialog = async (page: Page) => {
     return axeViolations(page);
 };
 
-/** Pick a language in the open picker by typing part of its name. */
+/** Pick a language in the open list by typing part of its name. */
 const pickLanguage = async (page: Page, dialogName: string, search: string, name: string) => {
     const dialog = page.getByRole("dialog", { name: dialogName, exact: true });
     await expect(dialog).toBeVisible();
@@ -54,7 +54,26 @@ const pickLanguage = async (page: Page, dialogName: string, search: string, name
     await expect(dialog).toBeHidden();
 };
 
-test("the score's language and a part's own language choose what Sinsy sings in", async ({ page, context }) => {
+const languagesDialog = (page: Page) => page.getByRole("dialog", { name: "Lyrics languages", exact: true });
+
+const closeWithDone = async (page: Page) => {
+    await languagesDialog(page).getByRole("button", { name: "Done", exact: true }).click();
+    await expect(languagesDialog(page)).toBeHidden();
+};
+
+/** What is too wide for the dialog, which should scroll only up and down. */
+const sidewaysScroll = (page: Page) =>
+    languagesDialog(page).evaluate((dialog) =>
+        [dialog, ...dialog.querySelectorAll<HTMLElement>("*")]
+            .filter(
+                (element) =>
+                    element.scrollWidth > element.clientWidth + 1 &&
+                    ["auto", "scroll"].includes(getComputedStyle(element).overflowX)
+            )
+            .map((element) => element.className)
+    );
+
+test("the song's language and some bars' own, on any voice", async ({ page, context }) => {
     const errors = collectPageErrors(page);
     const dictionaries = watchDictionaries(context);
     const app = new AppPage(page);
@@ -62,62 +81,93 @@ test("the score's language and a part's own language choose what Sinsy sings in"
     await app.upload(FIXTURES.satbShort);
     await app.waitAllReady();
 
+    // A wrong guess matters in every voice, so the line is there with the default voices too.
     const row = page.getByText("The lyrics are sung in");
-    await expect(row, "no language row while no part is sung by Sinsy").toHaveCount(0);
-
-    await app.setVoice("Bass", "sinsy");
-    await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(1);
-    await app.waitReady("Bass");
     await expect(row).toHaveText("The lyrics are sung in English (Great Britain) (guessed from the lyrics)");
+    const open = page.getByRole("button", { name: "Lyrics languages", exact: true });
+    expect((await open.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET);
+    await open.click();
+    const dialog = languagesDialog(page);
+    await expect(dialog).toBeVisible();
+    expect(await scanDialog(page), "the dialog").toEqual([]);
+    expect(await targetProblems(page, { within: '[aria-label="Words by bar"]' })).toEqual([]);
+    expect(await sidewaysScroll(page)).toEqual([]);
 
-    const change = await page.getByRole("button", { name: "Change lyrics language", exact: true }).boundingBox();
-    expect(change?.height ?? 0).toBeGreaterThanOrEqual(MIN_TARGET);
-
-    // The score's language: only the Sinsy part sings again, in Spanish.
-    const soprano = await app.playedAudioSha256("Soprano");
-    await page.getByRole("button", { name: "Change lyrics language", exact: true }).click();
-    expect(await scanDialog(page), "the language picker").toEqual([]);
+    await dialog.getByRole("button", { name: /^Song sung in/ }).click();
+    await expect(page.getByRole("dialog", { name: "Song’s language", exact: true })).toBeVisible();
+    expect(await scanDialog(page), "the list of languages").toEqual([]);
     expect(await targetProblems(page, { within: 'ul[aria-label="Languages"]' })).toEqual([]);
-    await pickLanguage(page, "Lyrics language", "spanish", "Spanish (Spain)");
-    await expect(row).toHaveText("The lyrics are sung in Spanish (Spain)");
-    await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(2);
-    await app.waitAllReady();
-    expect(dictionaries).toEqual(["es_dict"]);
-    // The oddvoices parts now sing their words in Spanish too (oddvoices-other-scripts), but the fake oddvoices sings
-    // a tone that doesn't depend on the words.
-    expect(await app.playedAudioSha256("Soprano"), "an oddvoices part keeps its notes").toBe(soprano);
-    await expect(page.getByRole("button", { name: "Change lyrics language", exact: true })).toBeFocused();
+    await pickLanguage(page, "Song’s language", "spanish", "Spanish (Spain)");
 
-    // A second Sinsy part follows the score, then gets its own language from its menu.
-    await app.setVoice("Tenor", "sinsy");
-    await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(3);
-    await app.waitReady("Tenor");
-    const menu = await app.openPartMenu("Tenor");
-    const item = menu.getByRole("menuitem", { name: /^Lyrics language/ });
-    await expect(item).toContainText("Spanish (Spain), as the score");
-    await item.click();
-    await pickLanguage(page, "Lyrics language: Tenor", "german", "German");
-    await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(4);
-    await app.waitReady("Tenor");
-    expect(dictionaries).toEqual(["es_dict", "de_dict"]);
+    // Two bars, one press each, for every part.
+    const words = dialog.getByRole("group", { name: "Words by bar", exact: true });
+    await words.getByRole("button", { name: "Bar 3", exact: true }).click();
+    await words.getByRole("button", { name: "Bar 4", exact: true }).click();
+    await expect(dialog.getByRole("heading", { name: "Bars 3 to 4", exact: true })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "All parts", exact: true })).toHaveAttribute("aria-pressed", "true");
+    // The controls for them are on the screen, wherever the words are scrolled to.
+    await expect(dialog.getByRole("button", { name: "Other…", exact: true })).toBeInViewport({ ratio: 1 });
+    expect(await scanDialog(page), "the dialog with bars selected").toEqual([]);
+    expect(
+        await targetProblems(page, { within: 'section:has([aria-label="Clear the selection"])' }),
+        "the selection's controls"
+    ).toEqual([]);
+    expect(await sidewaysScroll(page)).toEqual([]);
+    await dialog.getByRole("button", { name: "Other…", exact: true }).click();
+    await pickLanguage(page, "Sing in: Bars 3 to 4", "german", "German");
+    await expect(dialog.getByRole("status")).toHaveText("Bars 3 to 4: German.");
+    await expect(words.getByRole("button", { name: "Bar 3, German", exact: true })).toBeVisible();
+    expect(dictionaries, "nothing is sung before Done").toEqual([]);
 
-    // A new score language leaves the part with its own language alone.
-    await page.getByRole("button", { name: "Change lyrics language", exact: true }).click();
-    await pickLanguage(page, "Lyrics language", "french", "French (France)");
-    await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(5);
+    await closeWithDone(page);
+    await expect(open).toBeFocused();
+    await expect(row).toHaveText("The lyrics are sung in Spanish (Spain), with 1 change");
     await app.waitAllReady();
-    expect(dictionaries).toEqual(["es_dict", "de_dict", "fr_dict"]);
-    await expect((await app.openPartMenu("Tenor")).getByRole("menuitem", { name: /^Lyrics language/ })).toContainText(
-        "German"
-    );
-    await page.keyboard.press("Escape");
+    expect(new Set(dictionaries)).toEqual(new Set(["es_dict", "de_dict"]));
+    expect(await sinsySings(page), "no part is on Sinsy").toBe(0);
     expect(errors).toEqual([]);
 });
 
-test("a word tapped in Edit lyrics is sung in the language picked for it (sinsy-languages 5.5)", async ({
-    page,
-    context,
-}) => {
+test("a part's own language sings only that part again", async ({ page }) => {
+    const errors = collectPageErrors(page);
+    const app = new AppPage(page);
+    await app.open();
+    await app.upload(FIXTURES.satbShort);
+    await app.waitAllReady();
+    await app.setVoice("Bass", "sinsy");
+    await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(1);
+    await app.setVoice("Tenor", "sinsy");
+    await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(2);
+    await app.waitAllReady();
+
+    // From the part's menu, with its words shown.
+    const item = (await app.openPartMenu("Tenor")).getByRole("menuitem", { name: /^Lyrics languages/ });
+    await expect(item).toContainText("English (Great Britain)");
+    await item.click();
+    const dialog = languagesDialog(page);
+    await expect(dialog.getByRole("combobox", { name: "Lyrics of" })).toHaveText("Tenor");
+    await dialog.getByRole("button", { name: "Select all", exact: true }).click();
+    await dialog.getByRole("button", { name: "Tenor only", exact: true }).click();
+    await dialog.getByRole("button", { name: "Other…", exact: true }).click();
+    await pickLanguage(page, "Sing in: Whole part", "german", "German");
+    await closeWithDone(page);
+    await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(3);
+    await app.waitAllReady();
+    await expect((await app.openPartMenu("Tenor")).getByRole("menuitem", { name: /^Lyrics languages/ })).toContainText(
+        "with 1 change"
+    );
+    await page.keyboard.press("Escape");
+    await expect(
+        (await app.openPartMenu("Bass")).getByRole("menuitem", { name: /^Lyrics languages/ })
+    ).not.toContainText("change");
+    await page.keyboard.press("Escape");
+    await expect(await app.openConversionDetails("Tenor")).toContainText("voice de");
+    await page.keyboard.press("Escape");
+    expect(await sinsySings(page), "the bass isn't sung again").toBe(3);
+    expect(errors).toEqual([]);
+});
+
+test("a word in other letters is sung in their language, or in the one picked for it", async ({ page, context }) => {
     const errors = collectPageErrors(page);
     const dictionaries = watchDictionaries(context);
     const app = new AppPage(page);
@@ -130,37 +180,28 @@ test("a word tapped in Edit lyrics is sung in the language picked for it (sinsy-
     await app.setVoice("Soprano", "sinsy");
     await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(1);
     await app.waitReady("Soprano");
-    expect(dictionaries).toEqual(["he_dict"]);
+    expect(new Set(dictionaries)).toEqual(new Set(["he_dict"]));
 
-    // The dialog lists each word with the language it is sung in; a word button is a full-size target.
-    await app.openLyricsEditor("Soprano");
-    const dialog = app.lyricsDialog("Soprano");
-    const words = dialog.getByRole("list", { name: "Language of each word" });
-    await expect(words.getByRole("button", { name: "שִׁיר: Hebrew", exact: true }).first()).toBeVisible();
-    expect(await scanDialog(page), "the lyrics dialog with its word list").toEqual([]);
-    expect(await targetProblems(page, { within: '[role="dialog"] section ul' })).toEqual([]);
-
-    // Tapping the Hebrew word picks its language; focus comes back to the word, which now says Spanish.
-    await words.getByRole("button", { name: "שִׁיר: Hebrew", exact: true }).first().click();
-    const picker = page.getByRole("dialog", { name: "Language of “שִׁיר”", exact: true });
-    await expect(picker.getByRole("button", { name: "Automatic (Hebrew)", exact: true })).toHaveAttribute(
-        "aria-current",
+    await app.choosePartAction("Soprano", "Lyrics languages");
+    const dialog = languagesDialog(page);
+    const words = dialog.getByRole("group", { name: "Words by bar", exact: true });
+    await words.getByRole("button", { name: "שִׁיר, bar 3, Hebrew", exact: true }).click();
+    await expect(dialog.getByRole("button", { name: "Soprano only", exact: true })).toHaveAttribute(
+        "aria-pressed",
         "true"
     );
-    expect(await scanDialog(page), "the word's language picker").toEqual([]);
-    await pickLanguage(page, "Language of “שִׁיר”", "spanish", "Spanish (Spain)");
-    await expect(
-        words.getByRole("button", { name: "שִׁיר: Spanish (Spain), chosen by you", exact: true }).first()
-    ).toBeFocused();
+    expect(await scanDialog(page), "the dialog with a word selected").toEqual([]);
+    await dialog.getByRole("button", { name: "Other…", exact: true }).click();
+    await pickLanguage(page, "Sing in: “שִׁיר”, bar 3", "spanish", "Spanish (Spain)");
+    await expect(words.getByRole("button", { name: "שִׁיר, bar 3, Spanish (Spain)", exact: true })).toBeVisible();
+    // Keyboard and screen reader users are among the words again.
+    await expect(words.locator(":focus")).toHaveCount(1);
 
-    // Saving sings the part again, with the Spanish dictionary for that word.
-    await dialog.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(dialog).toBeHidden();
+    await closeWithDone(page);
     await expect.poll(() => sinsySings(page), { timeout: 60_000 }).toBe(2);
     await app.waitReady("Soprano");
     expect(dictionaries).toContain("es_dict");
-    const details = await app.openConversionDetails("Soprano");
-    await expect(details).toContainText("voice es");
+    await expect(await app.openConversionDetails("Soprano")).toContainText("voice es");
     await page.keyboard.press("Escape");
     expect(errors).toEqual([]);
 });

@@ -66,7 +66,7 @@ export const FEATURES: readonly string[] = [
     "Reads a MusicXML score (.musicxml, .xml or compressed .mxl) chosen from the device or dropped on the page.",
     "Opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx) the same way: OddVoices or Sinsy sings their notes and words, without pitch bends, vibrato or other expressions.",
     "Sings each part with its own voice: OddVoices (air, cicada or quake) or Sinsy. Every voice sings every language, and the app never changes a part's voice because of its lyrics.",
-    `Sings lyrics in ${SINSY_LANGUAGE_COUNT} languages, guessed from the score and changeable for the score, a part or a word.`,
+    `Sings lyrics in ${SINSY_LANGUAGE_COUNT} languages, guessed from the score and changeable for the whole song, for some bars, or for a word, in every part or in one.`,
     "Plays all parts together in sync with the score, with mute, solo and volume for each part.",
     "Downloads each part's audio as a WAV file, and its synthesis input as JSON.",
     "Works on phones, tablets and computers, in portrait and landscape, with a keyboard and a screen reader.",
@@ -78,7 +78,7 @@ export const STEPS: readonly string[] = [
     'Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".',
     "Wait while each part is sung; each part's card shows its progress.",
     "Pick a part's voice with its Voice control; any voice sings any language.",
-    'For lyrics that aren\'t English, use "Change lyrics language" for the whole score, or "Lyrics language" in a part\'s menu.',
+    'For lyrics that aren\'t English, use "Lyrics languages" above the parts or in a part\'s menu: choose the song\'s language, or select bars or words and choose theirs.',
     "Press Play to hear the parts together; mute, solo or turn down a part with its controls.",
     'Save a part with "Download audio (.wav)" in its menu.',
 ];
@@ -131,7 +131,7 @@ export const MARKETPLACE = { name: "vehpus", file: ".claude-plugin/marketplace.j
  * The Agent Skill's id and version (openspec/changes/agent-access, design Decision 11). Raise the version whenever the
  * skill's text changes: `skill.test.ts` fails otherwise, since every released version stays served unchanged.
  */
-export const SKILL = { name: "singing-synthesis", version: "1.11.0" } as const;
+export const SKILL = { name: "singing-synthesis", version: "1.12.0" } as const;
 
 /** The skill's file on the site, at its current version (released versions stay served unchanged). */
 export const SKILL_FILE = `skills/${SKILL.name}/${SKILL.version}/SKILL.md`;

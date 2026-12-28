@@ -8,6 +8,7 @@ import {
     DialogContentText,
     DialogTitle,
     TextField,
+    Typography,
 } from "@mui/material";
 
 import { useLayout } from "../../layout/useLayout";
@@ -96,6 +97,9 @@ export const LyricsDialog: React.FC<LyricsDialogProps> = ({
                         // Keeps the caret's line clear of the actions bar when the field scrolls into view.
                         sx={{ "& textarea": { scrollMarginBlockEnd: "96px" } }}
                     />
+                    <Typography variant="body2" color="text.secondary" sx={{ marginBlockStart: 1.5 }}>
+                        To sing some words in another language, use Lyrics languages in the part&rsquo;s menu.
+                    </Typography>
                 </DialogContent>
                 <DialogActions
                     sx={{

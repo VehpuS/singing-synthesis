@@ -43,13 +43,16 @@ If a part fails, its card says why, and **Retry** sings that part again.
 
 ## Lyrics and languages
 
-Lyrics that aren't in English are sung in their language by whichever voice the part has: Sinsy with the language's own sounds, an **OddVoices** voice with the nearest English sounds (see below). To choose the language:
+Lyrics that aren't in English are sung in their language by whichever voice the part has: Sinsy with the language's own sounds, an **OddVoices** voice with the nearest English sounds (see below). The line above the parts says which language that is. It is guessed from the lyrics: Hebrew letters give Hebrew, kana gives Japanese, and Latin letters give English, so a song in Spanish or German often needs you to choose. Open **Lyrics languages** there, or in a part's **More actions** menu (⋮):
 
-- For the whole score: the line above the parts says which language the lyrics are sung in. It is guessed from the lyrics (Hebrew letters give Hebrew, kana gives Japanese, Latin letters give English), and shows once a part is sung by Sinsy or sings words that aren't English. Choose **Change lyrics language** to pick another.
-- For one part: open the part's **More actions** menu (⋮) and choose **Lyrics language**.
-- For one word, such as a Spanish line in an English song: open **Edit lyrics** on a part sung in another language, then under **Language of each word**, tap the word and pick its language.
+- For the whole song: choose the language beside **Song sung in**.
+- For some bars: press the number of the first bar, then of the last one, or type them in **From bar** and **To bar**. Then choose a language under **Sing in**. **Other…** has all of them.
+- For a word, such as a name or a line in another language: press the word, and another one to take in everything between them.
+- For one part: choose it in **Lyrics of**, press **Select all**, and choose that part beside **For**. Bars are for every part unless you say so, and a word is for its own part.
 
-Repeats are sung in full, each time with its own verse. When the score has several verses, **Verses** above the parts sings all of them one after another, or just one. Changing it puts the score's own lyrics back.
+A word's language counts before its bars', and theirs before the whole song's. A word in other letters, such as Hebrew in an English song, is sung in its own language until you choose one for that word. **Automatic** takes a choice away. The parts are sung again once you press **Done**.
+
+Repeats are sung in full, each time with its own verse. When the score has several verses, **Verses** above the parts sings all of them one after another, or just one. Changing it puts the score's own lyrics back, and keeps the languages you chose.
 
 **Edit lyrics** also changes the words: edit the text and choose **Save**, and the part is sung again. **Restore generated lyrics** brings back the lyrics from the score.
 
@@ -89,7 +92,7 @@ A few of them work differently from what you might expect. OddVoices treats the 
 - No sound on a phone: browsers start sound only after you press something on the page. If the bar says "Tap play to start audio", press **Play** again, and check the phone's volume.
 - A part failed: choose **Retry** on its card. A language Sinsy hasn't used yet downloads first, so a weak connection can fail it once.
 - The file doesn't open: the error message the app shows says why. Download it again, or export it from your notation program as MusicXML (.musicxml or .mxl). For a UTAU or OpenUtau song, save it again in that program.
-- A word sounds wrong: change it in **Edit lyrics**, spell it in X-SAMPA for OddVoices, or give it its own language for Sinsy.
+- A word sounds wrong: change it in **Edit lyrics**, spell it in X-SAMPA for OddVoices, or give it its own language in **Lyrics languages**.
 - Still stuck, or a score that doesn't sing right: [open an issue](https://github.com/VehpuS/singing-synthesis/issues) with the score attached, and add what **Show conversion details** shows.
 
 ## Use it with an AI agent
@@ -98,7 +101,7 @@ An AI assistant can use Score Singer the way you do, in a browser tab, so you ca
 
 - In a browser that offers WebMCP, the page gives the assistant tools to load a score, change parts and their lyrics, play and download. [For agents](agents.md) lists them.
 - In Claude Code, add the plugin with `/plugin marketplace add VehpuS/singing-synthesis`, then `/plugin install musicxml-singer@vehpus`.
-- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.11.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
+- Other assistants that read Agent Skills can install the [singing-synthesis skill](skills/singing-synthesis/1.12.0/SKILL.md) with `npx skills add VehpuS/singing-synthesis`.
 
 For agents: [agents.md](agents.md) explains how to use the app and its tools, and [llms.txt](llms.txt) sums up the site with links to the rest.
 
