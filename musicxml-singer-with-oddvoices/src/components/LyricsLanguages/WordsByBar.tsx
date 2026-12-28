@@ -182,7 +182,8 @@ export const WordsByBar: React.FC<WordsByBarProps> = ({ words, bars, songLanguag
                                             "words",
                                             word.from,
                                             isWordSelected(selection, word),
-                                            `${word.text}, ${barName.toLowerCase()}, ${nameOf(word.language)}`
+                                            // The language next to the word, as on the button, so that voice control finds it.
+                                            `${word.text}, ${nameOf(word.language)}, ${barName.toLowerCase()}`
                                         )}
                                         {...(isOther ? { "data-other": "" } : {})}
                                     >

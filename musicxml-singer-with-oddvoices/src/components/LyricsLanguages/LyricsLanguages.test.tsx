@@ -157,13 +157,13 @@ describe("Lyrics languages (align-lyrics-languages)", { timeout: 20_000 }, () =>
 
     it("sings one word in another language, in its part or wherever it is sung then (1.2)", async () => {
         const { dialog, click, words, changes, done } = await openDialog(satb, { initialPart: 1 });
-        await userEvent.click(within(words).getAllByRole("button", { name: /^Sing, bar 1, / })[0]);
+        await userEvent.click(within(words).getAllByRole("button", { name: /^Sing, .*, bar 1$/ })[0]);
         expect(within(dialog).getByRole("heading", { name: "“Sing”, bar 1" })).toBeVisible();
         expect(within(dialog).getByRole("button", { name: "Alto only" })).toHaveAttribute("aria-pressed", "true");
         await pickOther(dialog, "german", "German");
         expect(changes()).toEqual(["German“Sing”, bar 1 · Alto"]);
 
-        await userEvent.click(within(words).getByRole("button", { name: "Sing, bar 1, German" }));
+        await userEvent.click(within(words).getByRole("button", { name: "Sing, German, bar 1" }));
         await click("Same words in every part");
         await click("German");
         expect(changes()).toEqual(["German“Sing”, bar 1 · All parts"]);
@@ -175,7 +175,7 @@ describe("Lyrics languages (align-lyrics-languages)", { timeout: 20_000 }, () =>
 
     it("keeps smaller choices inside, and offers to change them too", async () => {
         const { dialog, click, words, changes } = await openDialog(satb);
-        await userEvent.click(within(words).getAllByRole("button", { name: /^Sing, bar 1, / })[0]);
+        await userEvent.click(within(words).getAllByRole("button", { name: /^Sing, .*, bar 1$/ })[0]);
         await pickOther(dialog, "german", "German");
         await click("Select all");
         await click("Soprano only");
@@ -270,11 +270,11 @@ describe("Lyrics languages (align-lyrics-languages)", { timeout: 20_000 }, () =>
 
     it("shows one verse at a time, and chooses for one or both", async () => {
         const { dialog, click, words, changes, done } = await openDialog(twoVerses);
-        expect(within(words).getByRole("button", { name: /^love, bar 1, / })).toBeVisible();
+        expect(within(words).getByRole("button", { name: /^love, .*, bar 1$/ })).toBeVisible();
         expect(within(words).queryByRole("button", { name: /^hope, / })).toBeNull();
         await userEvent.click(within(dialog).getByRole("combobox", { name: "Verse" }));
         await userEvent.click(screen.getByRole("option", { name: "2" }));
-        await userEvent.click(within(words).getByRole("button", { name: /^hope, bar 1, / }));
+        await userEvent.click(within(words).getByRole("button", { name: /^hope, .*, bar 1$/ }));
         // A word is of its verse.
         expect(within(dialog).getByRole("button", { name: "Verse 2 only" })).toHaveAttribute("aria-pressed", "true");
         await pickOther(dialog, "spanish", "Spanish (Spain)");
@@ -289,7 +289,7 @@ describe("Lyrics languages (align-lyrics-languages)", { timeout: 20_000 }, () =>
 
     it("says which verse a word is of while only that verse is sung", async () => {
         const { dialog, words, done } = await openDialog(read(TWO_VERSES, 2));
-        await userEvent.click(within(words).getByRole("button", { name: /^hope, bar 1, / }));
+        await userEvent.click(within(words).getByRole("button", { name: /^hope, .*, bar 1$/ }));
         await pickOther(dialog, "spanish", "Spanish (Spain)");
         expect((await done())?.changes).toMatchObject([{ language: "es", verse: 2 }]);
     });
