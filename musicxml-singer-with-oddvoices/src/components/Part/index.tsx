@@ -16,13 +16,12 @@ import { MusicXmlLyricsEvent } from "../../musicXmlParsing/types";
 import { VoiceSelect } from "./VoiceSelect";
 import { PartMenu } from "./PartMenu";
 import { LyricsDialog } from "./LyricsDialog";
-import { type WordLanguages, sameWordLanguages } from "./wordLanguages";
 import { ConversionDetailsDialog } from "./ConversionDetailsDialog";
 import type { PartGenerationError } from "../App/useGenerateAudio";
-import { type LyricsWord, type ScoreParts, shownLyrics, withEditedLyrics, wordsFollowLanguage } from "../App/readScore";
+import { type ScoreParts, partRef, shownLyrics, withEditedLyrics, wordsFollowLanguage } from "../App/readScore";
 import { generationErrorText } from "./generationErrorText";
-import { LanguageDialog } from "../LanguageDialog";
-import { languageName } from "../LanguageDialog/languageNames";
+import type { LyricsLanguages } from "../../lyricsLanguages";
+import { languagesSummary } from "../LyricsLanguages/wording";
 import { partSectionId } from "./partSectionId";
 import { colors, focusRingOffset, focusRingWidth, radii } from "../../theme";
 
@@ -75,18 +74,12 @@ export interface PartProps {
     generatedLyrics?: string;
     /** The score's own syllables in a language other than English, shown in "Edit lyrics" when Sinsy sings the part. */
     sinsyScoreLyrics?: string;
-    /** The language Sinsy sings the part's lyrics in. */
-    lyricsLanguage?: string;
-    /** Set when the part has a language of its own instead of the score's. */
-    lyricsLanguageOverride?: string;
-    /** The score's lyrics language, which the part follows unless it has its own. */
-    scoreLanguage?: string;
-    /** Languages the user chose for single syllables in "Edit lyrics" (sinsy-languages 5.5). */
-    wordLanguageOverrides?: WordLanguages;
-    /** The words of lyrics with their languages, for the word list in "Edit lyrics" while Sinsy sings the part. */
-    lyricsWordsOf?: (lyrics: string, wordLanguages: WordLanguages) => LyricsWord[];
-    /** Gives the part a language of its own, or with `undefined` the score's again (sinsy-languages 5.2). */
-    onChangeLanguage?: (language: string | undefined) => void;
+    /** The languages the score is sung in (lyricsLanguages/). */
+    languages?: LyricsLanguages;
+    /** Whether any of the part's words is sung in a language chosen for its place. */
+    hasChosenLanguage?: boolean;
+    /** Opens "Lyrics languages" with this part's words; `button` takes focus back. */
+    onOpenLanguages?: (button: HTMLElement | null) => void;
     customVoiceForPart?: Voice;
     setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
     setOddVoiceOutputs: React.Dispatch<React.SetStateAction<ScoreParts>>;
@@ -111,12 +104,9 @@ export const Part: React.FC<PartProps> = ({
     generatedLyrics,
     sinsyScoreLyrics,
     lyricsEvents,
-    lyricsLanguage,
-    lyricsLanguageOverride,
-    scoreLanguage,
-    wordLanguageOverrides,
-    lyricsWordsOf,
-    onChangeLanguage,
+    languages,
+    hasChosenLanguage = false,
+    onOpenLanguages,
     setCustomVoicePerPart,
     setOddVoiceOutputs,
 }) => {
@@ -134,14 +124,13 @@ export const Part: React.FC<PartProps> = ({
     const portrait = useLayout() === "portrait";
     const [lyricsOpen, setLyricsOpen] = React.useState(false);
     const [detailsOpen, setDetailsOpen] = React.useState(false);
-    const [languageOpen, setLanguageOpen] = React.useState(false);
     const menuButtonRef = React.useRef<HTMLButtonElement>(null);
     const sungBySinsy = voiceEngine(customVoiceForPart ?? Voice.air) === "sinsy";
     // oddvoices pronounces the part's non-English words from eSpeak's phonemes (oddvoices-other-scripts).
     const pronounced = !sungBySinsy && !hasNoLyrics && Boolean(uscore && needsPronunciation(uscore));
     // Where the lyrics language matters to the part's voice: Sinsy, or oddvoices pronouncing non-English words.
     const followsLanguage = wordsFollowLanguage(
-        { uscore: uscore ?? "", lyricsLanguageOverride, wordLanguageOverrides },
+        { uscore: uscore ?? "", hasChosenLanguage },
         customVoiceForPart ?? Voice.air
     );
     // A part sung in another language shows the score's own syllables: the oddvoices lyrics keep only a to z.
@@ -149,12 +138,11 @@ export const Part: React.FC<PartProps> = ({
         { output, generatedLyrics, sinsyScoreLyrics },
         followsLanguage
     );
-    const saveLyrics = (lyrics: string, wordLanguages?: WordLanguages) => {
-        const wordsChanged = wordLanguages !== undefined && !sameWordLanguages(wordLanguages, wordLanguageOverrides);
-        if (lyrics && (lyrics !== lyricsShown || wordsChanged)) {
+    const saveLyrics = (lyrics: string) => {
+        if (lyrics && lyrics !== lyricsShown) {
             setOddVoiceOutputs((prev) => {
                 const next = [...prev];
-                next[splitIndex] = withEditedLyrics(next[splitIndex], lyrics, wordLanguages);
+                next[splitIndex] = withEditedLyrics(next[splitIndex], lyrics);
                 return next;
             });
         }
@@ -169,15 +157,12 @@ export const Part: React.FC<PartProps> = ({
             ready={status.state === "ready"}
             onEditLyrics={() => setLyricsOpen(true)}
             onShowDetails={() => setDetailsOpen(true)}
-            // A part's own language only matters while Sinsy sings it, or oddvoices pronounces its words.
-            lyricsLanguageLabel={
-                followsLanguage && lyricsLanguage && onChangeLanguage
-                    ? lyricsLanguageOverride
-                        ? languageName(lyricsLanguage)
-                        : `${languageName(lyricsLanguage)}, as the score`
+            languagesLabel={
+                !hasNoLyrics && languages && onOpenLanguages
+                    ? languagesSummary(languages, partRef(splitParams))
                     : undefined
             }
-            onChangeLanguage={() => setLanguageOpen(true)}
+            onOpenLanguages={() => onOpenLanguages?.(menuButtonRef.current)}
             buttonRef={menuButtonRef}
         />
     );
@@ -309,7 +294,7 @@ export const Part: React.FC<PartProps> = ({
             {hasNonLatinLyrics && !hasNoLyrics && !sungBySinsy && !pronounced && (
                 <Typography variant="body2" color="text.secondary">
                     This part&rsquo;s words aren&rsquo;t in English letters, so this voice sings them on &ldquo;ah&rdquo;.
-                    Choose their language with Lyrics language in the part&rsquo;s menu.
+                    Choose their language with Lyrics languages in the part&rsquo;s menu.
                 </Typography>
             )}
             {hasNoLyrics && (
@@ -323,26 +308,10 @@ export const Part: React.FC<PartProps> = ({
                 lyrics={lyricsShown}
                 generatedLyrics={scoreLyricsShown}
                 syllableCount={followsLanguage ? sinsySyllableCount : undefined}
-                wordsOf={followsLanguage ? lyricsWordsOf : undefined}
-                wordLanguages={wordLanguageOverrides}
                 onSave={saveLyrics}
                 onClose={() => setLyricsOpen(false)}
                 returnFocusTo={menuButtonRef}
             />
-            {onChangeLanguage && (
-                <LanguageDialog
-                    open={languageOpen}
-                    title={`Lyrics language: ${partLabel}`}
-                    value={lyricsLanguageOverride}
-                    scoreLanguage={scoreLanguage}
-                    onChoose={(language) => {
-                        setLanguageOpen(false);
-                        if (language !== lyricsLanguageOverride) onChangeLanguage(language);
-                    }}
-                    onClose={() => setLanguageOpen(false)}
-                    returnFocusTo={menuButtonRef}
-                />
-            )}
             <ConversionDetailsDialog
                 open={detailsOpen}
                 partLabel={partLabel}

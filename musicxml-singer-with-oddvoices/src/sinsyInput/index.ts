@@ -143,8 +143,8 @@ type UscoreParams = {
      */
     context?: LyricsContext;
     /**
-     * Languages the user chose for single syllables (sinsy-languages 5.5), by the syllable's place among the notes that
-     * start one (0 for the first). They win over the language each word would get by itself (`wordLanguage`).
+     * The languages of single syllables, by the syllable's place among the notes that start one (0 for the first),
+     * where they aren't what each word would get by itself (`wordLanguage`): what the user chose (lyricsLanguages/).
      */
     wordLanguages?: Readonly<Record<number, string>>;
 };
@@ -155,10 +155,12 @@ export interface SungSyllable {
     index: number;
     /** The syllable as the lyrics write it. */
     text: string;
-    /** The language it is sung in: the user's choice, or else `automatic`. */
+    /** The language it is sung in: the one `wordLanguages` gives it, or else `automatic`. */
     language: string;
     /** The language `wordLanguage` gives it: the lyrics' language, or the word's own. */
     automatic: string;
+    /** The note it starts on. */
+    note: MusicXmlNoteEvent;
 }
 
 const splitNotesOf = ({ splitParams, noteEvents }: Omit<UscoreParams, "syllables">) =>
@@ -243,6 +245,7 @@ const buildUscore = ({
                     text: syllables![editedIdx],
                     language: syllableLanguage,
                     automatic: editedAutomatic![editedIdx],
+                    note: event,
                 });
             const syllable = edited[editedIdx++] || NO_LYRICS_SYLLABLE;
             lines.push({ kind: "note", ticks, syllable, midi, isStaccato, language: syllableLanguage });
@@ -274,7 +277,7 @@ const buildUscore = ({
             const automatic = languageOf(event.lyrics, event.lyricsLang);
             const index = syllableStarts - 1;
             const syllableLanguage = wordLanguages[index] ?? automatic;
-            sung.push({ index, text: event.lyrics ?? "", language: syllableLanguage, automatic });
+            sung.push({ index, text: event.lyrics ?? "", language: syllableLanguage, automatic, note: event });
             const syllable = cleanSyllableForSinsy(event.lyrics, syllableLanguage) || NO_LYRICS_SYLLABLE;
             lines.push({ kind: "note", ticks, syllable, midi, isStaccato, language: syllableLanguage });
             scoreSyllables.push(syllable);

@@ -5,16 +5,25 @@
 import { useWebMCP } from "use-webmcp-tool";
 
 import type { LoadOutcome } from "../components/App/useSinger";
-import { partFileName } from "../components/Part/partFileName";
 import { Voice, voiceEngine } from "../oddvoices/oddvoicesUtils";
 import { pronunciationKey } from "../oddvoices/pronouncedLyrics";
 import { usePlayback } from "../playback/usePlayback";
 import { SAMPLES_BY_ID, type SampleScore } from "../samples";
 import { openScore, type OpenedScore } from "../scoreFiles";
-import type { ScoreParts } from "../components/App/readScore";
+import {
+    type ScorePart,
+    type ScoreParts,
+    type ScoreVerses,
+    hasEditedLyrics,
+    partRef,
+    withEditedLyrics,
+} from "../components/App/readScore";
+import { partFileName } from "../components/Part/partFileName";
+import type { LyricsLanguages, Target } from "../lyricsLanguages";
 import { barStartSeconds } from "./bars";
 import { TOOLS } from "./definitions";
-import { type LyricsEdit, editedPart, partLyrics } from "./lyrics";
+import { languageOfPart, scoreShape, wantedLanguage, withLanguage } from "./languages";
+import { type LyricsEdit, editedLyrics, partLyrics } from "./lyrics";
 import { partNames, resolveLanguage, resolvePart } from "./resolve";
 import { scoreSummary, toolPartStatus, type ScoreState } from "./scoreSummary";
 import { useCommittedState } from "./useCommittedState";
@@ -30,6 +39,8 @@ type SingerState = Omit<ScoreState, "playback"> & {
     rawFile: string;
     uploadError: string | null;
     scoreVersion: number;
+    /** How the score's verses can be sung, where it has several. */
+    scoreVerses?: ScoreVerses;
     isLoadingApp: boolean;
 };
 
@@ -37,8 +48,7 @@ export interface AgentToolsProps {
     singer: SingerState & {
         loadScore: (fileName: string, score: string | Promise<OpenedScore>) => Promise<LoadOutcome>;
         setCustomVoicePerPart: React.Dispatch<React.SetStateAction<Array<Voice | undefined>>>;
-        setScoreLanguage: (language: string) => void;
-        setPartLanguage: (splitIndex: number, language: string | undefined) => void;
+        setLyricsLanguages: (languages: LyricsLanguages) => void;
         setOddVoiceOutputs: React.Dispatch<React.SetStateAction<ScoreParts>>;
     };
     loadSample: (sample: SampleScore) => Promise<LoadOutcome>;
@@ -73,7 +83,9 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
         regeneratingParts: singer.regeneratingParts,
         partErrors: singer.partErrors,
         customVoicePerPart: singer.customVoicePerPart,
-        scoreLanguage: singer.scoreLanguage,
+        lyricsLanguages: singer.lyricsLanguages,
+        bars: singer.bars,
+        scoreVerses: singer.scoreVerses,
         importNote: singer.importNote,
         rawFile: singer.rawFile,
         uploadError: singer.uploadError,
@@ -93,18 +105,62 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
     const allSung = (state: SingerState) =>
         state.oddVoiceOutputs.every((_, i) => toolPartStatus({ ...state, playback: NO_PLAYBACK }, i) !== "generating");
 
-    /** Refuses to replace a score whose lyrics the user edited, unless the agent says the user agreed. */
+    /** Refuses to replace a score the user worked on, unless the agent says the user agreed. */
     const keepEdits = (discardEdits: boolean | undefined) => {
-        const edited = latest.current.oddVoiceOutputs.some(
-            (part) =>
-                part.output.lyrics !== part.generatedLyrics || Object.keys(part.wordLanguageOverrides ?? {}).length > 0
-        );
+        const { oddVoiceOutputs, lyricsLanguages } = latest.current;
+        const edited = oddVoiceOutputs.some(hasEditedLyrics) || Boolean(lyricsLanguages?.changes.length);
         if (edited && discardEdits !== true) {
             throw new Error(
-                "The user edited the open score's lyrics, and loading another score loses those edits. " +
+                "The user edited the open score's lyrics or their languages, and loading another score loses that. " +
                     "Ask the user first; if they agree, call again with discard_edits set to true."
             );
         }
+    };
+
+    /**
+     * Makes a change, waits until the page has it, and then until every part that sings something else now is sung again.
+     */
+    const changeAndSing = async (
+        change: () => void,
+        isCommitted: (state: SingerState & { mix: typeof mix }) => boolean,
+        signal: AbortSignal
+    ) => {
+        const { oddVoiceOutputs, customVoicePerPart, audioOutputs, partErrors } = latest.current;
+        const before = oddVoiceOutputs.map((part, i) => ({
+            i,
+            sung: whatIsSung(part, customVoicePerPart[i]),
+            audio: audioOutputs[i],
+            error: partErrors[i],
+        }));
+        change();
+        await waitFor(isCommitted, { signal, timeoutMs: COMMIT_WAIT_MS });
+        const committed = latest.current;
+        const again = before.filter(
+            ({ i, sung }) => whatIsSung(committed.oddVoiceOutputs[i], committed.customVoicePerPart[i]) !== sung
+        );
+        await waitFor(
+            (state) =>
+                again.every(
+                    ({ i, audio, error }) =>
+                        state.audioOutputs[i] !== audio || (!!state.partErrors[i] && state.partErrors[i] !== error)
+                ),
+            { signal, timeoutMs: SINGING_WAIT_MS }
+        );
+    };
+    /** Has some of the score sung in a language, or as the rest of it without one, and answers once it is. */
+    const chooseLanguage = async (target: Target, language: string | undefined, signal: AbortSignal) => {
+        const state = latest.current;
+        const next = withLanguage(languagesNow(state), target, language, scoreShape(state.oddVoiceOutputs, state.scoreVerses));
+        await changeAndSing(
+            () => singer.setLyricsLanguages(next),
+            ({ lyricsLanguages }) => lyricsLanguages === next,
+            signal
+        );
+        return summary();
+    };
+    const languagesNow = (state: SingerState): LyricsLanguages => {
+        if (!state.lyricsLanguages) throw new Error("No score is open.");
+        return state.lyricsLanguages;
     };
 
     /** Loads through `load`, then waits for the page to list the new score's parts, and for them to be sung. */
@@ -225,12 +281,12 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
                     throw new Error(`"${change.voice}" isn't a voice. Use one of: ${Object.values(Voice).join(", ")}.`);
                 }
                 const voice = change.voice ?? current;
-                let language: { override: string | undefined } | undefined;
+                let language: { wanted: string | undefined } | undefined;
                 if (change.lyrics_language !== undefined) {
                     // Sinsy sings in it; oddvoices pronounces the part's words in it (oddvoices-other-scripts).
-                    const wanted = String(change.lyrics_language);
-                    const override = wanted.trim().toLowerCase() === "score" ? undefined : resolveLanguage(wanted);
-                    if (override !== state.oddVoiceOutputs[index].lyricsLanguageOverride) language = { override };
+                    const wanted = wantedLanguage(change.lyrics_language);
+                    const ref = partRef(state.oddVoiceOutputs[index].splitParams);
+                    if (wanted !== languageOfPart(languagesNow(state), ref)) language = { wanted };
                 }
                 if (change.volume !== undefined && !(change.volume >= 0 && change.volume <= 1)) {
                     throw new Error("Volume goes from 0 (silent) to 1 (full).");
@@ -246,60 +302,41 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
             const twice = indexes.find((index, i) => indexes.indexOf(index) !== i);
             if (twice !== undefined) throw new Error("Name each part once; put all of a part's changes in one entry.");
 
-            const changed = planned
-                .filter(({ voice, language }) => voice || language)
-                .map(({ index, voice, language }) => ({
-                    i: index,
-                    voiceChanged: !!voice,
-                    language,
-                    // Where a language change makes no difference to oddvoices (its words stay English), nothing is
-                    // sung again.
-                    sinsy: voiceEngine(voice ?? state.customVoicePerPart[index] ?? Voice.air) === "sinsy",
-                    key: pronunciationKey(state.oddVoiceOutputs[index].uscore),
-                    audio: state.audioOutputs[index],
-                    error: state.partErrors[index],
-                }));
             const voices = planned.filter((plan) => plan.voice);
-            if (voices.length > 0) {
-                singer.setCustomVoicePerPart((previous) => {
-                    const next = [...previous];
-                    for (const { index, voice } of voices) next[index] = voice;
-                    return next;
-                });
-            }
+            const shape = scoreShape(state.oddVoiceOutputs, state.scoreVerses);
+            let languages = languagesNow(state);
             for (const { index, language } of planned) {
-                if (language) singer.setPartLanguage(index, language.override);
+                if (!language) continue;
+                const parts = [shape.parts[index]];
+                languages = withLanguage(languages, { place: { kind: "part" }, parts }, language.wanted, shape);
             }
-            for (const { index, change } of planned) {
-                const mixChange = {
-                    ...(change.muted !== undefined ? { muted: !!change.muted } : {}),
-                    ...(change.solo !== undefined ? { soloed: !!change.solo } : {}),
-                    ...(change.volume !== undefined ? { volume: change.volume } : {}),
-                };
-                if (Object.keys(mixChange).length > 0) engine.setPartMix(index, mixChange);
-            }
-            await waitFor(
+            await changeAndSing(
+                () => {
+                    if (voices.length > 0) {
+                        singer.setCustomVoicePerPart((previous) => {
+                            const next = [...previous];
+                            for (const { index, voice } of voices) next[index] = voice;
+                            return next;
+                        });
+                    }
+                    if (languages !== state.lyricsLanguages) singer.setLyricsLanguages(languages);
+                    for (const { index, change } of planned) {
+                        const mixChange = {
+                            ...(change.muted !== undefined ? { muted: !!change.muted } : {}),
+                            ...(change.solo !== undefined ? { soloed: !!change.solo } : {}),
+                            ...(change.volume !== undefined ? { volume: change.volume } : {}),
+                        };
+                        if (Object.keys(mixChange).length > 0) engine.setPartMix(index, mixChange);
+                    }
+                },
                 (committed) =>
                     committed.mix === engine.getSnapshot().mix &&
-                    changed.every(
-                        ({ i, language }) =>
-                            !language || committed.oddVoiceOutputs[i]?.lyricsLanguageOverride === language.override
+                    committed.lyricsLanguages === languages &&
+                    voices.every(
+                        // A voice that failed at once is already back to the one before.
+                        ({ index, voice }) => committed.customVoicePerPart[index] === voice || !!committed.partErrors[index]
                     ),
-                { signal, timeoutMs: COMMIT_WAIT_MS }
-            );
-            const committedParts = latest.current.oddVoiceOutputs;
-            const before = changed.filter(
-                ({ i, voiceChanged, sinsy, key }) =>
-                    voiceChanged || sinsy || pronunciationKey(committedParts[i]?.uscore ?? "") !== key
-            );
-            await waitFor(
-                (committed) =>
-                    before.every(
-                        ({ i, audio, error }) =>
-                            committed.audioOutputs[i] !== audio ||
-                            (!!committed.partErrors[i] && committed.partErrors[i] !== error)
-                    ),
-                { signal, timeoutMs: SINGING_WAIT_MS }
+                signal
             );
             return summary();
         },
@@ -309,39 +346,30 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
         ...TOOLS.set_score_language,
         enabled: hasScore,
         execute: async ({ language }, { signal }) => {
-            const code = resolveLanguage(language);
             const state = latest.current;
-            if (state.scoreLanguage?.language === code) return summary();
-            const parts = state.oddVoiceOutputs.map((part, i) => ({
-                i,
-                followsScore: !part.lyricsLanguageOverride,
-                sinsy: voiceEngine(state.customVoicePerPart[i] ?? Voice.air) === "sinsy",
-                key: pronunciationKey(part.uscore),
-                audio: state.audioOutputs[i],
-                error: state.partErrors[i],
-            }));
-            singer.setScoreLanguage(code);
-            await waitFor((committed) => committed.scoreLanguage?.language === code, {
-                signal,
-                timeoutMs: COMMIT_WAIT_MS,
-            });
-            // Sung again: Sinsy parts that follow the score, and oddvoices parts whose words it now pronounces
-            // differently (oddvoices-other-scripts).
-            const committedParts = latest.current.oddVoiceOutputs;
-            const before = parts.filter(
-                ({ i, followsScore, sinsy, key }) =>
-                    followsScore && (sinsy || pronunciationKey(committedParts[i]?.uscore ?? "") !== key)
-            );
-            await waitFor(
-                (committed) =>
-                    before.every(
-                        ({ i, audio, error }) =>
-                            committed.audioOutputs[i] !== audio ||
-                            (!!committed.partErrors[i] && committed.partErrors[i] !== error)
-                    ),
-                { signal, timeoutMs: SINGING_WAIT_MS }
-            );
-            return summary();
+            const languages = languagesNow(state);
+            const code = resolveLanguage(language);
+            if (languages.song.language === code) return summary();
+            return chooseLanguage({ place: { kind: "part" } }, code, signal);
+        },
+    });
+
+    useWebMCP<{ from_bar: number; to_bar?: number; language: string; parts?: string[] }>({
+        ...TOOLS.set_bars_language,
+        enabled: hasScore,
+        execute: async ({ from_bar, to_bar = from_bar, language, parts }, { signal }) => {
+            const { oddVoiceOutputs, bars = [] } = latest.current;
+            const [from, to] = [from_bar, to_bar].map((number) => bars.indexOf(String(number)));
+            if (from < 0 || to < from) {
+                throw new Error(
+                    `The score has no bars ${from_bar} to ${to_bar}. ` +
+                        `Its bars are numbered ${bars[0]} to ${bars[bars.length - 1]}.`
+                );
+            }
+            const wanted = wantedLanguage(language);
+            const refs = parts?.map((part) => partRef(oddVoiceOutputs[resolvePart(oddVoiceOutputs, part)].splitParams));
+            const target: Target = { place: { kind: "bars", from, to }, ...(refs?.length ? { parts: refs } : {}) };
+            return chooseLanguage(target, wanted, signal);
         },
     });
 
@@ -368,25 +396,26 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
         execute: async ({ part, ...edit }, { signal }) => {
             const state = latest.current;
             const index = resolvePart(state.oddVoiceOutputs, part);
-            const next = editedPart(
+            const edited = editedLyrics(
                 state.oddVoiceOutputs[index],
                 partNames(state.oddVoiceOutputs)[index],
                 state.customVoicePerPart[index] ?? Voice.air,
-                edit
+                edit,
+                scoreShape(state.oddVoiceOutputs, state.scoreVerses)
             );
-            if (!next) return lyricsOf(index);
-            const before = { audio: state.audioOutputs[index], error: state.partErrors[index] };
-            // As the dialog saves: the part is replaced with its edited version, and sung again.
-            singer.setOddVoiceOutputs((previous) => previous.map((p, i) => (i === index ? next : p)));
-            await waitFor((committed) => committed.oddVoiceOutputs[index] === next, {
-                signal,
-                timeoutMs: COMMIT_WAIT_MS,
-            });
-            await waitFor(
+            if (!edited) return lyricsOf(index);
+            const { lyrics, languages } = edited;
+            const next = withEditedLyrics(state.oddVoiceOutputs[index], lyrics);
+            await changeAndSing(
+                () => {
+                    // As the dialog saves: the part is replaced with its edited version, and sung again.
+                    singer.setOddVoiceOutputs((previous) => previous.map((p, i) => (i === index ? next : p)));
+                    if (languages !== state.lyricsLanguages) singer.setLyricsLanguages(languages);
+                },
                 (committed) =>
-                    committed.audioOutputs[index] !== before.audio ||
-                    (!!committed.partErrors[index] && committed.partErrors[index] !== before.error),
-                { signal, timeoutMs: SINGING_WAIT_MS }
+                    committed.lyricsLanguages === languages &&
+                    committed.oddVoiceOutputs[index]?.output.lyrics === next.output.lyrics,
+                signal
             );
             return lyricsOf(index);
         },
@@ -473,6 +502,15 @@ export function AgentTools({ singer, loadSample, playCheckMs = 800 }: AgentTools
 
     return null;
 }
+
+/** What a part's audio depends on, for telling whether a change has it sung again. */
+const whatIsSung = (part: ScorePart | undefined, voice: Voice = Voice.air): string =>
+    !part
+        ? ""
+        : voiceEngine(voice) === "sinsy"
+          ? `${voice} ${part.uscore}`
+          : // Where its words stay English, a language makes no difference to oddvoices.
+            `${voice} ${part.output.lyrics} ${pronunciationKey(part.uscore)}`;
 
 const NO_PLAYBACK: ScoreState["playback"] = {
     state: "stopped",

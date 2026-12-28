@@ -60,7 +60,11 @@ export interface SyllableLanguage {
     change?: LanguageChange;
 }
 
-export const comparePositions = (a: ScorePosition, b: ScorePosition): number => a.bar - b.bar || a.at - b.at;
+/** Closer than this, in quarter notes, is the same place: a third of a beat isn't a whole number in either program. */
+const SAME_PLACE = 0.001;
+
+export const comparePositions = (a: ScorePosition, b: ScorePosition): number =>
+    a.bar - b.bar || (Math.abs(a.at - b.at) < SAME_PLACE ? 0 : a.at - b.at);
 
 const SIZE = { words: 2, bars: 1, part: 0 } as const;
 
@@ -281,12 +285,18 @@ export const choose = (
     return { ...languages, changes: tidy([...kept, chosen]) };
 };
 
-/** Takes away what was chosen for a target and for anything smaller inside it. */
-export const clearChoices = (languages: LyricsLanguages, target: Target, score: ScoreShape): LyricsLanguages => ({
+/** Takes away what was chosen for a target and, unless `keepInside`, for anything smaller inside it. */
+export const clearChoices = (
+    languages: LyricsLanguages,
+    target: Target,
+    score: ScoreShape,
+    keepInside = false
+): LyricsLanguages => ({
     ...languages,
     changes: tidy(
         languages.changes.flatMap((change) =>
-            change.place.kind === target.place.kind || SIZE[change.place.kind] > SIZE[target.place.kind]
+            change.place.kind === target.place.kind ||
+            (!keepInside && SIZE[change.place.kind] > SIZE[target.place.kind])
                 ? without(change, target, score)
                 : [change]
         )

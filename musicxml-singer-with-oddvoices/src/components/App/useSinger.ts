@@ -6,7 +6,12 @@ import { appStatus } from "../StatusArea/appStatus";
 import { lyricNotesFor } from "../../oddVoiceJSON/lyricNotes";
 import { useGenerateAudio } from "./useGenerateAudio";
 import type { VerseChoice } from "../../musicXmlParsing/playOrder";
-import { withLyricsLanguage, type ScoreParts, type ScoreVerses } from "./readScore";
+import {
+  withLyricsLanguages,
+  type ReadScore,
+  type ScoreParts,
+} from "./readScore";
+import type { LyricsLanguages } from "../../lyricsLanguages";
 import {
   openScoreFile,
   ScoreFileError,
@@ -49,14 +54,9 @@ export const useSinger = () => {
     Array<Voice | undefined>
   >([]);
 
-  // The language Sinsy sings the score's lyrics in (sinsy-languages 5.2): guessed when the score is read, until chosen.
-  const [scoreLanguage, setScoreLanguageState] = React.useState<{
-    language: string;
-    guessed: boolean;
-  }>();
-
-  // How a score with several verses is sung (sing-repeats-and-verses); undefined for a score with one.
-  const [scoreVerses, setScoreVersesState] = React.useState<ScoreVerses>();
+  // What the open score is like besides its parts: its languages, as saved in it or guessed and as the user chose them
+  // since (align-lyrics-languages), its bars, and how its verses are sung (sing-repeats-and-verses).
+  const [score, setScore] = React.useState<Omit<ReadScore, "parts">>();
 
   // What the app left out of the open song, one from a singing editor (import-utau-projects); undefined for any other.
   const [importNote, setImportNote] = React.useState<string>();
@@ -135,11 +135,8 @@ export const useSinger = () => {
         setOddVoiceOutputs(result.parts);
         setRawFile(opened.musicXml);
         setImportNote(opened.importNote);
-        setScoreLanguageState({
-          language: result.lyricsLanguage,
-          guessed: true,
-        });
-        setScoreVersesState(result.verses);
+        const { languages, guessedLanguage, bars, verses } = result;
+        setScore({ languages, guessedLanguage, bars, verses });
         // In the same commit as the parts, so the skeletons are replaced by them.
         setReadingScore(null);
       });
@@ -158,8 +155,7 @@ export const useSinger = () => {
     setOddVoiceOutputs([]);
     setRawFile("");
     setCustomVoicePerPart([]);
-    setScoreLanguageState(undefined);
-    setScoreVersesState(undefined);
+    setScore(undefined);
     setImportNote(undefined);
     setReadingScore(null);
     setUploadError(null);
@@ -178,34 +174,13 @@ export const useSinger = () => {
     setRetryCount((count) => count + 1);
   }, [appLoadFailed, retryApp, retryFailedVoices]);
 
-  /** Sings the score in another language: every part without a language of its own is sung again by Sinsy. */
-  const setScoreLanguage = React.useCallback((language: string) => {
-    setScoreLanguageState({ language, guessed: false });
+  /** Sings the score in other languages: the parts whose words' languages change are sung again. */
+  const setLyricsLanguages = React.useCallback((languages: LyricsLanguages) => {
+    setScore((current) => current && { ...current, languages });
     setOddVoiceOutputs((parts) =>
-      parts.map((part) =>
-        part.lyricsLanguageOverride ? part : withLyricsLanguage(part, language),
-      ),
+      parts.map((part) => withLyricsLanguages(part, languages)),
     );
   }, []);
-
-  /** Gives a part a language of its own, or with `undefined` the score's language again. */
-  const setPartLanguage = React.useCallback(
-    (splitIndex: number, language: string | undefined) => {
-      if (!scoreLanguage) return;
-      setOddVoiceOutputs((parts) =>
-        parts.map((part, i) =>
-          i === splitIndex
-            ? withLyricsLanguage(
-                part,
-                language ?? scoreLanguage.language,
-                language,
-              )
-            : part,
-        ),
-      );
-    },
-    [scoreLanguage],
-  );
 
   /**
    * Sings a score with several verses another way: its parts are read again from the score, so lyrics the user edited go,
@@ -217,18 +192,13 @@ export const useSinger = () => {
       const result = await readScoreOffPage("score", rawFile, choice);
       // Another score was chosen meanwhile; or, never expected of a score that is open, it can't be read.
       if (load !== latestLoad.current || "error" in result) return;
-      setScoreVersesState(result.verses);
-      setOddVoiceOutputs((current) =>
-        result.parts.map((part, i) => {
-          const override = current[i]?.lyricsLanguageOverride;
-          if (override) return withLyricsLanguage(part, override, override);
-          return scoreLanguage && scoreLanguage.language !== part.lyricsLanguage
-            ? withLyricsLanguage(part, scoreLanguage.language)
-            : part;
-        }),
+      const languages = score?.languages ?? result.languages;
+      setScore((current) => current && { ...current, verses: result.verses });
+      setOddVoiceOutputs(
+        result.parts.map((part) => withLyricsLanguages(part, languages)),
       );
     },
-    [rawFile, scoreLanguage],
+    [rawFile, score?.languages],
   );
 
   // Synthesis runs in a web worker; generateAudioForPart skips parts whose input hasn't changed. A score can be listed
@@ -313,12 +283,15 @@ export const useSinger = () => {
     retryPronunciation,
     customVoicePerPart,
     setCustomVoicePerPart,
-    /** The score's lyrics language for Sinsy, and whether it is the app's guess. */
-    scoreLanguage,
-    setScoreLanguage,
-    setPartLanguage,
+    /** The languages the score's words are sung in; undefined with no score open. */
+    lyricsLanguages: score?.languages,
+    setLyricsLanguages,
+    /** The language the app guessed for the song. */
+    guessedLanguage: score?.guessedLanguage,
+    /** The printed number of each bar. */
+    bars: score?.bars,
     /** How a score with several verses is sung, and the other ways it can be; undefined for a score with one. */
-    scoreVerses,
+    scoreVerses: score?.verses,
     setScoreVerses,
     /** The sentence that says what the app left out of the open song, if it left anything out. */
     importNote,

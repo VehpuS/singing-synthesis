@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 
+import type { LyricsLanguages } from "../../lyricsLanguages";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { SCORE_FILE_MESSAGES } from "../../scoreFiles/errors";
 import { containerXml, makeZip } from "../../scoreFiles/testZip";
@@ -48,7 +49,7 @@ describe("useSinger loadScore", () => {
       );
     });
     await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(1));
-    expect(result.current.scoreLanguage?.language).toBe("he");
+    expect(result.current.lyricsLanguages?.song.language).toBe("he");
     await waitFor(() => expect(generateAudioForPart).toHaveBeenCalled());
     // The language doesn't move the part to Sinsy: air, the default, is the only voice asked for.
     expect(voicesAskedFor()).toEqual([Voice.air]);
@@ -114,29 +115,40 @@ describe("useSinger verses (sing-repeats-and-verses)", () => {
     expect(lyrics(result.current)).toBe("love comes home hope stays on now");
     act(() => {
       result.current.setCustomVoicePerPart([Voice.sinsy]);
-      result.current.setScoreLanguage("es");
+      result.current.setLyricsLanguages({
+        song: { language: "es", guessed: false },
+        changes: [],
+      });
     });
     const version = result.current.scoreVersion;
     await act(() => result.current.setScoreVerses(2));
     expect(result.current.scoreVerses?.choice).toBe(2);
     expect(lyrics(result.current)).toBe("hope stays on now");
-    expect(result.current.oddVoiceOutputs[0].lyricsLanguage).toBe("es");
+    expect(result.current.lyricsLanguages?.song.language).toBe("es");
+    expect(result.current.oddVoiceOutputs[0].uscore).toMatch(/^voice es\n/);
     expect(result.current.customVoicePerPart).toEqual([Voice.sinsy]);
     // Not a new score: playback keeps the mix.
     expect(result.current.scoreVersion).toBe(version);
   });
 
-  it("keeps a part's own language", async () => {
+  it("keeps the languages chosen for a part, its bars and its words", async () => {
     const { result } = renderHook(() => useSinger());
     await act(async () => {
       await result.current.loadScore("two-verses.musicxml", twoVerses());
     });
-    act(() => result.current.setPartLanguage(0, "de"));
+    const languages: LyricsLanguages = {
+      song: { language: "en", guessed: true },
+      changes: [
+        { language: "de", place: { kind: "part" }, parts: [{ part: 0 }] },
+        { language: "es", place: { kind: "bars", from: 0, to: 0 } },
+      ],
+    };
+    act(() => result.current.setLyricsLanguages(languages));
     await act(() => result.current.setScoreVerses(1));
-    expect(result.current.oddVoiceOutputs[0]).toMatchObject({
-      lyricsLanguage: "de",
-      lyricsLanguageOverride: "de",
-    });
+    expect(result.current.lyricsLanguages).toEqual(languages);
+    const [part] = result.current.oddVoiceOutputs;
+    expect(part.uscore.split("\n")[0]).toBe("voice es");
+    expect(part.uscore).toMatch(/^voice de$/m);
   });
 
   it("has no verses to choose for a score with one, or once the score is closed", async () => {
@@ -322,7 +334,7 @@ describe("useSinger closeScore", () => {
     expect(result.current.rawFile).toBe("");
     expect(result.current.oddVoiceOutputs).toEqual([]);
     expect(result.current.customVoicePerPart).toEqual([]);
-    expect(result.current.scoreLanguage).toBeUndefined();
+    expect(result.current.lyricsLanguages).toBeUndefined();
     // A new score version stops playback and releases the parts' audio.
     expect(result.current.scoreVersion).toBe(version + 1);
   });

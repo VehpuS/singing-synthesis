@@ -156,6 +156,7 @@ describe("AgentTools", () => {
                 "load_musicxml",
                 "load_sample",
                 "load_score_from_url",
+                "set_bars_language",
                 "set_score_language",
                 "update_parts",
             ])
@@ -341,6 +342,7 @@ describe("AgentTools", () => {
                 "get_score",
                 "load_musicxml",
                 "load_score_from_url",
+                "set_bars_language",
                 "set_score_language",
                 "update_parts",
             ]);
@@ -526,7 +528,8 @@ describe("AgentTools", () => {
                 word_languages: [{ word: 1, language: "es" }],
             })) as { value: PartLyrics; isError: boolean };
             expect(chosen.isError).toBe(false);
-            expect(chosen.value.edited).toBe(true);
+            // The words are the score's own still: only their language changed.
+            expect(chosen.value.edited).toBe(false);
             expect(chosen.value.words?.[0]).toEqual({ word: 1, text: "Sing", language: "es", chosen: true });
 
             const short = (await app.call("edit_lyrics", { part: "Bass", lyrics: "la la" })).value as PartLyrics;
@@ -540,6 +543,49 @@ describe("AgentTools", () => {
                 })
             ).value as PartLyrics;
             expect(automatic.words?.[0].chosen).toBeUndefined();
+        });
+
+        it("sings some bars in another language, in every part or some, and lists the changes (align-lyrics-languages)", async () => {
+            const app = await loaded();
+            const calls = sing.mock.calls.length;
+            const every = summaryOf(await app.call("set_bars_language", { from_bar: 2, to_bar: 3, language: "Spanish" }));
+            expect(every.language_changes).toEqual([{ language: "es", where: "Bars 2 to 3", parts: "All parts" }]);
+            expect(every.lyrics_language).toMatchObject({ code: "en" });
+            expect(every.parts.every(({ status }) => status === "ready")).toBe(true);
+            expect(sing.mock.calls.length, "every part has words there").toBe(calls + 4);
+
+            const tenor = summaryOf(
+                await app.call("set_bars_language", { from_bar: 3, language: "de", parts: ["Tenor"] })
+            );
+            expect(tenor.language_changes).toContainEqual({ language: "de", where: "Bar 3", parts: "Tenor" });
+            expect(sing.mock.calls.length, "only the tenor sings something else").toBe(calls + 5);
+            const { words } = (await app.call("get_lyrics", { part: "Tenor" })).value as PartLyrics;
+            expect(new Set(words?.map(({ language }) => language))).toEqual(new Set(["en", "es", "de"]));
+
+            // Back to the song's language: nothing is listed, and every part sings what it did at first.
+            await app.call("set_bars_language", { from_bar: 3, language: "auto", parts: ["Tenor"] });
+            const back = summaryOf(await app.call("set_bars_language", { from_bar: 2, to_bar: 3, language: "auto" }));
+            expect(back.language_changes).toBeUndefined();
+        });
+
+        it("refuses bars and parts the score doesn't have", async () => {
+            const app = await loaded();
+            expect(await app.call("set_bars_language", { from_bar: 2, to_bar: 40, language: "es" })).toMatchObject({
+                isError: true,
+                text: "The score has no bars 2 to 40. Its bars are numbered 1 to 8.",
+            });
+            expect(
+                await app.call("set_bars_language", { from_bar: 2, language: "es", parts: ["Baritone"] })
+            ).toMatchObject({ isError: true, text: expect.stringContaining('no part "Baritone"') });
+        });
+
+        it("asks before another score replaces the languages the user chose", async () => {
+            const app = await loaded();
+            await app.call("set_bars_language", { from_bar: 2, language: "es" });
+            expect(await app.call("load_sample", { sample: "satb-short" })).toMatchObject({
+                isError: true,
+                text: expect.stringContaining("discard_edits"),
+            });
         });
 
         it("refuses lyrics edits it can't make, and changes nothing", async () => {

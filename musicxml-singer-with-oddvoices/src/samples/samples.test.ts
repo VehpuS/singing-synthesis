@@ -32,12 +32,12 @@ describe("sample scores", () => {
     });
 
     it.each(LANGUAGE_DEMOS.map((demo) => [demo.label, demo] as const))("%s: one part in its language", (_, demo) => {
-        const { parts, lyricsLanguage } = read(demo.file);
+        const { parts, guessedLanguage } = read(demo.file);
         // No voice of its own: the part keeps whichever voice it has (keep-voice-every-language).
         expect(demo).not.toHaveProperty("voice");
         expect(parts).toHaveLength(1);
         // The score tags its lyrics, so the app's guess is the demo's language.
-        expect(lyricsLanguage).toBe(demo.language);
+        expect(guessedLanguage).toBe(demo.language);
         expect(parts[0].uscore.split("\n")[0]).toBe(`voice ${demo.language}`);
     });
 

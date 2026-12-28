@@ -51,25 +51,6 @@ describe("LanguageDialog", () => {
         expect(onChoose).toHaveBeenCalledWith("he");
     });
 
-    it("offers a part the score's language first", async () => {
-        const onChoose = vi.fn();
-        render(
-            <LanguageDialog
-                open
-                title="Lyrics language: Alto"
-                value="es"
-                scoreLanguage="he"
-                onChoose={onChoose}
-                onClose={vi.fn()}
-            />
-        );
-        const list = screen.getByRole("list", { name: "Languages" });
-        const [first] = within(list).getAllByRole("button");
-        expect(first.textContent).toBe("Same as the score (Hebrew)");
-        await userEvent.click(first);
-        expect(onChoose).toHaveBeenCalledWith(undefined);
-    });
-
     it("says when no language matches", async () => {
         render(<LanguageDialog open title="Lyrics language" onChoose={vi.fn()} onClose={vi.fn()} />);
         await userEvent.type(screen.getByRole("textbox", { name: "Search languages" }), "zzz");

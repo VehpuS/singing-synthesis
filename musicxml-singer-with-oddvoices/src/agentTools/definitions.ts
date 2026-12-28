@@ -40,6 +40,20 @@ export const SCORE_OUTPUT_SCHEMA = {
             },
             required: ["code", "name", "guessed"],
         },
+        language_changes: {
+            type: "array",
+            description: "Where the lyrics are sung in another language; absent when nowhere",
+            items: {
+                type: "object",
+                properties: {
+                    language: { type: "string" },
+                    where: { type: "string", description: "Bars, words or a whole part" },
+                    parts: { type: "string" },
+                    verse: { type: "integer", description: "Present when it is for one verse" },
+                },
+                required: ["language", "where", "parts"],
+            },
+        },
         import_note: {
             type: "string",
             description: "Present when the open song came from a singing editor and the app left something out of it",
@@ -234,6 +248,25 @@ export const TOOLS = {
         },
         annotations: { untrustedContentHint: true },
     },
+    set_bars_language: {
+        name: "set_bars_language",
+        description:
+            "Sets the language some bars are sung in, in every part or in some, and waits until they are sung again. Use for a passage in another language, such as 'bars 9 to 16 are in German'; for single words use edit_lyrics.",
+        inputSchema: {
+            type: "object",
+            properties: {
+                from_bar: { type: "integer", minimum: 0, description: "The first bar, by the number printed in the score" },
+                to_bar: { type: "integer", minimum: 0, description: "The last bar; without it, only the first" },
+                language: {
+                    ...LANGUAGE,
+                    description: "A language code or name, or 'auto' to sing them as the rest of the song",
+                },
+                parts: { type: "array", items: PART, description: "The parts to change; every part without it" },
+            },
+            required: ["from_bar", "language"],
+        },
+        annotations: { untrustedContentHint: true },
+    },
     get_lyrics: {
         name: "get_lyrics",
         description:
@@ -260,7 +293,7 @@ export const TOOLS = {
                 },
                 restore: {
                     type: "boolean",
-                    description: "True to put back the score's lyrics and drop chosen word languages",
+                    description: "True to put back the score's lyrics",
                 },
                 word_languages: {
                     type: "array",

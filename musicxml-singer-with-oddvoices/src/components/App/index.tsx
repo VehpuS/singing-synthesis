@@ -30,7 +30,8 @@ import { UploadButton } from "../UploadButton";
 import { APP_NAME } from "../../appName";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { ImportNote } from "../ImportNote";
-import { ScoreLanguageControl } from "../LanguageDialog/ScoreLanguageControl";
+import { LyricsLanguagesDialog } from "../LyricsLanguages";
+import { ScoreLanguagesControl } from "../LyricsLanguages/ScoreLanguagesControl";
 import { ScoreVersesControl } from "../ScoreVersesControl";
 import { ScorePane } from "../ScorePane";
 import { ScoreAppearanceControl } from "../ScorePane/ScoreAppearanceControl";
@@ -48,8 +49,7 @@ import { useSinger, type LoadOutcome } from "./useSinger";
 import { useSampleLink } from "./useSampleLink";
 import {
   hasEditedLyrics,
-  lyricsWords,
-  wordsFollowLanguage,
+  verseNumbers,
 } from "./readScore";
 import { CHOIR_SAMPLE, type SampleScore } from "../../samples";
 import { AgentTools } from "../../agentTools/AgentTools";
@@ -80,13 +80,16 @@ function App() {
   } = singer;
   // While a score is read the page shows skeletons of what comes next (openspec/changes/score-loading-skeleton).
   const reading = !!readingScore;
-  // The score's lyrics language shows while it matters to any part: one sung by Sinsy, or by oddvoices on words that
-  // aren't English (oddvoices-other-scripts), or once the user chose it, so it can be changed back.
-  const languageMatters =
-    singer.scoreLanguage?.guessed === false ||
-    oddVoiceOutputs.some((part, i) =>
-      wordsFollowLanguage(part, singer.customVoicePerPart?.[i] ?? Voice.air),
-    );
+  // "Lyrics languages" (align-lyrics-languages): whether it is open, the part it opened with, and what opened it.
+  const [languagesOpen, setLanguagesOpen] = React.useState(false);
+  const [languagesPart, setLanguagesPart] = React.useState(0);
+  const languagesOpener = React.useRef<HTMLElement | null>(null);
+  const openLanguages = (part: number, opener: HTMLElement | null) => {
+    languagesOpener.current = opener;
+    setLanguagesPart(part);
+    setLanguagesOpen(true);
+  };
+  const firstWithWords = oddVoiceOutputs.findIndex((part) => !part.hasNoLyrics);
   // Shown by default on desktop, where it has its own column; on phones it opens on request (design Decision 2).
   const [scoreChoice, setScoreChoice] = React.useState<boolean>();
   const scoreOpen =
@@ -318,11 +321,10 @@ function App() {
                 alignItems: "stretch",
               }}
             >
-              {singer.scoreLanguage && languageMatters && (
-                <ScoreLanguageControl
-                  language={singer.scoreLanguage.language}
-                  guessed={singer.scoreLanguage.guessed}
-                  onChange={singer.setScoreLanguage}
+              {singer.lyricsLanguages && firstWithWords >= 0 && (
+                <ScoreLanguagesControl
+                  languages={singer.lyricsLanguages}
+                  onOpen={(button) => openLanguages(firstWithWords, button)}
                 />
               )}
               {singer.scoreVerses && (
@@ -345,16 +347,9 @@ function App() {
                   sinsySyllableCount={oddVoiceOutput.sinsySyllableCount}
                   generatedLyrics={oddVoiceOutput.generatedLyrics}
                   sinsyScoreLyrics={oddVoiceOutput.sinsyScoreLyrics}
-                  lyricsLanguage={oddVoiceOutput.lyricsLanguage}
-                  lyricsLanguageOverride={oddVoiceOutput.lyricsLanguageOverride}
-                  wordLanguageOverrides={oddVoiceOutput.wordLanguageOverrides}
-                  lyricsWordsOf={(lyrics, choices) =>
-                    lyricsWords(oddVoiceOutput, lyrics, choices)
-                  }
-                  scoreLanguage={singer.scoreLanguage?.language}
-                  onChangeLanguage={(language) =>
-                    singer.setPartLanguage(i, language)
-                  }
+                  languages={singer.lyricsLanguages}
+                  hasChosenLanguage={oddVoiceOutput.hasChosenLanguage}
+                  onOpenLanguages={(button) => openLanguages(i, button)}
                   lyricsEvents={
                     oddVoiceOutput?.unparsedPartEvents?.lyricsEvents
                   }
@@ -402,6 +397,22 @@ function App() {
         </Box>
       </AppShell>
       <NewVersionNotice />
+      {singer.lyricsLanguages && hasParts && (
+        <LyricsLanguagesDialog
+          open={languagesOpen}
+          initialPart={languagesPart}
+          parts={oddVoiceOutputs}
+          bars={singer.bars ?? []}
+          verses={verseNumbers(singer.scoreVerses)}
+          languages={singer.lyricsLanguages}
+          guessedLanguage={
+            singer.guessedLanguage ?? singer.lyricsLanguages.song.language
+          }
+          onDone={singer.setLyricsLanguages}
+          onClose={() => setLanguagesOpen(false)}
+          returnFocusTo={languagesOpener}
+        />
+      )}
       <HelpDialog
         layout={layout}
         open={help.open}
