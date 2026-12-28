@@ -185,7 +185,7 @@ test("a word in other letters is sung in their language, or in the one picked fo
     await (await app.openPartMenu("Soprano")).getByRole("menuitem", { name: /^Lyrics languages/ }).click();
     const dialog = languagesDialog(page);
     const words = dialog.getByRole("group", { name: "Words by bar", exact: true });
-    await words.getByRole("button", { name: "שִׁיר, bar 3, Hebrew", exact: true }).click();
+    await words.getByRole("button", { name: "שִׁיר, Hebrew, bar 3", exact: true }).click();
     await expect(dialog.getByRole("button", { name: "Soprano only", exact: true })).toHaveAttribute(
         "aria-pressed",
         "true"
@@ -193,7 +193,7 @@ test("a word in other letters is sung in their language, or in the one picked fo
     expect(await scanDialog(page), "the dialog with a word selected").toEqual([]);
     await dialog.getByRole("button", { name: "Other…", exact: true }).click();
     await pickLanguage(page, "Sing in: “שִׁיר”, bar 3", "spanish", "Spanish (Spain)");
-    await expect(words.getByRole("button", { name: "שִׁיר, bar 3, Spanish (Spain)", exact: true })).toBeVisible();
+    await expect(words.getByRole("button", { name: "שִׁיר, Spanish (Spain), bar 3", exact: true })).toBeVisible();
     // Keyboard and screen reader users are among the words again.
     await expect(words.locator(":focus")).toHaveCount(1);
 
