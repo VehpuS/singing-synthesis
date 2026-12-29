@@ -20,7 +20,7 @@ npm run typecheck:e2e
 npm run e2e                  # Playwright fast lane: fake synthesis, Chromium + WebKit, 3 viewports
 npm run e2e:full             # Playwright full lane: real synthesis (needs both wasm builds + air voice; checks first)
 npm run agent-docs           # rewrite the generated agent files (llms.txt, markdown pages, catalog, skill, plugin, evals schema)
-node scripts/agent-docs/check-discovery.mjs  # walk the live discovery trail from https://vehpus.github.io (--origin for a local server)
+node scripts/agent-docs/check-discovery.mjs  # walk the live discovery trail from https://vehpus.github.io (--origin for a local server; --closed-to and --no-skill for another site)
 ```
 
 The Help guide for people (the top bar's Help, `#help` links) lives in `src/help/guide.ts`; `npm run agent-docs` also writes it into `public/use.md`. A UI change that adds or renames a control updates the guide too: `src/help/guide.test.ts` fails when a control the guide names in bold is no longer a label in the components.
