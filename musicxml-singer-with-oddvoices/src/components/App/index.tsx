@@ -27,8 +27,11 @@ import { StatusArea } from "../StatusArea";
 import { TopBar } from "../TopBar";
 import { TransportBar } from "../TransportBar";
 import { UploadButton } from "../UploadButton";
+import { APP_NAME } from "../../appName";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
+import { ImportNote } from "../ImportNote";
 import { ScoreLanguageControl } from "../LanguageDialog/ScoreLanguageControl";
+import { ScoreVersesControl } from "../ScoreVersesControl";
 import { ScorePane } from "../ScorePane";
 import { ScoreAppearanceControl } from "../ScorePane/ScoreAppearanceControl";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
@@ -43,7 +46,11 @@ import {
 import { useScoreAppearance } from "../../theme/useScoreAppearance";
 import { useSinger, type LoadOutcome } from "./useSinger";
 import { useSampleLink } from "./useSampleLink";
-import { lyricsWords, wordsFollowLanguage } from "./readScore";
+import {
+  hasEditedLyrics,
+  lyricsWords,
+  wordsFollowLanguage,
+} from "./readScore";
 import { CHOIR_SAMPLE, type SampleScore } from "../../samples";
 import { AgentTools } from "../../agentTools/AgentTools";
 import { HelpDialog } from "../../help/HelpDialog";
@@ -133,7 +140,7 @@ function App() {
   );
   // A link such as ?sample=satb-short opens with that sample loaded (openspec/changes/agent-access, A.15).
   useSampleLink(trySample, setUploadError);
-  // Desktop: a MusicXML file dropped anywhere on the window loads like an upload.
+  // Desktop: a score file dropped anywhere on the window loads like an upload.
   const dragging = useFileDrop(
     layout === "desktop" && !appLoadFailed && !reading,
     singer.loadFile,
@@ -145,6 +152,7 @@ function App() {
           setAboutOpen(false);
           openHelp();
         }}
+        onFollowHelpLink={() => setAboutOpen(false)}
       />
       <LicenseFooter />
     </>
@@ -300,6 +308,7 @@ function App() {
             />
           )}
 
+          <ImportNote text={hasParts ? singer.importNote : undefined} />
           {hasParts && (
             <Box
               sx={{
@@ -314,6 +323,13 @@ function App() {
                   language={singer.scoreLanguage.language}
                   guessed={singer.scoreLanguage.guessed}
                   onChange={singer.setScoreLanguage}
+                />
+              )}
+              {singer.scoreVerses && (
+                <ScoreVersesControl
+                  verses={singer.scoreVerses}
+                  editedLyrics={oddVoiceOutputs.some(hasEditedLyrics)}
+                  onChange={(choice) => void singer.setScoreVerses(choice)}
                 />
               )}
               {map(oddVoiceOutputs, (oddVoiceOutput, i) => (
@@ -373,7 +389,7 @@ function App() {
                 {/* The heading wraps the button: a heading inside a button is not listed as one. */}
                 <Typography variant="h6" component="h2">
                   <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    About MusicXML Singer
+                    About {APP_NAME}
                   </AccordionSummary>
                 </Typography>
                 <AccordionDetails>
@@ -398,7 +414,7 @@ function App() {
         maxWidth="md"
         scroll="paper"
       >
-        <DialogTitle>About MusicXML Singer</DialogTitle>
+        <DialogTitle>About {APP_NAME}</DialogTitle>
         <DialogContent dividers>{about}</DialogContent>
         <DialogActions>
           <Button onClick={() => setAboutOpen(false)}>Close</Button>
@@ -423,7 +439,7 @@ function App() {
           }}
         >
           <Typography variant="h5" component="p">
-            Drop the MusicXML file to load it
+            Drop the file to load it
           </Typography>
         </Box>
       )}

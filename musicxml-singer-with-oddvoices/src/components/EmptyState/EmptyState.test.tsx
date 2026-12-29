@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 
 import { EmptyState } from ".";
+import { readHelpHash } from "../../help/useHelpLink";
 import { LANGUAGE_DEMOS } from "../../samples";
 
 const upload = <button type="button">Upload MusicXML</button>;
@@ -20,10 +21,11 @@ describe("EmptyState", () => {
         );
         expect(screen.getByRole("region", { name: "Hear every part of your choir score" })).toBeInTheDocument();
         expect(screen.getByText(/MusicXML is the score format/)).toBeInTheDocument();
+        expect(screen.getByText(/Songs from UTAU and OpenUtau \(\.ust, \.ustx\) open too\./)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Upload MusicXML" })).toBeInTheDocument();
         fireEvent.click(screen.getByRole("button", { name: "Try a sample score" }));
         expect(onTrySample).toHaveBeenCalledOnce();
-        expect(screen.queryByText(/drop a MusicXML file/)).toBeNull();
+        expect(screen.queryByText(/or drop a file/)).toBeNull();
     });
 
     it("says a file can be dropped on desktop", () => {
@@ -36,7 +38,9 @@ describe("EmptyState", () => {
                 onOpenHelp={vi.fn()}
             />
         );
-        expect(screen.getByText("or drop a MusicXML file (.musicxml or .mxl) anywhere on this window")).toBeInTheDocument();
+        expect(
+            screen.getByText("or drop a file (.musicxml, .mxl, .ust or .ustx) anywhere on this window")
+        ).toBeInTheDocument();
     });
 
     it("waits with the sample while the app loads", () => {
@@ -82,6 +86,21 @@ describe("EmptyState", () => {
         fireEvent.click(within(menu).getByRole("menuitem", { name: /^Hebrew/ }));
         expect(onTryLanguageDemo).toHaveBeenCalledWith(LANGUAGE_DEMOS.find((demo) => demo.language === "he"));
         expect(screen.queryByRole("menu")).toBeNull();
+    });
+
+    it("points to paid voices that pay their singers, in the guide", () => {
+        render(
+            <EmptyState
+                layout="portrait"
+                upload={upload}
+                onTrySample={vi.fn()}
+                onTryLanguageDemo={vi.fn()}
+                onOpenHelp={vi.fn()}
+            />
+        );
+        const link = screen.getByRole("link", { name: "Support human artists" });
+        expect(link).toHaveAttribute("href", "#help-singers");
+        expect(readHelpHash("#help-singers")).toEqual({ open: true, section: "singers" });
     });
 
     it("offers How it works, which opens Help", () => {

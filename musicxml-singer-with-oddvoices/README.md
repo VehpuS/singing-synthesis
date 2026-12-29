@@ -1,12 +1,14 @@
-# MusicXML Singer App
+# Score Singer
 
 This app allows arrangers of choir music to generate synthesized voices based on MusicXML notation with lyrics. The app does not require a backend to run: it sings with WebAssembly engines downloaded at runtime, [Oddvoices](https://oddvoices.org/) by default and, for any part that chooses it, [Sinsy](https://github.com/740291272/Sinsy-NG) (Sinsy-NG with eSpeak NG).
+
+These voices are free and made for learning notes. Paid ones sound better and pay the singers whose voices they use, so if you can afford one, please get it: see [If you can pay, pay for the singers](../README.md#if-you-can-pay-pay-for-the-singers).
 
 ## How to use the App?
 
 The app has its own guide for people: **Help** in the top bar (or [the app with `#help`](https://vehpus.github.io/singing-synthesis/#help); `#help-<section>` opens a section, for example `#help-languages`). Its text lives in `src/help/guide.ts` and is also written into `public/use.md`. In short:
 
-1. **Upload** a MusicXML file (.musicxml, .xml or compressed .mxl) with singing voices (notes and lyrics) using "Upload MusicXML" in the top bar. Each part gets a card in the part list, and the score is shown beside it on desktop (the "Score" toggle opens it on phones).
+1. **Upload** a MusicXML file (.musicxml, .xml or compressed .mxl) with singing voices (notes and lyrics), or a song from UTAU (.ust) or OpenUtau (.ustx), using "Upload MusicXML" in the top bar. Each part gets a card in the part list, and the score is shown beside it on desktop (the "Score" toggle opens it on phones).
 2. **Wait for the voices.** A card says "Generating…" until its audio is ready. If a part fails, its card shows why, with a "Retry" button for that part alone.
 3. **Play** with the transport bar at the bottom: play and pause, stop, skip 5 s back or ahead, or drag the position slider. Space and the arrow keys work too, except while typing. All parts play together from one position.
 4. **Mix** on each card: **Mute** silences the part, **Solo** plays only the soloed parts (for example, your own part), and the volume slider sets the part's level. The card's status says "Muted", "Solo" or "Silenced by solo"; on desktop and phone landscape, Mute and Solo are icon buttons, and their names are read out by screen readers. The card also shows the syllable the part sings at the current position.
@@ -31,14 +33,17 @@ Either use the [GitHub Pages hosted version](https://vehpus.github.io/singing-sy
 
 ## How a score is read
 
-Every way of opening a score (Upload, drop on desktop, the samples, `?sample=` links and the agent tools) goes through `useSinger().loadScore`, which shows the loading skeleton, then reads the score with `readScore`. Files from Upload and drop are first turned into text by `readScoreFile` (`src/scoreFiles/`):
+Every way of opening a score (Upload, drop on desktop, the samples, `?sample=` links and the agent tools) goes through `useSinger().loadScore`, which shows the loading skeleton, then reads the score with `readScore`. Files from Upload and drop are first turned into MusicXML text by `openScoreFile` (`src/scoreFiles/`), by what they hold and not by their name:
 
 - A file that starts with the zip signature (`PK\x03\x04`) is a compressed .mxl, whatever its name. Its `META-INF/container.xml` names the score (the first `rootfile` with a MusicXML media type, or none); with no usable container, the archive's only `.musicxml` or `.xml` file is the score. The .mxl code is a separate chunk, loaded only when a zip arrives.
 - The zip's central directory is read by `src/scoreFiles/zip.ts`, and deflated entries are inflated with the browser's `DecompressionStream("deflate-raw")` (Chrome and Edge 103, Firefox 113, Safari 16.4 and later); older browsers get a message asking for an uncompressed export. No zip library is used.
 - Inflating stops at 25 MB, whatever sizes the archive states. A damaged or unusable archive throws a `ScoreFileError`, whose message the page shows while keeping the current score.
+- Text that starts with `[#VERSION]` or `[#SETTING]` is a UTAU song (.ust), and text with a line `ustx_version:` is an OpenUtau project (.ustx). Both become MusicXML in `src/scoreFiles/utau/`, a chunk of its own that holds js-yaml: each track is a part, each note has at most one syllable, and songs timed by hand are rounded to sixteenths. Pitch bends, vibrato, expressions and audio tracks are left out, and a line above the parts says which of them the song had. See the `import-utau-projects` OpenSpec change.
 - Anything else is decoded as UTF-8 text, as `File.text()` does. The file chooser has no `accept` filter, because iOS greys out .mxl files when one is set.
 
 `load_score_from_url` reads the downloaded bytes the same way (with its 5 MB download limit); `load_musicxml` takes uncompressed text only. See the `open-compressed-mxl` OpenSpec change.
+
+The measures are then put in the order they are sung (`src/musicXmlParsing/playOrder.ts`): repeats, first and second endings, da capo, dal segno, coda and fine are followed, and a repeated passage with more verses than two is sung once for each (unless the score says how often). Each time through takes its own verse (`src/oddVoiceJSON/verses.ts`); a note that this verse has no word for holds the word before it, except in a passage where the verse has nothing for a whole measure or more, such as a refrain, which is sung with the words it has. With several verses, **Verses** above the parts (`src/components/ScoreVersesControl`) sings one of them once through, or all of them, by reading the score again. The score view stays as written. See the `sing-repeats-and-verses` OpenSpec change.
 
 ## How synthesis works (performance notes)
 
@@ -50,6 +55,8 @@ Each part is read from the score into two inputs (`src/oddVoiceJSON/`, `src/sins
 - The module runs in a web worker (`src/oddvoices/oddvoices.worker.ts`), so synthesis never blocks the UI. `src/oddvoices/oddvoicesClient.ts` is the promise-based API used by the app.
 - Each voice file (60-95 MB) is downloaded and parsed once per page load and cached inside the module. Only the default voice (`air`) is fetched on startup; other voices are fetched the first time a part uses them.
 - The pronunciation dictionary is parsed once, when the worker starts.
+- OddVoices moves on by one vowel for each note it starts, and takes each piece of a split word for a word of its own, with a silence around it ("tion" as two syllables, "ce le bra tion" with hardly an "l"). So its worker first asks the engine how it reads the words, and sends each split one as a whole, a syllable a note, between slashes (`src/oddvoices/fitSyllables.ts`): "sta-tion" is `/steI.S@n/`. A note with "heaven" on it is divided. Words on one note with one vowel are sent as written.
+- Some of the voices' recorded transitions are up to 19 dB louder than their vowels, enough to distort. The worker turns those down as it loads a voice (`src/oddvoices/evenLoudness.ts`).
 - OddVoices reads only English spelling, so a syllable in another language (any writing system, by its Sinsy language) is sent as a pronunciation instead (`src/oddvoices/pronouncedLyrics.ts`): the Sinsy worker's eSpeak NG gives its IPA (`sinsy_phonemes` in `singer/uscore.c`), `src/oddvoices/ipaToXsampa.ts` maps that onto OddVoices' 39 English phonemes with one vowel per syllable, and OddVoices sings the X-SAMPA between slashes (`/SA/`). The syllables and languages come from the part's uscore, so the lyrics language row, a part's own language, a word's language and edited lyrics all apply. English parts are sent as before and never start the Sinsy worker. Pronunciations are fetched once per session; if the worker or a dictionary can't be fetched, the part is sung as written and its card offers Retry.
 
 ### Sinsy
@@ -90,7 +97,7 @@ Each part is read from the score into two inputs (`src/oddVoiceJSON/`, `src/sins
 - **Colour scheme and motion follow the system.** `AppThemeProvider` follows `prefers-color-scheme` and `prefers-reduced-motion`. With reduced motion there are no transitions or ripples.
 - **Loading a score:** from the moment a score is chosen (upload, drop, a sample, a `?sample=` link or an agent tool) until its parts are listed, the part list shows skeleton part cards, desktop a skeleton score column, and the transport a skeleton bar (`src/components/ScoreSkeleton`). `useSinger().loadScore` marks the read, and the score is read in a web worker (`src/scoreReading`), so a large score doesn't freeze the page; where a worker can't be used it is read on the page after a paint. The status line says "Reading “file”…", and under reduced motion the skeletons stay still (openspec/changes/score-loading-skeleton).
 - **Score appearance:** the score has its own appearance control in its header: Match theme, Light page or Dark page (`src/theme/scoreAppearance.ts`). It is remembered in `localStorage`. Changing it recolours the drawn score at once, without laying it out again.
-- **Empty state:** before a score is loaded, the app explains MusicXML and offers Upload, "Try a sample score" (`public/samples/satb-short.musicxml`) and "Try a language demo": six one-part melodies sung by Sinsy in German, Hebrew, Japanese, Mandarin, Russian and Spanish (`public/samples/language-*.musicxml`, listed in `src/samples/index.ts`). The smoke test sings each demo (fixtures in `scripts/sinsy-demos/`; `UPDATE_DEMO_USCORES=1 npx vitest run src/samples` rewrites them after a change to a demo). On desktop a `.musicxml` file can also be dropped anywhere on the window.
+- **Empty state:** before a score is loaded, the app explains MusicXML, names the UTAU and OpenUtau formats, and offers Upload, "Try a sample score" (`public/samples/satb-short.musicxml`) and "Try a language demo": six one-part melodies sung by Sinsy in German, Hebrew, Japanese, Mandarin, Russian and Spanish (`public/samples/language-*.musicxml`, listed in `src/samples/index.ts`). The smoke test sings each demo (fixtures in `scripts/sinsy-demos/`; `UPDATE_DEMO_USCORES=1 npx vitest run src/samples` rewrites them after a change to a demo). On desktop a file can also be dropped anywhere on the window.
 
 ## How agents can use the app
 

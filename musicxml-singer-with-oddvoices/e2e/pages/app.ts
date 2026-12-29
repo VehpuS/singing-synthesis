@@ -393,6 +393,29 @@ export class AppPage {
     return value;
   }
 
+  /** The "Verses" control above the parts, there only for a score with several verses. */
+  get versesControl(): Locator {
+    return this.page.getByRole("combobox", { name: "Verses", exact: true });
+  }
+
+  /** Choose which verses the score sings, by the option's name. */
+  async chooseVerses(option: string) {
+    await this.versesControl.click();
+    await this.page.getByRole("option", { name: option, exact: true }).click();
+  }
+
+  /** The line above the parts that says what the app left out of a song from a singing editor. */
+  get importNote(): Locator {
+    return this.page
+      .getByRole("status")
+      .filter({ hasText: "Opened with its notes and words." });
+  }
+
+  /** The dialog that asks before edited lyrics are replaced by another choice of verses. */
+  get replaceLyricsDialog(): Locator {
+    return this.page.getByRole("dialog", { name: "Replace your lyrics?" });
+  }
+
   /** Open a part's conversion details (More actions → Show conversion details); returns the dialog. */
   async openConversionDetails(name: string): Promise<Locator> {
     await this.choosePartAction(name, "Show conversion details");
@@ -603,11 +626,11 @@ export class AppPage {
       await more.click();
       await this.page.getByRole("menuitem", { name: "About" }).click();
       await expect(
-        this.page.getByRole("dialog", { name: "About MusicXML Singer" }),
+        this.page.getByRole("dialog", { name: "About Score Singer" }),
       ).toBeVisible();
     } else {
       await this.page
-        .getByRole("button", { name: "About MusicXML Singer" })
+        .getByRole("button", { name: "About Score Singer" })
         .click();
     }
   }
@@ -624,7 +647,7 @@ export class AppPage {
   get newVersionNotice(): Locator {
     return this.page
       .getByRole("alert")
-      .filter({ hasText: "A newer version of MusicXML Singer is ready" });
+      .filter({ hasText: "A newer version of Score Singer is ready" });
   }
 
   /** Bring the page back to the front, as reopening an app from the Home Screen does. */

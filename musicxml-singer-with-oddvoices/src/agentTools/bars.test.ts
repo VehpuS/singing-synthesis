@@ -48,6 +48,17 @@ describe("barStartSeconds", () => {
         expect(barStartSeconds(PICKUP, parts, 2)).toBeCloseTo(5);
     });
 
+    it("goes to a bar's first time in a score with repeats, and finds the bars after them", () => {
+        const repeated = PICKUP.replace(
+            '<measure number="2">',
+            '<measure number="2"><barline location="right"><repeat direction="backward"/></barline>'
+        ).replace("</part>", PICKUP.match(/<measure number="1">[^]*?<\/measure>/)![0].replace("1", "3") + "</part>");
+        const parts = read(repeated);
+        // Bars 0, 1 and 2 (9 s), again (18 s), then bar 3.
+        expect(barStartSeconds(repeated, parts, 2)).toBeCloseTo(5);
+        expect(barStartSeconds(repeated, parts, 3)).toBeCloseTo(18);
+    });
+
     it("says which bars the score has when the number isn't one of them", () => {
         const parts = read(PICKUP);
         expect(() => barStartSeconds(PICKUP, parts, 9)).toThrow(

@@ -19,6 +19,8 @@ test("first visit: Upload MusicXML is the most prominent control, with a line on
     const primary = page.getByRole("button", { name: "Upload MusicXML", exact: true });
     await expect(primary).toBeVisible();
     await expect(page.getByText(/MusicXML is the score format/)).toBeVisible();
+    // In every layout: the drop hint, which also names the formats, shows on desktop only (import-utau-projects 4.1).
+    await expect(page.getByText(/Songs from UTAU and OpenUtau \(\.ust, \.ustx\) open too\./)).toBeVisible();
 
     // The only filled (accent) button, and no other action is larger (disclosure rows such as the About accordion's
     // full-width header are not actions).
@@ -100,7 +102,9 @@ test("desktop: a MusicXML file dropped anywhere on the page loads like an upload
     const errors = collectPageErrors(page);
     const app = new AppPage(page);
     await app.open();
-    await expect(page.getByText("or drop a MusicXML file (.musicxml or .mxl) anywhere on this window")).toBeVisible();
+    await expect(
+        page.getByText("or drop a file (.musicxml, .mxl, .ust or .ustx) anywhere on this window")
+    ).toBeVisible();
 
     const text = await readFile(FIXTURES.twoVoices, "utf8");
     const transfer = await page.evaluateHandle((content) => {
@@ -110,11 +114,11 @@ test("desktop: a MusicXML file dropped anywhere on the page loads like an upload
     }, text);
     const target = page.getByRole("banner"); // anywhere, not only the empty state's box
     await target.dispatchEvent("dragenter", { dataTransfer: transfer });
-    await expect(page.getByText("Drop the MusicXML file to load it")).toBeVisible();
+    await expect(page.getByText("Drop the file to load it")).toBeVisible();
     await target.dispatchEvent("dragover", { dataTransfer: transfer });
     await target.dispatchEvent("drop", { dataTransfer: transfer });
 
-    await expect(page.getByText("Drop the MusicXML file to load it")).toHaveCount(0);
+    await expect(page.getByText("Drop the file to load it")).toHaveCount(0);
     await app.expectPartNames(["Women, voice 1", "Women, voice 2"]);
     await app.waitAllReady();
     expect(errors).toEqual([]);

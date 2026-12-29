@@ -16,7 +16,7 @@ const barNumbers = (musicXml: string): string[] => {
 
 /**
  * The time, in seconds from the start of the score, at which the bar printed as `bar` starts: the earliest note or
- * rest any part has in it. Throws an error that names the score's bars when it has no such bar.
+ * rest any part has in it, the first time it is sung. Throws an error that names the score's bars when it has no such bar.
  */
 export const barStartSeconds = (
     musicXml: string,
@@ -27,7 +27,7 @@ export const barStartSeconds = (
     const index = numbers.indexOf(String(bar).trim());
     const starts = parts
         .flatMap((part) => part.unparsedPartEvents.noteEvents)
-        .filter((event) => event.measureIdx === index && Number.isFinite(Number(event.time)))
+        .filter((event) => (event.writtenMeasureIdx ?? event.measureIdx) === index && Number.isFinite(Number(event.time)))
         .map((event) => Number(event.time));
     if (index < 0 || starts.length === 0) {
         const range = numbers.length ? ` Its bars are numbered ${numbers[0]} to ${numbers[numbers.length - 1]}.` : "";

@@ -4,6 +4,7 @@ import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 
 import { transformIndexHtml } from "./src/agentDocs/indexHtml";
+import { APP_NAME } from "./src/appName";
 import { VERSION_FILE, readBuildInfo, type BuildInfo } from "./src/version/buildInfo";
 
 /** The real synthesis clients and the fakes `vite --mode e2e` swaps in for them. */
@@ -54,7 +55,7 @@ const versionFile = (build: BuildInfo): Plugin => ({
 });
 
 /** Used when a mode has no .env file setting VITE_APP_TITLE, so the page never shows the raw placeholder. */
-const DEFAULT_APP_TITLE = "MusicXML Singer";
+const DEFAULT_APP_TITLE = APP_NAME;
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command, mode }) => {
@@ -78,6 +79,10 @@ export default defineConfig(({ command, mode }) => {
             setupFiles: "./src/tests/setup.ts",
             // Playwright scenarios run with `npm run e2e`, not Vitest.
             exclude: [...configDefaults.exclude, "e2e/**/*.spec.ts"],
+            // The converter logs every note, which buried the results in CI under 300,000 lines. Warnings and errors
+            // still show, and re-running the job with GitHub's "Enable debug logging" shows everything.
+            onConsoleLog: (_log: string, type: "stdout" | "stderr") =>
+                process.env.CI && process.env.RUNNER_DEBUG !== "1" && type === "stdout" ? false : undefined,
         },
         worker: {
             // The oddvoices worker imports an ES module, so the worker bundle must be an ES module too.

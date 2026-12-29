@@ -5,6 +5,7 @@
 // Numbers come from where the app keeps them.
 
 import { MARKETPLACE, PLUGIN, SINSY_LANGUAGE_COUNT, SKILL, SKILL_FILE, SOURCE_URL } from "../agentDocs/content";
+import { APP_NAME } from "../appName";
 import { SKIP_SECONDS } from "../components/TransportBar";
 
 export type GuideBlock =
@@ -18,6 +19,8 @@ export interface GuideSection {
     /** The section's id: `#help-<id>` opens the guide there (Decision 5). */
     id: string;
     title: string;
+    /** Only in the app: left out of use.md, which agents read. */
+    peopleOnly?: boolean;
     blocks: readonly GuideBlock[];
 }
 
@@ -32,7 +35,7 @@ export const GUIDE: readonly GuideSection[] = [
         title: "Get started",
         blocks: [
             p(
-                "MusicXML Singer sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded."
+                `${APP_NAME} sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded.`
             ),
             {
                 kind: "steps",
@@ -45,6 +48,9 @@ export const GUIDE: readonly GuideSection[] = [
             },
             p(
                 "MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files and compressed .mxl files. It can't read PDFs or pictures of sheet music."
+            ),
+            p(
+                "The app also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). OddVoices or Sinsy sings their notes and words. Pitch bends, vibrato and the editor's other expressions aren't used."
             ),
             p(
                 "To hear another sample or start on another score, choose **Choose another score** below the parts. The page goes back to the start, where the samples and Upload are."
@@ -96,6 +102,24 @@ export const GUIDE: readonly GuideSection[] = [
         ],
     },
     {
+        id: "singers",
+        title: "Better voices that pay their singers",
+        // Products are for people to read about. Agent files naming them would look like marketing (user-guide U.5).
+        peopleOnly: true,
+        blocks: [
+            p(
+                "The voices here are free, and I hope they help you learn your part. But there are paid ones that sound much better, and that pay the singers whose voices they use. If you can afford one, please get it: it's how you support the human artists behind these voices."
+            ),
+            {
+                kind: "list",
+                items: [
+                    "[Cantai](https://cantai.app/) is the one I use. It sings scores in MuseScore Studio, Dorico and Sibelius. [It says](https://cantai.app/faq) its singers agreed to take part, are paid for their work, and get an ongoing share of the revenue whenever their voice is used.",
+                    "[ACE Studio](https://acestudio.ai) says the singers behind its voices get royalties based on how much they are used.",
+                ],
+            },
+        ],
+    },
+    {
         id: "languages",
         title: "Lyrics and languages",
         blocks: [
@@ -110,6 +134,9 @@ export const GUIDE: readonly GuideSection[] = [
                     "For one word, such as a Spanish line in an English song: open **Edit lyrics** on a part sung in another language, then under **Language of each word**, tap the word and pick its language.",
                 ],
             },
+            p(
+                "Repeats are sung in full, each time with its own verse. When the score has several verses, **Verses** above the parts sings all of them one after another, or just one. Changing it puts the score's own lyrics back."
+            ),
             p(
                 "**Edit lyrics** also changes the words: edit the text and choose **Save**, and the part is sung again. **Restore generated lyrics** brings back the lyrics from the score."
             ),
@@ -177,7 +204,7 @@ export const GUIDE: readonly GuideSection[] = [
                 items: [
                     'No sound on a phone: browsers start sound only after you press something on the page. If the bar says "Tap play to start audio", press **Play** again, and check the phone\'s volume.',
                     "A part failed: choose **Retry** on its card. A language Sinsy hasn't used yet downloads first, so a weak connection can fail it once.",
-                    "The file doesn't open: the error message the app shows says why. Download it again, or export it from your notation program as MusicXML (.musicxml or .mxl).",
+                    "The file doesn't open: the error message the app shows says why. Download it again, or export it from your notation program as MusicXML (.musicxml or .mxl). For a UTAU or OpenUtau song, save it again in that program.",
                     "A word sounds wrong: change it in **Edit lyrics**, spell it in X-SAMPA for OddVoices, or give it its own language for Sinsy.",
                     `Still stuck, or a score that doesn't sing right: [open an issue](${SOURCE_URL}/issues) with the score attached, and add what **Show conversion details** shows.`,
                 ],
@@ -189,7 +216,7 @@ export const GUIDE: readonly GuideSection[] = [
         title: "Use it with an AI agent",
         blocks: [
             p(
-                'An AI assistant can use MusicXML Singer the way you do, in a browser tab, so you can ask it to "load the Hebrew demo", "sing the alto with Sinsy" or "play from bar 12". There\'s no server or account: whatever it does, you see on the page.'
+                `An AI assistant can use ${APP_NAME} the way you do, in a browser tab, so you can ask it to "load the Hebrew demo", "sing the alto with Sinsy" or "play from bar 12". There's no server or account: whatever it does, you see on the page.`
             ),
             {
                 kind: "list",

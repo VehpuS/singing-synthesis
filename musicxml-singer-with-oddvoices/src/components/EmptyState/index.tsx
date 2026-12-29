@@ -75,9 +75,10 @@ const LanguageDemoMenu: React.FC<{ onChoose: (demo: SampleScore) => void; disabl
 };
 
 /**
- * What a first visit sees (spec: Empty state leads to upload): what the app does, what a MusicXML file is, one
- * primary Upload, a sample score to try, and short demos in other languages. On desktop the box also says a
- * file can be dropped anywhere.
+ * What a first visit sees (spec: Empty state leads to upload): what the app does, what a MusicXML file is, that
+ * UTAU and OpenUtau songs open too, one primary Upload, a sample score to try, and short demos in other
+ * languages. Last, a line about paid voices that pay their singers, whose link opens the guide there (useHelpLink).
+ * On desktop the box also says a file can be dropped anywhere.
  */
 export const EmptyState: React.FC<EmptyStateProps> = ({
     layout,
@@ -117,7 +118,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             download.
         </Typography>
         <Typography color="text.secondary" variant="body2">
-            MusicXML is the score format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML).
+            MusicXML is the score format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). Songs
+            from UTAU and OpenUtau (.ust, .ustx) open too.
         </Typography>
         <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1.5, marginBlockStart: 1 }}>
             {upload}
@@ -128,11 +130,14 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
         </Box>
         {layout === "desktop" && (
             <Typography color="text.secondary" variant="body2">
-                or drop a MusicXML file (.musicxml or .mxl) anywhere on this window
+                or drop a file (.musicxml, .mxl, .ust or .ustx) anywhere on this window
             </Typography>
         )}
         <Button variant="text" onClick={onOpenHelp}>
             How it works
         </Button>
+        <Typography variant="body2">
+            Some paid voices sound better and pay their singers. <a href="#help-singers">Support human artists</a>
+        </Typography>
     </Box>
 );

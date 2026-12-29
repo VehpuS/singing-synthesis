@@ -96,6 +96,66 @@ describe("useSinger loadScore", () => {
   });
 });
 
+describe("useSinger verses (sing-repeats-and-verses)", () => {
+  const twoVerses = () =>
+    fs.readFileSync(
+      resolve(__dirname, "../../../e2e/fixtures/two-verses.musicxml"),
+      "utf8",
+    );
+  const lyrics = (singer: ReturnType<typeof useSinger>) =>
+    singer.oddVoiceOutputs[0].output.lyrics;
+
+  it("sings another verse, keeping the voice and the chosen language", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadScore("two-verses.musicxml", twoVerses());
+    });
+    expect(result.current.scoreVerses?.choice).toBe("every");
+    expect(lyrics(result.current)).toBe("love comes home hope stays on now");
+    act(() => {
+      result.current.setCustomVoicePerPart([Voice.sinsy]);
+      result.current.setScoreLanguage("es");
+    });
+    const version = result.current.scoreVersion;
+    await act(() => result.current.setScoreVerses(2));
+    expect(result.current.scoreVerses?.choice).toBe(2);
+    expect(lyrics(result.current)).toBe("hope stays on now");
+    expect(result.current.oddVoiceOutputs[0].lyricsLanguage).toBe("es");
+    expect(result.current.customVoicePerPart).toEqual([Voice.sinsy]);
+    // Not a new score: playback keeps the mix.
+    expect(result.current.scoreVersion).toBe(version);
+  });
+
+  it("keeps a part's own language", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadScore("two-verses.musicxml", twoVerses());
+    });
+    act(() => result.current.setPartLanguage(0, "de"));
+    await act(() => result.current.setScoreVerses(1));
+    expect(result.current.oddVoiceOutputs[0]).toMatchObject({
+      lyricsLanguage: "de",
+      lyricsLanguageOverride: "de",
+    });
+  });
+
+  it("has no verses to choose for a score with one, or once the score is closed", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadScore("two-verses.musicxml", twoVerses());
+    });
+    act(() => result.current.closeScore());
+    expect(result.current.scoreVerses).toBeUndefined();
+    await act(async () => {
+      await result.current.loadScore(
+        "satb-short.musicxml",
+        sample("satb-short.musicxml"),
+      );
+    });
+    expect(result.current.scoreVerses).toBeUndefined();
+  });
+});
+
 describe("useSinger loading state (score-loading-skeleton)", () => {
   it("names the score being read from the moment it is chosen until its parts are listed", async () => {
     const { result } = renderHook(() => useSinger());
@@ -286,6 +346,65 @@ describe("useSinger closeScore", () => {
   });
 });
 
+// import-utau-projects 3.1
+describe("useSinger with a song from a singing editor", () => {
+  const project = fs.readFileSync(
+    resolve(__dirname, "../../../e2e/fixtures/night-train.ustx"),
+    "utf8",
+  );
+
+  it("lists its tracks as parts, and says what was left out until another score opens", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadFile(new File([project], "Night train.ustx"));
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(2));
+    expect(result.current.importNote).toBe(
+      "Opened with its notes and words. Not used here: pitch bends, vibrato, expressions and audio tracks.",
+    );
+
+    await act(async () => {
+      await result.current.loadScore(
+        "satb-short.musicxml",
+        sample("satb-short.musicxml"),
+      );
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
+    expect(result.current.importNote).toBeUndefined();
+  });
+
+  it("drops the line when the song is closed", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadFile(new File([project], "Night train.ustx"));
+    });
+    await waitFor(() => expect(result.current.importNote).toBeDefined());
+    act(() => result.current.closeScore());
+    expect(result.current.importNote).toBeUndefined();
+  });
+
+  it("keeps the open song and its line when a damaged one is chosen", async () => {
+    const { result } = renderHook(() => useSinger());
+    await act(async () => {
+      await result.current.loadFile(new File([project], "Night train.ustx"));
+    });
+    await waitFor(() => expect(result.current.importNote).toBeDefined());
+    const damaged = new File([project.replace("tracks:", "tracks: [")], "b.ustx");
+    await act(async () => {
+      await expect(result.current.loadFile(damaged)).resolves.toEqual({
+        loaded: false,
+        error: SCORE_FILE_MESSAGES.damagedSong("b.ustx", "OpenUtau"),
+      });
+    });
+    expect(result.current.uploadError).toBe(
+      SCORE_FILE_MESSAGES.damagedSong("b.ustx", "OpenUtau"),
+    );
+    expect(result.current.readingScore).toBeNull();
+    expect(result.current.oddVoiceOutputs).toHaveLength(2);
+    expect(result.current.importNote).toBeDefined();
+  });
+});
+
 // score-loading-skeleton F.3: a sample loaded before the singer was ready ended in an error Retry couldn't clear.
 describe("useSinger before the singer has loaded", () => {
   it("asks for the parts of a score loaded early only once the singer is ready", async () => {
@@ -347,6 +466,46 @@ describe("useSinger before the singer has loaded", () => {
     } finally {
       singer.isLoadingApp = false;
       singer.appLoadFailed = false;
+    }
+  });
+});
+
+// open-musescore-files 2.1
+describe("useSinger with a MuseScore score", () => {
+  const score = fs.readFileSync(
+    resolve(__dirname, "../../../e2e/fixtures/evening-song.mscx"),
+    "utf8",
+  );
+
+  it("lists its parts, and keeps them when an old or a damaged one is chosen", async () => {
+    const { result } = renderHook(() => useSinger());
+    const mscz = await makeZip([{ name: "Evening song.mscx", data: score }]);
+    await act(async () => {
+      await result.current.loadFile(new File([mscz], "Evening song.mscz"));
+    });
+    await waitFor(() => expect(result.current.oddVoiceOutputs).toHaveLength(4));
+    expect(result.current.importNote).toBeUndefined();
+
+    const refused = [
+      [
+        new File([score.replace("4.60", "2.06")], "Old.mscx"),
+        SCORE_FILE_MESSAGES.oldMuseScore("Old.mscx"),
+      ],
+      [
+        new File([mscz.subarray(0, mscz.length / 2)], "Cut.mscz"),
+        SCORE_FILE_MESSAGES.damagedMuseScore("Cut.mscz"),
+      ],
+    ] as const;
+    for (const [file, message] of refused) {
+      await act(async () => {
+        await expect(result.current.loadFile(file)).resolves.toEqual({
+          loaded: false,
+          error: message,
+        });
+      });
+      expect(result.current.uploadError).toBe(message);
+      expect(result.current.readingScore).toBeNull();
+      expect(result.current.oddVoiceOutputs).toHaveLength(4);
     }
   });
 });

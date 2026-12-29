@@ -1,6 +1,6 @@
 # For agents
 
-MusicXML Singer has no server, account or API. An agent uses it the way a person does: in a browser tab at https://vehpus.github.io/singing-synthesis/.
+Score Singer has no server, account or API. An agent uses it the way a person does: in a browser tab at https://vehpus.github.io/singing-synthesis/.
 
 The person you're helping can read how to use it in the app's Help (the Help button in the top bar, or https://vehpus.github.io/singing-synthesis/#help); [use.md](use.md) is the same guide in markdown.
 
@@ -21,8 +21,8 @@ To open the app with a sample already loaded, add `?sample=` and the sample's id
 In a browser that offers WebMCP (`document.modelContext`, in Chrome behind a flag or an origin trial, or added by an extension), the page registers these tools. Each acts through the same controls a person uses and answers once the page shows the result, so the user sees what the agent did. Parts are named as `get_score` names them; languages are accepted by code or name. A failed call says why and what to pass instead.
 
 - `load_sample`: Loads one of the app's own scores, replacing any open score: a four-part choir piece in English, or a short melody in another language, sung by each part's current voice. Use when the user wants to try the app without a score of their own, or to hear a language demo. Inputs: `sample`: satb-short, language-de, language-he, language-ja, language-cmn, language-ru, language-es; `discard_edits` (optional).
-- `load_musicxml`: Opens a MusicXML score the user gave you, replacing any open score, and starts singing every part. Use when the user shares the text of an uncompressed MusicXML file (.musicxml or .xml). For a compressed .mxl file, use its web address with load_score_from_url, or ask the user to upload it in the page. Inputs: `file_name`; `musicxml`; `discard_edits` (optional).
-- `load_score_from_url`: Opens a MusicXML score from a web address, replacing any open score, and starts singing every part. Use when the user gives a link to a MusicXML file (.musicxml, .xml or compressed .mxl). Many sites don't let other pages read their files; then ask the user to download it and upload it. Inputs: `url`; `discard_edits` (optional).
+- `load_musicxml`: Opens a MusicXML score the user gave you, replacing any open score, and starts singing every part. Use when the user shares the text of an uncompressed MusicXML file (.musicxml or .xml). For a compressed .mxl file or a UTAU or OpenUtau song (.ust or .ustx), use its web address with load_score_from_url, or ask the user to upload it in the page. Inputs: `file_name`; `musicxml`; `discard_edits` (optional).
+- `load_score_from_url`: Opens a MusicXML score, or a song from the singing editors UTAU or OpenUtau, from a web address, replacing any open score, and starts singing every part. Use when the user gives a link to a MusicXML file (.musicxml, .xml or compressed .mxl), a UTAU song (.ust) or an OpenUtau project (.ustx). Many sites don't let other pages read their files; then ask the user to download it and upload it. Inputs: `url`; `discard_edits` (optional).
 - `get_score`: Reports the open score's parts with their voices, languages, readiness and mixer settings, and where playback is. Use before changing or downloading parts, or to check whether parts have finished singing.
 - `update_parts`: Changes one or more parts at once: the voice that sings each, the language each sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'. Inputs: `parts` (a list of: `part`, `voice`, `lyrics_language`, `muted`, `solo`, `volume`).
 - `set_score_language`: Sets the language the whole score's lyrics are sung in, for every part without a language of its own (Sinsy sings in it; oddvoices pronounces the words in it with English sounds), and waits until they are sung again. Use when the app guessed the score's language wrong. Inputs: `language`.
@@ -36,6 +36,6 @@ The tools that need a score are offered once one is loaded, and `download_part` 
 ## Limits
 
 - There is no server, account or API: everything happens in the browser tab.
-- It reads MusicXML only (.musicxml, .xml or .mxl); PDFs or images of sheet music aren't read.
+- It reads MusicXML (.musicxml, .xml or .mxl) and songs from UTAU (.ust) and OpenUtau (.ustx); PDFs or images of sheet music aren't read.
 - The voices are synthetic and sound robotic; they are for learning, not for a recording.
 - OddVoices sings other languages with the nearest American English sounds, so some words come out approximate.

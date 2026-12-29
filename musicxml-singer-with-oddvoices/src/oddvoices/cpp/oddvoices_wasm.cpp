@@ -66,6 +66,18 @@ std::string sing(std::string voiceName, std::string json, std::string lyrics)
     return ok ? "" : error;
 }
 
+// The phonemes `word` (in lower case) is sung with, from the dictionary or by its letters, separated by spaces.
+// The worker uses them to give each note exactly one syllable (fitSyllables.ts).
+std::string pronounce(std::string word)
+{
+    std::string result;
+    for (const auto &phoneme : getG2P().pronounceWord(word))
+    {
+        result += result.empty() ? phoneme : " " + phoneme;
+    }
+    return result;
+}
+
 // Parse the dictionary ahead of time so the first sing() call doesn't pay for it.
 void warmUp()
 {
@@ -82,6 +94,7 @@ EMSCRIPTEN_BINDINGS(oddvoices_wasm)
     emscripten::function("loadVoice", &loadVoice);
     emscripten::function("hasVoice", &hasVoice);
     emscripten::function("sing", &sing);
+    emscripten::function("pronounce", &pronounce);
     emscripten::function("warmUp", &warmUp);
     emscripten::function("outputPath", &outputPath);
 }

@@ -42,11 +42,12 @@ describe("the guide", () => {
         }
     });
 
-    it("covers the nine topics in order, agents last", () => {
+    it("covers the ten topics in order, agents last", () => {
         expect(GUIDE.map((section) => section.id)).toEqual([
             "start",
             "scores",
             "voices",
+            "singers",
             "languages",
             "play",
             "save",
@@ -84,6 +85,20 @@ describe("the guide", () => {
     it("points agents to agents.md, llms.txt and the current skill", () => {
         const agents = guideTexts(GUIDE.filter((section) => section.id === "agents")).flatMap(links);
         expect(agents).toEqual(expect.arrayContaining(["agents.md", "llms.txt", SKILL_FILE]));
+    });
+
+    // Spec: user-guide, "The guide names the UTAU formats" (import-utau-projects 4.1).
+    it("names the UTAU formats in Get started, and what isn't used from them", () => {
+        const start = guideTexts(GUIDE.filter((section) => section.id === "start")).join("\n");
+        for (const words of [".musicxml", ".mxl", "UTAU (.ust)", "OpenUtau (.ustx)", "Pitch bends, vibrato"]) {
+            expect(start).toContain(words);
+        }
+    });
+
+    it("keeps the paid services to the app, where people read about them", () => {
+        const naming = GUIDE.filter((section) => /cantai|acestudio/i.test(guideTexts([section]).join("\n")));
+        expect(naming.map((section) => section.id)).toEqual(["singers"]);
+        expect(naming[0].peopleOnly).toBe(true);
     });
 
     it("gives the number of languages the app counts", () => {

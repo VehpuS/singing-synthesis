@@ -3,9 +3,15 @@ import { filter, forEach } from "lodash";
 
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { appStatus } from "../StatusArea/appStatus";
+import { lyricNotesFor } from "../../oddVoiceJSON/lyricNotes";
 import { useGenerateAudio } from "./useGenerateAudio";
-import { withLyricsLanguage, type ScoreParts } from "./readScore";
-import { readScoreFile, ScoreFileError } from "../../scoreFiles";
+import type { VerseChoice } from "../../musicXmlParsing/playOrder";
+import { withLyricsLanguage, type ScoreParts, type ScoreVerses } from "./readScore";
+import {
+  openScoreFile,
+  ScoreFileError,
+  type OpenedScore,
+} from "../../scoreFiles";
 import { readScoreOffPage } from "../../scoreReading";
 
 /** What loading a score came to: loaded, or the message the page shows instead. */
@@ -49,6 +55,12 @@ export const useSinger = () => {
     guessed: boolean;
   }>();
 
+  // How a score with several verses is sung (sing-repeats-and-verses); undefined for a score with one.
+  const [scoreVerses, setScoreVersesState] = React.useState<ScoreVerses>();
+
+  // What the app left out of the open song, one from a singing editor (import-utau-projects); undefined for any other.
+  const [importNote, setImportNote] = React.useState<string>();
+
   // Goes up with each new score, so playback stops and releases the previous score's parts.
   const [scoreVersion, setScoreVersion] = React.useState(0);
   const resetForNewScore = React.useCallback(() => {
@@ -63,25 +75,26 @@ export const useSinger = () => {
   const latestLoad = React.useRef(0);
 
   /**
-   * Load a score from its text, or a promise of it (a file being read, a sample being fetched): the upload button, a
-   * dropped file, the samples and the agent tools all come here. The page shows the loading state at once, and the
-   * score is read in a web worker (or, where there is none, on the page once the loading state is painted). A file
-   * that can't be used keeps the current score and sets `uploadError`, as does a `text` promise that fails with a
-   * `ScoreFileError` (an .mxl that can't be opened). Resolves to whether the score was loaded, and the error if not;
-   * any other failed `text` promise ends the loading state and rejects. Each part keeps the voice it had, whatever the
+   * Load a score: the upload button, a dropped file, the samples and the agent tools all come here, with its text, an
+   * opened file, or a promise of either (a file being read, a sample being fetched). The page shows the loading state
+   * at once, and the score is read in a web worker (or, where there is none, on the page once the loading state is
+   * painted). A file that can't be used keeps the current score and sets `uploadError`, as does a promise that fails
+   * with a `ScoreFileError` (an .mxl that can't be opened). Resolves to whether the score was loaded, and the error if
+   * not; any other failed promise ends the loading state and rejects. Each part keeps the voice it had, whatever the
    * score's language, samples included (keep-voice-every-language).
    */
   const loadScore = React.useCallback(
     async (
       fileName: string,
-      text: string | Promise<string>,
+      score: string | OpenedScore | Promise<string | OpenedScore>,
     ): Promise<LoadOutcome> => {
       const load = ++latestLoad.current;
       const stale = () => load !== latestLoad.current;
       setReadingScore(fileName);
-      let scoreText: string;
+      let opened: OpenedScore;
       try {
-        scoreText = await text;
+        const given = await score;
+        opened = typeof given === "string" ? { musicXml: given } : given;
       } catch (error) {
         if (!stale()) setReadingScore(null);
         // A file that can't be opened (a damaged .mxl, say) says why, as an unreadable score does.
@@ -102,7 +115,7 @@ export const useSinger = () => {
           error: "Another score was chosen while this one loaded.",
         };
       // Read in a web worker, so a large score doesn't freeze the page (score-loading-skeleton F.1).
-      const result = await readScoreOffPage(fileName, scoreText);
+      const result = await readScoreOffPage(fileName, opened.musicXml);
       if (stale())
         return {
           loaded: false,
@@ -120,11 +133,13 @@ export const useSinger = () => {
       setRawFile("");
       startTransition(() => {
         setOddVoiceOutputs(result.parts);
-        setRawFile(scoreText);
+        setRawFile(opened.musicXml);
+        setImportNote(opened.importNote);
         setScoreLanguageState({
           language: result.lyricsLanguage,
           guessed: true,
         });
+        setScoreVersesState(result.verses);
         // In the same commit as the parts, so the skeletons are replaced by them.
         setReadingScore(null);
       });
@@ -144,11 +159,13 @@ export const useSinger = () => {
     setRawFile("");
     setCustomVoicePerPart([]);
     setScoreLanguageState(undefined);
+    setScoreVersesState(undefined);
+    setImportNote(undefined);
     setReadingScore(null);
     setUploadError(null);
   }, [resetForNewScore]);
   const loadFile = React.useCallback(
-    (file: File) => loadScore(file.name, readScoreFile(file)),
+    (file: File) => loadScore(file.name, openScoreFile(file)),
     [loadScore],
   );
 
@@ -190,6 +207,30 @@ export const useSinger = () => {
     [scoreLanguage],
   );
 
+  /**
+   * Sings a score with several verses another way: its parts are read again from the score, so lyrics the user edited go,
+   * while voices, languages and the mix stay. The parts keep their audio until they are sung again.
+   */
+  const setScoreVerses = React.useCallback(
+    async (choice: VerseChoice) => {
+      const load = ++latestLoad.current;
+      const result = await readScoreOffPage("score", rawFile, choice);
+      // Another score was chosen meanwhile; or, never expected of a score that is open, it can't be read.
+      if (load !== latestLoad.current || "error" in result) return;
+      setScoreVersesState(result.verses);
+      setOddVoiceOutputs((current) =>
+        result.parts.map((part, i) => {
+          const override = current[i]?.lyricsLanguageOverride;
+          if (override) return withLyricsLanguage(part, override, override);
+          return scoreLanguage && scoreLanguage.language !== part.lyricsLanguage
+            ? withLyricsLanguage(part, scoreLanguage.language)
+            : part;
+        }),
+      );
+    },
+    [rawFile, scoreLanguage],
+  );
+
   // Synthesis runs in a web worker; generateAudioForPart skips parts whose input hasn't changed. A score can be listed
   // before the singer has loaded (a ?sample= link, score-loading-skeleton F.3): its parts are asked for once the
   // singer is ready, in order, rather than sent to a singer that is still starting or has failed to.
@@ -200,7 +241,15 @@ export const useSinger = () => {
       if (oddVoiceJson) {
         const voice = customVoicePerPart?.[i] ?? Voice.air;
         void generateAudioForPart(
-          { oddVoiceJson, uscore: oddVoiceOutput.uscore },
+          {
+            oddVoiceJson,
+            lyricNotes: lyricNotesFor(
+              oddVoiceJson.lyrics,
+              oddVoiceOutput.generatedLyrics,
+              oddVoiceOutput.lyricNotes,
+            ),
+            uscore: oddVoiceOutput.uscore,
+          },
           i,
           voice,
         ).then((result) => {
@@ -268,6 +317,11 @@ export const useSinger = () => {
     scoreLanguage,
     setScoreLanguage,
     setPartLanguage,
+    /** How a score with several verses is sung, and the other ways it can be; undefined for a score with one. */
+    scoreVerses,
+    setScoreVerses,
+    /** The sentence that says what the app left out of the open song, if it left anything out. */
+    importNote,
     status,
   };
 };

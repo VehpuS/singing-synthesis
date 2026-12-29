@@ -57,6 +57,23 @@ The cloud development environment has Chromium only; the WebKit projects run in 
 
 Reports and traces are uploaded as artifacts when a job fails.
 
+#### Reading the results
+
+On a pull request, the list of checks has one line for each kind of test: "Type check and lint", "Unit tests", "Build
+WebAssembly modules and app, Sinsy smoke test", and the two browser lanes. For the counts, open any of them and choose
+**Summary** at the top left. That page has a section for each kind of test, below the diagram and the annotations (you
+need to be signed in to GitHub to see them):
+
+- **Unit tests:** passed, failed and skipped by folder (`src/oddVoiceJSON`, `src/components`…); open "Every test file"
+  for each file.
+- **Browser tests:** the same by browser and screen; open "Every test file, by browser and screen" for each file, and
+  the list under it for why tests were skipped.
+- Failed and flaky tests come first, with the first line of the error. Failures are also marked on the pull request's
+  changed files.
+
+`scripts/ci/test-summary.mjs` writes these from the JSON reports of Vitest and Playwright. In CI, what passing code
+prints to the console is left out of the unit tests' log; to see it, re-run the job with "Enable debug logging" ticked.
+
 ## Setting up the full lane
 
 `npm run e2e:full` checks its prerequisites first and says how to get what is missing:
@@ -146,7 +163,7 @@ The helpers have their own unit tests (`helpers/audio-analysis.test.ts`, run by 
 `fixtures/index.ts` lists them. `satb-short.musicxml` (Soprano, Alto, Tenor, Bass; 16 s; Alto rest at 6–8 s; parts
 start on C5, E4, G3, C3) is the main one. Its conversion is pinned in `satb-short.oddvoices.json` by
 `src/oddVoiceJSON/tests/satbShort.test.ts`. After an intended conversion change, run `npx vitest run -u` and review
-that file's diff. `two-voices.musicxml` has one part with two voices. `six-parts.musicxml` is `satb-short` plus copies of its Soprano and Bass ("Soprano 2", "Bass 2"), for layout checks. `not-musicxml.xml` is well-formed XML that is not a score. Compressed .mxl scores are made in the scenario from these fixtures with `makeZip` (`src/scoreFiles/testZip.ts`) and uploaded with `AppPage.uploadBytes`, so no binary fixture can drift from its source (`compressed-upload.spec.ts`). The empty state's "Try a sample score" loads a copy of `satb-short.musicxml` from `public/samples/`, and "Try a language demo" loads one of the `language-*.musicxml` melodies there; like any score, its part keeps the voice it had (air by default).
+that file's diff. `two-voices.musicxml` has one part with two voices. `two-verses.musicxml` has one part with two verses and a repeat with two endings. `six-parts.musicxml` is `satb-short` plus copies of its Soprano and Bass ("Soprano 2", "Bass 2"), for layout checks. `not-musicxml.xml` is well-formed XML that is not a score. `night-train.ustx` (OpenUtau) and `sakura-shift-jis.ust` (UTAU) are songs written for these tests; no one else's song goes in the repository. Compressed .mxl scores are made in the scenario from these fixtures with `makeZip` (`src/scoreFiles/testZip.ts`) and uploaded with `AppPage.uploadBytes`, so no binary fixture can drift from its source (`compressed-upload.spec.ts`). The empty state's "Try a sample score" loads a copy of `satb-short.musicxml` from `public/samples/`, and "Try a language demo" loads one of the `language-*.musicxml` melodies there; like any score, its part keeps the voice it had (air by default).
 
 ## The app shell in the page object
 

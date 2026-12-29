@@ -30,7 +30,7 @@ class MusicXMLPart {
     constructor(
         public partName: string,
         public partIdx: number,
-        public voices: string[],
+        public voices: number[],
         public largestChordPerVoice: number[]
     ) {}
 }
@@ -52,6 +52,10 @@ export const getClefSignFromPart = (part: ScorePartMeasures): string | undefined
     const signText = getTextNode(sign as OrderedXMLNode<string, TextNode>);
     return signText;
 };
+
+/** The number in a note's voice element, as musicXMLToEvents reads it. */
+const parseVoice = (voiceEl: unknown): number =>
+    parseInt(getTextNode(voiceEl as OrderedXMLNode<string, TextNode> | undefined) ?? "", 10);
 
 export function parseVocalPartsFromRoot(scorePartwise: ScorePartwise): MusicXMLPart[] {
     const partNames = scorePartwiseToPartNameList(scorePartwise);
@@ -75,7 +79,7 @@ export function parseVocalPartsFromRoot(scorePartwise: ScorePartwise): MusicXMLP
             compact(
                 flatMap(partNodeChildren, (measure) =>
                     map(findAllChildrenByTagName<"note", MeasureNote>(measure, "note"), (el) =>
-                        getTextNode(findChildByTagName(el, "voice") as OrderedXMLNode<string, TextNode>)
+                        parseVoice(findChildByTagName(el, "voice"))
                     )
                 )
             )
@@ -114,7 +118,7 @@ export function parseVocalPartsFromRoot(scorePartwise: ScorePartwise): MusicXMLP
                     }
 
                     const voiceEl = first(voiceElements);
-                    if (getTextNode<"voice">(voiceEl) === voice) {
+                    if (parseVoice(voiceEl) === voice) {
                         console.log(
                             `Adding ${getTagName(measureChild)} to voice ${voice} in measure ${getAttributeValue(
                                 partChild,

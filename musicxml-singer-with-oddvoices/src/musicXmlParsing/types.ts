@@ -187,7 +187,10 @@ export interface MusicXmlNoteEvent {
     time: number;
     partIdx: number;
     partName: string;
+    /** The measure's place in the order the measures are sung, repeats included. */
     measureIdx: number;
+    /** Its place in the written score, when a repeat makes that another one. */
+    writtenMeasureIdx?: number;
     voice: number;
     chordLevel: number;
     frequency?: number;
@@ -197,6 +200,8 @@ export interface MusicXmlNoteEvent {
     lyrics?: string;
     /** The language the score names for the note's lyric (`<text xml:lang>`), when it names one. */
     lyricsLang?: string;
+    /** The lyric goes on with the word of the note before (its `<syllabic>` is "middle" or "end"). */
+    continuesWord?: boolean;
     isStaccato?: boolean;
     isUnpitched?: boolean;
 }

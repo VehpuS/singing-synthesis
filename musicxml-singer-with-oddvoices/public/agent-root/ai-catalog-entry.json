@@ -1,9 +1,9 @@
 {
     "identifier": "urn:air:vehpus.github.io:singing-synthesis:catalog",
-    "displayName": "MusicXML Singer catalog",
+    "displayName": "Score Singer catalog",
     "type": "application/ai-catalog+json",
     "url": "https://vehpus.github.io/singing-synthesis/ai-catalog.json",
-    "description": "Turn a MusicXML choir score into one synthesized voice per part, right in your browser.",
+    "description": "Turn a choir score into one synthesized voice per part, right in your browser.",
     "representativeQueries": [
         "hear my alto part of this MusicXML score sung",
         "make rehearsal tracks for each voice part of a choir piece",

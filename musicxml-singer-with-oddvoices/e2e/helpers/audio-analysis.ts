@@ -243,6 +243,32 @@ export function pitchAt(
     return yinPitch(samples.subarray(Math.max(0, centre - half), centre + half), sampleRate, options);
 }
 
+/** How much sound there is between two frequencies, over the seconds `from` to `to`, in dB (only differences mean anything). */
+export function bandDb(
+    { samples, sampleRate }: Pick<Wav, "samples" | "sampleRate">,
+    from: number,
+    to: number,
+    lowHz: number,
+    highHz: number
+): number {
+    const window = samples.subarray(Math.round(from * sampleRate), Math.round(to * sampleRate));
+    let energy = 0;
+    // One frequency every 1 / length Hz: each is a whole number of periods in the window (a discrete Fourier transform).
+    const step = sampleRate / window.length;
+    for (let frequency = Math.ceil(lowHz / step) * step; frequency < highHz; frequency += step) {
+        const angle = (2 * Math.PI * frequency) / sampleRate;
+        let re = 0;
+        let im = 0;
+        for (let i = 0; i < window.length; i++) {
+            const tapered = window[i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / window.length));
+            re += tapered * Math.cos(angle * i);
+            im += tapered * Math.sin(angle * i);
+        }
+        energy += re * re + im * im;
+    }
+    return 10 * Math.log10(energy + Number.EPSILON);
+}
+
 /** Signed distance from `reference` to `frequency`, in cents. */
 export const centsBetween = (frequency: number, reference: number) => 1200 * Math.log2(frequency / reference);
 

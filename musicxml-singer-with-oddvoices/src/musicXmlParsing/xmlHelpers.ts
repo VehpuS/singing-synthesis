@@ -22,6 +22,8 @@ const options: X2jOptions = {
   ignoreDeclaration: false,
   isArray: (tagName: string) => includes(['part', 'score-part', 'measure', 'credit', 'note'], tagName),
   trimValues: true,
+  // Text stays text: a lyric may be "2", "007" or "true", and those must not become numbers or booleans.
+  parseTagValue: false,
   preserveOrder: true,
 };
 

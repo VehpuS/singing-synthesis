@@ -95,6 +95,24 @@
         ]
     },
     {
+        "name": "Open an OpenUtau project from a link",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "I made this song in OpenUtau: https://example.org/songs/night-train.ustx. Can you play it here?"
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "load_score_from_url",
+                "arguments": {
+                    "url": "https://example.org/songs/night-train.ustx"
+                }
+            }
+        ]
+    },
+    {
         "name": "Ask what the score holds",
         "messages": [
             {

@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UTAU import screens</title>
+<meta name="claude:search" content="A static mockup of the screens that change in the MusicXML Singer web app when it opens UTAU and OpenUtau songs: the line above the parts, the error messages, the start page, the drop overlay and the Help guide. Switches choose phone portrait, phone landscape or desktop, light or dark, and whether new parts are outlined. A design review board.">
+<style>
+/* Tokens from musicxml-singer-with-oddvoices/src/theme/tokens.ts, inlined. err* are what MUI's standard error Alert derives from `danger`. */
+.light{--bg:#f4f4f8;--surface:#ffffff;--text:#161826;--text2:#4a4d5c;--accent:#5b4fa8;--onAccent:#ffffff;--accentSoft:#ebe8fb;--border:#75798c;--divider:#cfd3e5;--danger:#b3261e;--errBg:#f7e9e8;--errText:#480f0c;--page:#ffffff;--ink:#000000;--new:#c2185b;--shadow:0 1px 3px rgba(22,24,38,.2)}
+.dark{--bg:#161826;--surface:#232532;--text:#e9e9ed;--text2:#b2b6ca;--accent:#b5abfc;--onAccent:#161826;--accentSoft:#2b2741;--border:#75798c;--divider:#3f424d;--danger:#f28b82;--errBg:#180e0d;--errText:#fad1cd;--page:#161826;--ink:#e9e9ed;--new:#ff8ab5;--shadow:0 1px 3px rgba(0,0,0,.5)}
+
+/* The review page around the mockups */
+:root{color-scheme:light dark;--pbg:light-dark(#ffffff,#0e0f18);--pink:light-dark(#161826,#e9e9ed);--pmuted:light-dark(#4a4d5c,#b2b6ca);--pline:light-dark(#cfd3e5,#3f424d);--pnew:light-dark(#c2185b,#ff8ab5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--pbg);color:var(--pink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font-size:32px;line-height:1.1;margin:28px 0 8px}
+h2{font-size:22px;line-height:1.25;margin:0 0 6px}
+p{margin:0}
+.lede,.why{color:var(--pmuted);max-width:68ch}
+.controls{position:sticky;top:0;z-index:5;background:var(--pbg);border-bottom:1px solid var(--pline);margin-top:16px}
+.controls .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;padding-block:8px}
+fieldset{border:0;padding:0;margin:0;display:flex;gap:6px}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.controls label{display:inline-flex;align-items:center;min-height:44px;padding:0 13px;border:1px solid var(--pline);border-radius:22px;cursor:pointer;font-size:15px;white-space:nowrap}
+.controls input{position:absolute;opacity:0;pointer-events:none}
+.controls label:has(input:checked){background:var(--pink);color:var(--pbg);border-color:var(--pink);font-weight:600}
+.controls label:has(input:focus-visible){outline:3px solid #7a6ee0;outline-offset:2px}
+section.change{padding:36px 0;border-bottom:1px solid var(--pline)}
+.words{display:grid;gap:6px;margin:14px 0 0;max-width:80ch;font-size:15px}
+.words div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px}
+.words dt{color:var(--pmuted)}
+.words dd{margin:0}
+.words dd.n{color:var(--pnew)}
+.board{display:flex;flex-wrap:wrap;gap:28px;margin-top:18px}
+figure{margin:0;max-width:100%}
+figcaption{font-size:14px;color:var(--pmuted);margin-bottom:8px}
+.scroll{overflow-x:auto;border-radius:14px;box-shadow:inset 0 0 0 1px var(--pline);padding:1px}
+.holder{overflow:hidden;border-radius:13px}
+.dev{transform-origin:0 0;overflow:hidden;position:relative;font-size:16px;line-height:1.5;background:var(--bg);color:var(--text)}
+.app{display:grid;grid-template-columns:100%;width:100%;height:100%}
+.plain{padding-left:20px;margin:10px 0 0;color:var(--pmuted);max-width:75ch}
+.plain li{margin-bottom:4px}
+.marks .new{outline:2px dashed var(--new);outline-offset:3px;border-radius:4px}
+.marks span.new{outline-offset:1px;background:color-mix(in srgb,var(--new) 12%,transparent)}
+
+/* The app, as it is on main today (0f90ae1) */
+.dev svg{width:24px;height:24px;fill:currentColor;flex:none;display:block}
+.top{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--divider)}
+.top b{font-size:18px;font-weight:600;white-space:nowrap}
+.top .st{flex:1;font-size:14px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:8px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:44px;padding:0 15px;border-radius:8px;border:1px solid var(--border);font-size:15px;font-weight:600;white-space:nowrap;color:var(--accent)}
+.b.ic{border:0;padding:0;color:var(--text2)}
+.b.acc{color:var(--accent)}
+.b.txt{border:0;padding:0 8px}
+.b.fill{background:var(--accent);color:var(--onAccent);border-color:var(--accent)}
+.b.neutral{color:var(--text)}
+.b.sq{padding:0}
+.main{overflow:hidden;height:100%}
+.col{width:100%;max-width:960px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:24px}
+.list{display:grid;gap:10px}
+.note{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--text2)}
+.note svg{width:20px;height:20px}
+.lang{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;font-size:14px;color:var(--text2)}
+.lang strong{color:var(--text);font-weight:500}
+.alert{display:flex;gap:12px;padding:14px 16px;border-radius:8px;background:var(--errBg);color:var(--errText);font-size:14px;line-height:1.45}
+.alert svg{width:22px;height:22px;color:var(--danger)}
+.pc{background:var(--surface);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);display:grid;gap:8px}
+.pc h3{margin:0;font-size:17px;line-height:1.4;font-weight:600}
+.mix{display:flex;align-items:center;gap:8px}
+.vol{flex:1;height:44px;display:flex;align-items:center;gap:14px;font-size:13px;color:var(--text2);padding-left:10px}
+.vol i{flex:1;height:4px;border-radius:2px;background:var(--accent);position:relative}
+.vol i::after{content:"";position:absolute;right:-8px;top:-8px;width:20px;height:20px;border-radius:50%;background:var(--accent)}
+.sel{flex:none;min-height:44px;padding:5px 30px 3px 13px;border-radius:8px;border:1px solid var(--border);font-size:14px;line-height:1.2;position:relative}
+.sel small{display:block;font-size:13px;color:var(--text2)}
+.sel::after{content:"";position:absolute;right:10px;top:20px;border:5px solid transparent;border-top-color:currentColor}
+.pc p{min-height:24px}
+.again{display:flex;margin:0 auto;width:max-content}
+.trans{background:var(--surface);border-top:1px solid var(--divider)}
+.trans>div{max-width:960px;margin:0 auto;height:100%;display:flex;flex-wrap:wrap;align-items:center;align-content:center;padding:0 8px}
+.trans .time{font-size:14px;padding:0 8px;font-variant-numeric:tabular-nums}
+.pos{flex:1;height:44px;margin:0 12px;display:flex;align-items:center}
+.pos i{flex:1;height:4px;border-radius:2px;background:var(--divider);position:relative}
+.pos i::after{content:"";position:absolute;left:-10px;top:-8px;width:20px;height:20px;border-radius:50%;background:var(--accent)}
+.score{background:var(--page);color:var(--ink);overflow:hidden;border-right:1px solid var(--divider)}
+.score .head{display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 16px;background:var(--surface);color:var(--text);border-bottom:1px solid var(--divider);font-size:17px;font-weight:600}
+.seg{display:flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;font-size:13px;line-height:42px}
+.seg span{padding:0 11px;border-left:1px solid var(--border)}
+.seg span:first-child{border:0;background:var(--accentSoft)}
+.dev .score svg{width:100%;height:auto}
+.empty{width:100%;max-width:560px;margin:0 auto;padding:40px 24px;display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;color:var(--text2)}
+.empty.land{padding-block:16px}
+.empty.desk{margin:48px auto 0;border:2px dashed var(--divider);border-radius:16px}
+.empty h3{margin:0;font-size:24px;line-height:1.25;color:var(--text)}
+.empty .s{font-size:14px;line-height:1.45}
+.acts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:8px}
+.acc{color:var(--accent)}
+.about{background:var(--surface);border-top:1px solid var(--divider);border-bottom:1px solid var(--divider);padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;font-size:20px;font-weight:600}
+.over{position:absolute;inset:0;background:var(--bg);opacity:.92}
+.overt{position:absolute;inset:12px;outline:3px dashed var(--accent);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600}
+.shade{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.help{position:absolute;background:var(--surface);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.help .hh{display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 24px;font-size:20px;font-weight:600;min-height:56px;border-bottom:1px solid var(--divider)}
+.help .hb{overflow:hidden;padding:16px 24px;display:grid;gap:16px;align-content:start}
+.help .hf{display:flex;justify-content:flex-end;padding:8px;border-top:1px solid var(--divider)}
+.help h3{margin:0;font-size:20px;line-height:1.3}
+.help ol,.help ul{margin:0;padding-left:24px;display:grid;gap:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>UTAU import: screens to approve</h1>
+  <p class="lede">Five places in the app change when it opens UTAU (.ust) and OpenUtau (.ustx) songs. The rest looks as it does today. Songs and names here are made up.</p>
+</div>
+<form class="controls" id="ctl"><div class="wrap">
+  <fieldset><legend>Screen</legend>
+    <label><input type="radio" name="dev" value="portrait" checked>Phone</label>
+    <label><input type="radio" name="dev" value="landscape">Sideways</label>
+    <label><input type="radio" name="dev" value="desktop">Desktop</label>
+  </fieldset>
+  <fieldset><legend>Colours</legend>
+    <label><input type="radio" name="scheme" value="light" checked>Light</label>
+    <label><input type="radio" name="scheme" value="dark">Dark</label>
+  </fieldset>
+  <fieldset><legend>Marks</legend>
+    <label><input type="checkbox" name="marks" checked>Outline what's new</label>
+  </fieldset>
+</div></form>
+<main class="wrap">
+  <section class="change">
+    <h2>1. A song opens: a line says what was left out</h2>
+    <p class="why">It sits above the parts, stays while the song is open and scrolls with them. A song with nothing left out has no line. Tracks become ordinary parts with their own names.</p>
+    <div class="board" id="opened"></div>
+  </section>
+  <section class="change">
+    <h2>2. A file can't be opened: the message says why</h2>
+    <p class="why">The same red box as today, and the open score stays. Only the words are new.</p>
+    <dl class="words">
+      <div><dt>Damaged</dt><dd class="n">“Night train.ustx” looks like an OpenUtau project, but it's damaged. Save it again in OpenUtau.</dd></div>
+      <div><dt></dt><dd class="n">“Night train.ust” looks like a UTAU song, but it's damaged. Save it again in UTAU.</dd></div>
+      <div><dt>Empty</dt><dd class="n">“Night train.ustx” has no notes to sing.</dd></div>
+      <div><dt>Too large</dt><dd class="n">“Night train.ustx” is too large to open here.</dd></div>
+    </dl>
+    <div class="board" id="failed"></div>
+  </section>
+  <section class="change">
+    <h2>3. The start page names the formats</h2>
+    <p class="why">One more sentence, and on desktop the line about dropping a file lists the new endings. The button stays “Upload MusicXML”, since that is what nearly every visitor has.</p>
+    <div class="board" id="start"></div>
+  </section>
+  <section class="change">
+    <h2>4. Dragging a file over the window (desktop only)</h2>
+    <p class="why">Today it says “Drop the MusicXML file to load it”, which would be wrong for these songs.</p>
+    <div class="board" id="drop"></div>
+  </section>
+  <section class="change">
+    <h2>5. The Help guide</h2>
+    <p class="why">One new paragraph in “Get started”, and one more sentence under “When something goes wrong”.</p>
+    <div class="board" id="help"></div>
+  </section>
+  <section class="change" style="border:0">
+    <h2>What stays the same</h2>
+    <ul class="plain">
+      <li>The Upload button, the loading state, the part cards, the mixer, the player and the score view.</li>
+      <li>“The lyrics are sung in…” shows for songs that aren't in English, as it does now.</li>
+      <li>1, 2 and 4 arrive with the release. 3 and 5 follow once real files have been tried on real phones.</li>
+    </ul>
+  </section>
+</main>
+<script>
+{
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ic = {
+  play: svg("M8 5v14l11-7z"),
+  back: svg("M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"),
+  fwd: svg("M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"),
+  stop: svg("M6 6h12v12H6z"),
+  up: svg("M19.35 10.04A7.5 7.5 0 0 0 5.35 8.04 6 6 0 0 0 6 20h13a5 5 0 0 0 .35-9.96zM14 13v4h-4v-4H7l5-5 5 5z"),
+  score: svg("M12 3v10.6A4 4 0 1 0 14 17V7h4V3z"),
+  help: svg("M11 18h2v-2h-2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z"),
+  dots: svg("M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"),
+  more: svg("M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"),
+  close: svg("M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"),
+  info: svg("M11 7h2v2h-2zm0 4h2v6h-2zm1-9a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"),
+  err: svg("M11 15h2v2h-2zm0-8h2v6h-2zm1-5a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16z"),
+  vol: svg("M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"),
+  solo: svg("M12 3a9 9 0 0 0-9 9v7a2 2 0 0 0 2 2h3v-8H5v-1a7 7 0 0 1 14 0v1h-3v8h3a2 2 0 0 0 2-2v-7a9 9 0 0 0-9-9zM7 15v4H5v-4zm12 4h-2v-4h2z"),
+  lang: svg("M12.9 15.1 10.3 12.6a17.5 17.5 0 0 0 3.8-6.6H17V4h-7V2H8v2H1v2h11.2A15.7 15.7 0 0 1 9 11.4 15.7 15.7 0 0 1 6.7 8h-2a17.6 17.6 0 0 0 3 4.6L2.6 17.6 4 19l5-5 3.1 3.1zM18.5 10h-2L12 22h2l1.1-3h4.8l1.1 3h2zm-2.6 7 1.6-4.3 1.6 4.3z"),
+  down: svg("M7 10l5 5 5-5z"),
+  chev: svg("M16.6 8.6 12 13.2 7.4 8.6 6 10l6 6 6-6z"),
+};
+const sizes = {
+  portrait: { name: "Phone portrait", w: 390, h: 844, top: 56, tr: 104, min: 0.8 },
+  landscape: { name: "Phone landscape", w: 844, h: 390, top: 48, tr: 56, min: 0.62 },
+  desktop: { name: "Desktop", w: 1440, h: 900, top: 64, tr: 72, min: 0.5 },
+};
+
+/* App pieces. d is the size's key. */
+const topBar = (d, status, hasScore) => {
+  const p = d === "portrait";
+  const scoreB = !hasScore ? "" : p ? `<span class="b ic">${ic.score}</span>` : `<span class="b ${d === "desktop" ? "fill" : ""}">${ic.score}Score</span>`;
+  return `<div class="top"><b>${p ? "Singer" : "MusicXML Singer"}</b><span class="st">${status}</span>${scoreB}
+    ${d === "desktop" ? `<span class="b txt">${ic.help}Help</span>` : `<span class="b ic">${ic.help}</span>`}
+    ${p && hasScore ? `<span class="b ic acc">${ic.up}</span>` : `<span class="b">${ic.up}Upload</span>`}
+    ${d === "desktop" ? `<span class="b ic">${ic.more}</span>` : ""}</div>`;
+};
+const card = (d, name) => {
+  const p = d === "portrait";
+  const tg = (icon, label) => `<span class="b neutral ${p ? "" : "sq"}">${icon}${p ? label : ""}</span>`;
+  const vol = '<span class="vol"><i></i>100%</span>';
+  const voice = `<span class="sel"><small>Voice</small>air</span><span class="b ic">${ic.dots}</span>`;
+  return `<div class="pc"><h3>${name}</h3><div class="mix"${p ? "" : ' style="gap:4px"'}>${tg(ic.vol, "Mute")}${tg(ic.solo, "Solo")}${p ? '<span style="flex:1"></span>' : vol}${voice}</div>${p ? `<div class="mix">${vol}</div>` : ""}<p></p></div>`;
+};
+const transport = (d, time) => {
+  const pos = `<span class="pos" ${d === "portrait" ? 'style="flex:1 1 90%"' : ""}><i></i></span>`;
+  const t = `<span class="time" ${d === "portrait" ? 'style="margin-left:auto"' : ""}>0:00 / ${time}</span>`;
+  return `<div class="trans"><div><span class="b ic">${ic.back}</span><span class="b ic acc">${ic.play}</span><span class="b ic">${ic.fwd}</span><span class="b ic">${ic.stop}</span>${d === "portrait" ? t + pos : pos + t}</div></div>`;
+};
+const staff = (y, name, words) => {
+  const lines = [0, 1, 2, 3, 4].map((i) => `<path d="M90 ${y + i * 9}H960" stroke="currentColor"/>`).join("");
+  const bars = [90, 380, 670, 960].map((x) => `<path d="M${x} ${y}v36" stroke="currentColor"/>`).join("");
+  const notes = words.map((w, i) => {
+    const x = 128 + i * 72.5, ny = y + 9 + ((i * 5) % 4) * 6;
+    return `<ellipse cx="${x}" cy="${ny}" rx="6.5" ry="4.8" transform="rotate(-20 ${x} ${ny})"/><path d="M${x + 6} ${ny}v-30" stroke="currentColor" stroke-width="1.4"/><text x="${x}" y="${y + 66}" font-size="16" text-anchor="middle">${w}</text>`;
+  }).join("");
+  return `<text x="10" y="${y + 24}" font-size="15">${name}</text>${lines}${bars}${notes}`;
+};
+const scorePane = (title, parts, words) => `<div class="score"><div class="head">Score<span class="seg"><span>Match theme</span><span>Light page</span><span>Dark page</span></span></div>
+  <svg viewBox="0 0 1000 720" fill="currentColor" font-family="Georgia,serif"><text x="500" y="60" font-size="32" text-anchor="middle">${title}</text>${parts.map((n, i) => staff(120 + i * 110, n, words)).join("")}${parts.slice(0, 2).map((n, i) => staff(490 + i * 110, n, [...words].reverse())).join("")}</svg></div>`;
+
+/* Whole screens */
+const withScore = (d, { title, parts, words, time, above }) => {
+  const s = sizes[d];
+  const list = `<div class="main"><div class="col">${above.alert || ""}<div class="list">${above.rows || ""}${parts.map((n) => card(d, n)).join("")}<span class="b txt again">${ic.close}Choose another score</span></div></div></div>`;
+  const mid = d === "desktop" ? `<div style="display:grid;grid-template-columns:minmax(0,1fr) 432px;height:100%;overflow:hidden">${scorePane(title, parts, words)}${list}</div>` : list;
+  return { rows: `${s.top}px ${s.h - s.top - s.tr}px ${s.tr}px`, html: topBar(d, `${parts.length} parts ready`, true) + mid + transport(d, time) };
+};
+const startScreen = (d) => {
+  const cls = { portrait: "", landscape: "land", desktop: "desk" }[d];
+  return { rows: `${sizes[d].top}px ${sizes[d].h - sizes[d].top}px`, html: topBar(d, "Ready to sing", false) + `<div class="main"><div class="col"><div class="empty ${cls}">
+    <h3>Hear every part of your choir score</h3>
+    <p>Upload a score and each part is sung by a synthetic voice, which you can play together, mute or solo, and download.</p>
+    <p class="s">MusicXML is the score format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). <span class="new">Songs from UTAU and OpenUtau (.ust, .ustx) open too.</span></p>
+    <div class="acts"><span class="b fill">${ic.up}Upload MusicXML</span><span class="b txt">Try a sample score</span><span class="b txt">Try a language demo${ic.down}</span></div>
+    ${d === "desktop" ? '<p class="s">or drop <span class="new">a file (.musicxml, .mxl, .ust or .ustx)</span> anywhere on this window</p>' : ""}
+    <span class="b txt">How it works</span></div>${d === "desktop" ? "" : `<div class="about">About MusicXML Singer${ic.chev}</div>`}</div></div>` };
+};
+const note = (text) => `<div class="note new">${ic.info}<span>${text}</span></div>`;
+const english = { title: "Night train", parts: ["Lead", "Harmony", "Low voice"], words: "Night train car ry me o ver the hills home".split(" ").slice(0, 11), time: "2:41" };
+const japanese = { title: "はるのうみ", parts: ["Melody", "Chorus 1", "Chorus 2"], words: "は る の う み ひ ね も す の た り".split(" ").slice(0, 11), time: "3:08" };
+const help = (d, body) => {
+  const under = startScreen(d);
+  const phone = d !== "desktop";
+  const box = phone ? "inset:0" : "left:270px;right:270px;top:32px;bottom:32px;border-radius:8px";
+  return { rows: under.rows, html: under.html.replaceAll('class="new"', ""), layer: `<div class="shade"></div><div class="help" style="${box}"><div class="hh">Help${phone ? `<span class="b ic">${ic.close}</span>` : ""}</div><div class="hb">${body}</div>${phone ? "<span></span>" : '<div class="hf"><span class="b txt">Close</span></div>'}</div>` };
+};
+const getStarted = `<h3>Get started</h3>
+  <p>MusicXML Singer sings every part of a choir score with its own synthetic voice, so you can hear your line before rehearsal. Everything happens in your browser: your score is never uploaded.</p>
+  <ol><li>Choose <b>Upload MusicXML</b> and pick a score, or, on a computer, drop the file anywhere on the window.</li><li>No score at hand? Choose <b>Try a sample score</b> for a short four-part choir piece, or <b>Try a language demo</b> for a melody in another language.</li><li>Wait while each part is sung. Every part gets a card that shows how far along it is.</li><li>Press <b>Play</b> to hear all the parts together.</li></ol>`;
+const formats = `<p>MusicXML is the format MuseScore, Sibelius, Finale and Dorico export (File → Export → MusicXML). The app reads uncompressed .musicxml and .xml files and compressed .mxl files. It can't read PDFs or pictures of sheet music.</p>
+  <p class="new">The app also opens songs from the singing editors UTAU (.ust) and OpenUtau (.ustx). Its own voices sing their notes and words. Pitch bends, vibrato and the editor's other expressions aren't used.</p>
+  <p>To hear another sample or start on another score, choose <b>Choose another score</b> below the parts. The page goes back to the start, where the samples and Upload are.</p>`;
+const trouble = `<h3>When something goes wrong</h3>
+  <ul><li>No sound on a phone: browsers start sound only after you press something on the page. If the bar says "Tap play to start audio", press <b>Play</b> again, and check the phone's volume.</li>
+  <li>A part failed: choose <b>Retry</b> on its card. A language Sinsy hasn't used yet downloads first, so a weak connection can fail it once.</li>
+  <li>The file doesn't open: the error message the app shows says why. Download it again, or export it from your notation program as MusicXML (.musicxml or .mxl). <span class="new">For a UTAU or OpenUtau song, save it again in that program.</span></li></ul>`;
+
+/* section id: the frames it shows for a size, as [caption, screen] */
+const boards = {
+  opened: (d) => [
+    ["An English song with vibrato", withScore(d, { ...english, above: { rows: note("Opened with its notes and words. Not used here: vibrato.") } })],
+    ["The most it can show: a Japanese song with everything left out", withScore(d, { ...japanese, above: { rows: note("Opened with its notes and words. Not used here: pitch bends, vibrato, expressions and audio tracks.") + `<div class="lang"><span>The lyrics are sung in <strong>Japanese</strong> (guessed from the lyrics)</span><span class="b txt">${ic.lang}Change lyrics language</span></div>` } })],
+  ],
+  failed: (d) => [["A damaged project, with another score open", withScore(d, { ...english, title: "Evening song", parts: ["Soprano", "Alto", "Tenor"], words: "Now the day is o ver night is draw ing".split(" ").slice(0, 11), time: "1:52", above: { alert: `<div class="alert new">${ic.err}<span>“Night train.ustx” looks like an OpenUtau project, but it's damaged. Save it again in OpenUtau.</span></div>` } })]],
+  start: (d) => [["The start page", startScreen(d)]],
+  drop: () => {
+    const s = startScreen("desktop");
+    return [["While a file is held over the window", { rows: s.rows, html: s.html.replaceAll('class="new"', ""), layer: '<div class="over"></div><div class="overt"><span class="new">Drop the file to load it</span></div>' }, "desktop"]];
+  },
+  help: (d) => d === "portrait"
+    ? [["Get started, scrolled down", help(d, formats)], ["When something goes wrong", help(d, trouble)]]
+    : [["Get started", help(d, d === "desktop" ? getStarted + formats : formats)], ["When something goes wrong", help(d, trouble)]],
+};
+const val = (n) => document.querySelector(`input[name=${n}]:checked`)?.value;
+const frame = ([caption, screen, only], d, scheme, marks, room) => {
+  const key = only || d, s = sizes[key];
+  const scale = Math.min(1, Math.max(s.min, (room - 2) / s.w));
+  return `<figure><figcaption>${caption} · ${s.name}, ${s.w} × ${s.h}</figcaption><div class="scroll" tabindex="0" role="group" aria-label="${caption}"><div class="holder" style="width:${Math.floor(s.w * scale)}px;height:${Math.floor(s.h * scale)}px"><div class="dev ${scheme} ${marks ? "marks" : ""}" style="width:${s.w}px;height:${s.h}px;transform:scale(${scale})"><div class="app" style="grid-template-rows:${screen.rows}">${screen.html}</div>${screen.layer || ""}</div></div></div></figure>`;
+};
+const draw = () => {
+  const d = val("dev"), scheme = val("scheme"), marks = !!val("marks");
+  const room = document.querySelector("main").clientWidth - 32;
+  for (const [id, frames] of Object.entries(boards)) {
+    document.getElementById(id).innerHTML = frames(d).map((f) => frame(f, d, scheme, marks, room)).join("");
+  }
+};
+document.getElementById("ctl").addEventListener("change", draw);
+let width = 0;
+addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; draw(); } });
+draw();
+}
+</script>
+</body>
+</html>

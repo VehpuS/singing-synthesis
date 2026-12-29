@@ -26,7 +26,6 @@ import {
     DEFAULT_TEMPO,
     convertMusicXmlElementToHertz,
     durationToSeconds,
-    isLyric,
     isMeasureAttributes,
     isMeasureDirection,
     isMeasureNote,
@@ -36,8 +35,12 @@ import {
     LYRICS_TO_CONSIDER_AS_CONTINUATIONS,
     LETTERS_TO_CONSIDER_APPENDING,
     modifyLyricsForOddvoices,
+    numberWord,
     VOWELS_WITHOUT_Y,
 } from "./lyricsHelpers";
+import { type LyricNote, lyricNotesOf } from "./lyricNotes";
+import { findSungLyrics } from "./verses";
+import { type PlayedMeasure, readPlayOrder } from "../musicXmlParsing/playOrder";
 import {
     MeasureSound,
     MusicXmlJson,
@@ -99,9 +102,9 @@ const parseTempoChangesFromMeasureChild = ({
     if (isMeasureAttributes(measureChild)) {
         const divisionsEl = findChildByTagName(measureChild, "divisions") as OrderedXMLNode<string, TextNode>;
         const divisionsText = getTextNode(divisionsEl);
-        if (divisionsText) {
+        if (Number(divisionsText)) {
             console.info(`Found new divisions ${divisionsText}`);
-            currentDivisions = parseInt(divisionsText, 10);
+            currentDivisions = parseInt(divisionsText!, 10);
             tempoEvents.push({
                 time: timeElapsed,
                 partIdx,
@@ -144,8 +147,10 @@ const parseTempoChangesFromMeasureChild = ({
     };
 };
 
+/** What the notes, tempo changes and words of a score sound like, in the order its measures are sung. */
 export const musicXMLToEvents = (
-    parsedMusicXml: MusicXmlJson
+    parsedMusicXml: MusicXmlJson,
+    playedMeasures: PlayedMeasure[] = readPlayOrder(parsedMusicXml).measures
 ): {
     noteEvents: MusicXmlNoteEvent[];
     tempoEvents: MusicXmlTempoEvent[];
@@ -171,16 +176,21 @@ export const musicXMLToEvents = (
     );
     const allPartMeasures = findAllChildrenByTagName<"part">(scorePartwise, "part");
 
-    const allPartsMeasures = map(
-        allPartMeasures,
-        (part) => findAllChildrenByTagName(part, "measure") as unknown as Measure[]
-    );
+    // From here on `measureIdx` counts the measures as they are sung, repeats included.
+    const allPartsMeasures = map(allPartMeasures, (part) => {
+        const written = findAllChildrenByTagName(part, "measure") as unknown as Measure[];
+        return map(playedMeasures, ({ measureIdx }) => written[measureIdx]);
+    });
+
+    const sungLyricsPerPart = map(allPartsMeasures, (measures) => findSungLyrics(measures, map(playedMeasures, "verse")));
 
     const tempoEvents: MusicXmlTempoEvent[] = [];
     const noteEvents: MusicXmlNoteEvent[] = [];
     const lyricsEvents: MusicXmlLyricsEvent[] = [];
 
-    const numMeasures = Math.max(...map(allPartsMeasures, (measuresInPart) => measuresInPart.length));
+    const numMeasures = playedMeasures.length;
+    // The tempo and divisions each part had when a written measure was first sung, for going back to it.
+    const stateAtFirst = map(allPartMeasures, () => new Map<number, { tempo: number; divisions: number }>());
 
     const partChordLyricsTexts: Dictionary<string> = {};
 
@@ -218,6 +228,12 @@ export const musicXMLToEvents = (
                 0
             );
             const timeElapsedPerPartAndVoice: Dictionary<Dictionary<number>> = {};
+            const writtenIdx = playedMeasures[measureIdx].measureIdx;
+            const goesBack = measureIdx > 0 && writtenIdx <= playedMeasures[measureIdx - 1].measureIdx;
+            const stateThere = goesBack ? stateAtFirst[partIdx]?.get(writtenIdx) : undefined;
+            if (stateThere) {
+                tempoEvents.push({ time: timeElapsedAtStartOfMeasure, partIdx, partName, measureIdx, ...stateThere });
+            }
             let currentDivisions =
                 findLast(tempoEvents, (e) => e.measureIdx <= measureIdx && !isNaN(Number(e.tempo)))?.divisions ?? 1;
 
@@ -225,6 +241,9 @@ export const musicXMLToEvents = (
             let currentTempo =
                 findLast(tempoEvents, (e) => e.measureIdx <= measureIdx && !isNaN(Number(e.tempo)))?.tempo ??
                 DEFAULT_TEMPO;
+            if (stateAtFirst[partIdx] && !stateAtFirst[partIdx].has(writtenIdx)) {
+                stateAtFirst[partIdx].set(writtenIdx, { tempo: currentTempo, divisions: currentDivisions });
+            }
 
             const currentChordDurationPerPartAndVoice: Dictionary<Dictionary<number>> = {};
             let currChordLvl = 1;
@@ -339,7 +358,7 @@ export const musicXMLToEvents = (
                         console.log("Not a note / is a rest", { measureChild, measureChildIdx });
                         const durationEl = findChildByTagName(measureChild, "duration");
                         if (durationEl) {
-                            if (!durationText) {
+                            if (!durationText || !Number(durationText)) {
                                 throw new Error(`No duration text content: ${JSON.stringify(durationEl)}`);
                             }
                             const isBackup = getTagName(measureChild) === "backup";
@@ -411,6 +430,7 @@ export const musicXMLToEvents = (
                         let newLyricText = "";
                         // The language the score names for this note's lyric (sinsy-languages 5.4), if any.
                         let newLyricLang: string | undefined;
+                        let continuesWord = false;
 
                         const timeElapsedForPartAndVoice =
                             timeElapsedPerPartAndVoice?.[partIdx]?.[currentVoice] ?? timeElapsedAtStartOfMeasure;
@@ -430,11 +450,8 @@ export const musicXMLToEvents = (
                             frequency !== lastPartVoiceChordFrequency ||
                             isUnpitched !== lastPartVoiceChordIsUnpitched;
 
-                        forEach(getAllChildren(measureChild), (lyricEl) => {
-                            if (!isLyric(lyricEl)) {
-                                // No lyric element
-                                return;
-                            }
+                        // At most one: a score's verses are never sung together.
+                        forEach(compact([sungLyricsPerPart[partIdx]?.[measureIdx]?.get(measureChild)]), (lyricEl) => {
                             const textEl = findChildByTagName(lyricEl, "text");
                             if (!textEl) {
                                 console.log("No text in the lyric", { lyricEl });
@@ -442,46 +459,41 @@ export const musicXMLToEvents = (
                             }
 
                             const newTextString = getTextNode(textEl as OrderedXMLNode<string, TextNode>)?.trim() ?? "";
-                            if (newTextString) newLyricLang ??= getAttributeValue(textEl, "xml:lang");
+                            if (newTextString) newLyricLang = getAttributeValue(textEl, "xml:lang");
                             if (!newTextString || LYRICS_TO_CONSIDER_AS_CONTINUATIONS.includes(newTextString)) {
-                                console.log("Lyrics are continuation strings, no need to add them", {
-                                    lyricEl,
-                                    newTextString,
-                                    LYRICS_TO_CONSIDER_AS_CONTINUATIONS,
+                                // The word before goes on: like a note with no lyric, this one holds it on its own pitch
+                                // (e2e-browser-tests F.14).
+                                if (lastPartVoiceChord && !lastPartVoiceChordIsRest) return;
+                                // Nothing is being sung (the note follows a rest, or starts the part), so it needs a sound:
+                                // the end of the previous lyric from its last consonant, or "ah" with no lyric before.
+                                const lastLyric =
+                                    previousLyricText ||
+                                    last(split(partChordLyricsTexts[`${partIdx}_${currChordLvl}`], " ")) ||
+                                    "";
+                                const lastConsonantIndex = findLastIndex(
+                                    lastLyric,
+                                    (c) => !includes(VOWELS_WITHOUT_Y, c)
+                                );
+                                const heldLyric = lastLyric
+                                    ? lastLyric.slice(Math.max(lastConsonantIndex, 0))
+                                    : NO_LYRICS_SYLLABLE;
+                                newLyricText = lastLyric ? ` ${heldLyric}` : heldLyric;
+                                lyricsEvents.push({
+                                    time: timeElapsedForPartAndVoice,
+                                    partIdx,
+                                    partName,
+                                    measureIdx,
+                                    voice: currentVoice,
+                                    chordLevel: currChordLvl,
+                                    lyric: heldLyric,
+                                    continuesPrevious: false,
                                 });
-                                if (didChangeFrequency) {
-                                    // But if this is a new sound, add it, with the last vowel of the previous lyric. Or add ah if nothing is found
-                                    const lastLyric =
-                                        previousLyricText ||
-                                        last(split(partChordLyricsTexts[`${partIdx}_${currChordLvl}`], " ")) ||
-                                        "ah";
-                                    const lastVowelIndex = findLastIndex(
-                                        lastLyric,
-                                        (c) => !includes(VOWELS_WITHOUT_Y, c)
-                                    );
-                                    const continuationLyricString =
-                                        lastVowelIndex !== -1 ? lastLyric.slice(lastVowelIndex) : lastLyric;
-                                    newLyricText += continuationLyricString;
-                                    console.log("Adding continuation lyric", {
-                                        lyricEl,
-                                        newTextString,
-                                        newLyricText,
-                                        partChordLyrics: partChordLyricsTexts[`${partIdx}_${currChordLvl}`],
-                                    });
-                                    lyricsEvents.push({
-                                        time: timeElapsedForPartAndVoice,
-                                        partIdx,
-                                        partName,
-                                        measureIdx,
-                                        voice: currentVoice,
-                                        chordLevel: currChordLvl,
-                                        lyric: continuationLyricString,
-                                        continuesPrevious: !lastPartVoiceChordIsRest,
-                                    });
-                                    continuesPreviousLyric = !lastPartVoiceChordIsRest;
-                                }
                                 return;
                             }
+
+                            const syllabicEl = findChildByTagName(lyricEl, "syllabic");
+                            const syllabicText = getTextNode(syllabicEl as OrderedXMLNode<string, TextNode>);
+                            continuesWord = syllabicText === "middle" || syllabicText === "end";
 
                             // If this is the first lyric, add it
                             if (!previousLyricText) {
@@ -506,8 +518,6 @@ export const musicXMLToEvents = (
                                 return;
                             }
 
-                            const syllabicEl = findChildByTagName(lyricEl, "syllabic");
-                            const syllabicText = getTextNode(syllabicEl as OrderedXMLNode<string, TextNode>);
                             if (
                                 !syllabicText ||
                                 // Always add the first syllable
@@ -614,6 +624,15 @@ export const musicXMLToEvents = (
                                 // Only add this event if it doesn't exist yet
                                 if (!find(lyricsEvents, newLyricEvent)) {
                                     continuesPreviousLyric = Boolean(newLyricEvent.continuesPrevious);
+                                    continuesWord = Boolean(
+                                        findLast(
+                                            noteEvents,
+                                            (e) =>
+                                                e.partIdx === partIdx &&
+                                                e.voice === currentVoice &&
+                                                e.time === timeElapsedForPartAndVoice
+                                        )?.continuesWord
+                                    );
                                     newLyricText = `${continuesPreviousLyric ? "" : " "}${newLyricEvent.lyric ?? ""}`;
                                     console.log("Adding previous lyric", {
                                         measureChild,
@@ -632,7 +651,7 @@ export const musicXMLToEvents = (
                         // Update the lyrics for the part
                         partChordLyricsTexts[`${partIdx}_${currChordLvl}`] += newLyricText;
 
-                        if (!durationText) {
+                        if (!durationText || !Number(durationText)) {
                             throw new Error(`No duration element found: ${JSON.stringify(measureChild)}`);
                         }
                         const duration = parseFloat(durationText);
@@ -675,6 +694,7 @@ export const musicXMLToEvents = (
                                 lyricsChanged,
                                 lyrics: newLyricText,
                                 ...(newLyricLang ? { lyricsLang: newLyricLang } : {}),
+                                ...(continuesWord ? { continuesWord } : {}),
                                 isStaccato: Boolean(staccatoEl),
                                 isUnpitched,
                             });
@@ -692,6 +712,10 @@ export const musicXMLToEvents = (
             });
         }
     }
+    forEach(noteEvents, (event) => {
+        const writtenIdx = playedMeasures[event.measureIdx].measureIdx;
+        if (writtenIdx !== event.measureIdx) event.writtenMeasureIdx = writtenIdx;
+    });
     return {
         noteEvents,
         tempoEvents,
@@ -715,19 +739,22 @@ export const splitHasNoLyrics = (splitNoteEvents: MusicXmlNoteEvent[]): boolean 
 const isNonLatinSyllable = (lyrics: string | undefined): boolean =>
     Boolean(lyrics && /\p{L}/u.test(lyrics) && !modifyLyricsForOddvoices(lyrics).trim());
 
+/** True when a note has a lyric with no letter oddvoices can read: another alphabet, or only digits or punctuation. */
+const isUnreadableSyllable = (lyrics: string | undefined): boolean =>
+    Boolean(lyrics?.trim() && !modifyLyricsForOddvoices(lyrics).trim());
+
 /** True when some note of the part has words that oddvoices cannot read, so it sings them on {@link NO_LYRICS_SYLLABLE}. */
 export const splitHasNonLatinLyrics = (splitNoteEvents: MusicXmlNoteEvent[]): boolean =>
     splitNoteEvents.some((e) => !e.isRest && isNonLatinSyllable(e.lyrics));
 
-export const generateOddVoiceJsonForSplit = ({
+/** A split's notes and rests with the words oddvoices sings on them. */
+const oddVoicesNoteEvents = ({
     splitParams,
     noteEvents,
 }: {
     splitParams: SplitParams;
     noteEvents: MusicXmlNoteEvent[];
-}): OddVoiceJSON => {
-    const partJson: OddVoiceJSON = { lyrics: "", events: [] };
-
+}): MusicXmlNoteEvent[] => {
     const scoreNoteEvents = filter(
         noteEvents,
         (e) =>
@@ -736,12 +763,21 @@ export const generateOddVoiceJsonForSplit = ({
             e.chordLevel === splitParams.chordLevel
     );
     // A part with no words at all is sung on "ah", one syllable per note, instead of staying silent.
-    // So is each syllable written in letters oddvoices cannot read, so every note still has a syllable.
-    const splitNoteEvents = splitHasNoLyrics(scoreNoteEvents)
+    // So is each syllable with no letters oddvoices can read (another alphabet, a "?"), so every note still has a
+    // syllable and the words after it stay on their own notes. A small number is sung as its word.
+    return splitHasNoLyrics(scoreNoteEvents)
         ? map(scoreNoteEvents, (e) => (e.isRest ? e : { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}`, lyricsChanged: true }))
         : map(scoreNoteEvents, (e) =>
-              !e.isRest && isNonLatinSyllable(e.lyrics) ? { ...e, lyrics: ` ${NO_LYRICS_SYLLABLE}` } : e
+              !e.isRest && isUnreadableSyllable(e.lyrics) ? { ...e, lyrics: ` ${numberWord(e.lyrics) ?? NO_LYRICS_SYLLABLE}` } : e
           );
+};
+
+export const generateOddVoiceJsonForSplit = (params: {
+    splitParams: SplitParams;
+    noteEvents: MusicXmlNoteEvent[];
+}): OddVoiceJSON => {
+    const partJson: OddVoiceJSON = { lyrics: "", events: [] };
+    const splitNoteEvents = oddVoicesNoteEvents(params);
 
     partJson.lyrics = modifyLyricsForOddvoices(
         map(reject(splitNoteEvents, "isRest"), (e) => e.lyrics ?? "")
@@ -830,10 +866,13 @@ export const generateOddVoiceJsonForSplit = ({
 };
 
 export const createSplitOddVoiceJsonInputsFromMusicXml = (
-    parsedMusicXml: MusicXmlJson
+    parsedMusicXml: MusicXmlJson,
+    playedMeasures?: PlayedMeasure[]
 ): Array<{
     output: OddVoiceJSON;
     splitParams: SplitParams;
+    /** Its notes that start a syllable, so each can be sung as one (`fitSyllables`). */
+    lyricNotes: LyricNote[];
     /** The score gives this part no words, so it is sung on {@link NO_LYRICS_SYLLABLE}. */
     hasNoLyrics: boolean;
     /** Some of the part's words are written in letters oddvoices cannot read, so it sings them on "ah". */
@@ -860,7 +899,7 @@ export const createSplitOddVoiceJsonInputsFromMusicXml = (
         )
     );
 
-    const parsedEvents = musicXMLToEvents(parsedMusicXml);
+    const parsedEvents = musicXMLToEvents(parsedMusicXml, playedMeasures);
     return map(splitsToGenerate, (splitParams: SplitParams) => {
         const splitNoteEvents = filter(
             parsedEvents?.noteEvents,
@@ -872,6 +911,7 @@ export const createSplitOddVoiceJsonInputsFromMusicXml = (
         return {
             splitParams,
             output: generateOddVoiceJsonForSplit({ splitParams, ...parsedEvents }),
+            lyricNotes: lyricNotesOf(oddVoicesNoteEvents({ splitParams, ...parsedEvents })),
             hasNoLyrics: splitHasNoLyrics(splitNoteEvents),
             hasNonLatinLyrics: splitHasNonLatinLyrics(splitNoteEvents),
             unparsedPartEvents: {

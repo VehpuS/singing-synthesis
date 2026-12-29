@@ -6,6 +6,7 @@ import {
     BROWSER_REQUIREMENTS,
     ENGINES,
     FEATURES,
+    FORMER_APP_NAME,
     HELP_URL,
     LICENSE,
     LIMITS,
@@ -107,6 +108,8 @@ ${SHORT_DESCRIPTION}
 
 ${LONG_DESCRIPTION.join("\n\n")}
 
+${APP_NAME} was formerly called ${FORMER_APP_NAME}.
+
 ## Features
 
 ${list(FEATURES)}
@@ -148,14 +151,14 @@ const guideBlockMd = (block: GuideBlock) => {
 
 /**
  * `use.md`: the app's Help guide in markdown (openspec/changes/user-guide, Decision 3), from the same source the app
- * renders, then the samples with their links.
+ * renders, then the samples with their links. Sections for people only stay in the app.
  */
 export const renderUseMd = () =>
     `# ${page("use.md").title}
 
 This is the guide people read in the app (Help in the top bar, or ${HELP_URL}), in markdown.
 
-${GUIDE.map((section) => `## ${section.title}\n\n${section.blocks.map(guideBlockMd).join("\n\n")}`).join("\n\n")}
+${GUIDE.filter((section) => !section.peopleOnly).map((section) => `## ${section.title}\n\n${section.blocks.map(guideBlockMd).join("\n\n")}`).join("\n\n")}
 
 ## Samples
 
@@ -217,8 +220,9 @@ ${urls.map((url) => `  <url><loc>${url}</loc></url>`).join("\n")}
 export const SKILL_DESCRIPTION_LINES = [
     `Use ${APP_NAME} (${SITE_URL}) to hear the parts of a MusicXML choir score sung by synthetic voices, or to get one`,
     "WAV file per part for rehearsal. Use this skill whenever someone wants to learn or practise their line in a choir",
-    "piece, hear a MusicXML or .musicxml file sung, make rehearsal tracks per voice part (soprano, alto, tenor, bass),",
-    "or hear lyrics sung in a language other than English, even if they don't name the app.",
+    "piece, hear a MusicXML (.musicxml, .mxl), UTAU (.ust) or OpenUtau (.ustx) file sung, make rehearsal tracks per",
+    "voice part (soprano, alto, tenor, bass), or hear lyrics sung in a language other than English, even if they don't",
+    "name the app.",
 ] as const;
 /** The skill's description as one line, as YAML folds it and as the skills index lists it. */
 export const SKILL_DESCRIPTION = SKILL_DESCRIPTION_LINES.join(" ");
@@ -246,11 +250,12 @@ files, the app's downloads are the way to get them.
 ## When it fits
 
 - A singer wants to hear their part before rehearsal, or practise along with the other parts.
-- Someone has a MusicXML score (exported from MuseScore, Finale, Sibelius, Dorico and similar) and wants it sung.
+- Someone has a MusicXML score (exported from MuseScore, Finale, Sibelius, Dorico and similar), or a song from the
+  singing editors UTAU (.ust) or OpenUtau (.ustx), and wants it sung.
 - The lyrics are in a language other than English: every voice sings ${SINSY_LANGUAGE_COUNT} languages.
 
-It doesn't fit when the score is a PDF or an image (it reads MusicXML only), or when the user wants a polished
-recording: the voices are synthetic and sound robotic.
+It doesn't fit when the score is a PDF or an image (it reads MusicXML, UTAU and OpenUtau files only), or when the
+user wants a polished recording: the voices are synthetic and sound robotic.
 
 ## Using it in a browser
 
@@ -334,7 +339,7 @@ export const catalog = () => ({
             url: `${SITE_URL}agents.md`,
             description: `How an AI agent can use ${APP_NAME}, and the tools its page offers.`,
             tags: ["docs", "agents"],
-            representativeQueries: ["how can an agent use MusicXML Singer", "MusicXML Singer tools for AI agents"],
+            representativeQueries: [`how can an agent use ${APP_NAME}`, `${APP_NAME} tools for AI agents`],
         },
     ],
 });
@@ -457,7 +462,7 @@ export const renderPluginFiles = (tools: readonly ToolDoc[] = TOOL_DOCS): Record
 ${SHORT_DESCRIPTION}
 
 This plugin holds one skill, \`${SKILL.name}\`, that teaches an AI assistant to use ${APP_NAME} (${SITE_URL}):
-a free web app that sings every part of a MusicXML choir score with its own synthetic voice, so a singer can learn
+a free web app that sings every part of a choir score with its own synthetic voice, so a singer can learn
 their line before rehearsal, in American English or, with the Sinsy voice, in ${ENGINES[1].languages.split(",")[0]}.
 
 ## Install

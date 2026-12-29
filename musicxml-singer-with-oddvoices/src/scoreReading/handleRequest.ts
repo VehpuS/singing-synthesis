@@ -6,9 +6,10 @@ export const handleScoreReaderRequest = ({
   id,
   fileName,
   text,
+  verses,
 }: ScoreReaderRequest): ScoreReaderResponse => {
   try {
-    return { id, result: readScore(fileName, text) };
+    return { id, result: readScore(fileName, text, verses) };
   } catch (error) {
     return {
       id,

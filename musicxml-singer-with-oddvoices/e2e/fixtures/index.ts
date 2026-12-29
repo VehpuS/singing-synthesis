@@ -19,6 +19,23 @@ export const FIXTURES = {
     sixParts: fromHere("six-parts.musicxml"),
     /** One part, "Women", with two voices on one staff (4 s; voice 1 starts on C5, voice 2 on A4). */
     twoVoices: fromHere("two-voices.musicxml"),
+    /**
+     * One part, "Voice", with two verses and a repeat with two endings: 10 s as the repeat is written ("love comes home
+     * hope stays on now"), 6 s once through with one verse.
+     */
+    twoVerses: fromHere("two-verses.musicxml"),
+    /**
+     * An OpenUtau project written for these tests: "Lead" and "Harmony" sing "night train carry me home" (4 s), and a
+     * third track has only audio. It has some of everything the app leaves out.
+     */
+    openUtauProject: fromHere("night-train.ustx"),
+    /** A UTAU song written for these tests, as UTAU saves one: Shift-JIS, "さくら さくら", 4 s. */
+    utauSong: fromHere("sakura-shift-jis.ust"),
+    /**
+     * A MuseScore 4.6 score written for these tests, unpacked: Soprano, Alto, Tenor and Bass sing "Evening falls on
+     * all the hills", a bar of 4/4 at 90 and, after a hidden tempo mark, one at 72 (6 s).
+     */
+    museScore: fromHere("evening-song.mscx"),
     /** Well-formed XML that is not a MusicXML score. */
     notMusicXml: fromHere("not-musicxml.xml"),
     /** One part whose chords split into three levels. */
