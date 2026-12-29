@@ -141,6 +141,8 @@ Each failure names the file, the step and what was expected. The script runs in 
 - **After deploy and daily:** a workflow in this repo runs it against the live `https://vehpus.github.io` after each Pages deploy and on a daily schedule, so a change in the root repo that breaks this site's trail fails here (GitHub emails the failure).
 - **In `VehpuS/VehpuS.github.io`:** its CI runs the same script, fetched from this repo at a pinned commit, for every site whose block it holds, before and after its own deploy.
 
+Another site on the host may choose differently. `--closed-to <crawlers>` names the ones its robots block must keep out, while the rest must still get in, and `--no-skill` is for a site that publishes no Agent Skill (added Dec 29 for `VehpuS/choir-lms`, whose owner chose no AI training). Without them the check is as strict as before, and this site runs it without them.
+
 The script has its own unit tests on fixtures: a good set passes, and each kind of break (a missing file, a wrong content type, a robots rule that blocks the page, a nested catalog link that 404s, a cross-host redirect) fails with its message. Alternatives: `ax audit` as the check (a hosted score, not a pass or fail on our trail, Decision 9); Playwright alone (fine for the page, awkward for robots parsing and JSON walking, so Playwright only serves the files and the script does the walking).
 
 The robots.txt parser: a small, well-used package (`robots-parser`) if the user agrees to the dependency, otherwise a parser of our own with RFC 9309's test cases.

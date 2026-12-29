@@ -3,22 +3,29 @@
 // from a host's root to this site's files, and fails on each break with the file, the step and what was expected.
 //
 //   node scripts/agent-docs/check-discovery.mjs [--origin http://localhost:4173] [--site https://vehpus.github.io/singing-synthesis/]
+//       [--closed-to GPTBot,ClaudeBot] [--no-skill]
 //
 // `--site` is the site as its files name it (the canonical URL). `--origin` is where to fetch from, when that differs
 // (a local server holding the Pages build under the base path and the root repo's files at /): every URL on the
-// canonical host is fetched from the origin instead. Uses only Node's fetch and `robots-parser`, so the root repo's CI
+// canonical host is fetched from the origin instead. Two more describe another site on the host that chose differently:
+// `--closed-to` names the crawlers its robots.txt block must keep out (the rest must still get in), and `--no-skill`
+// says it publishes no Agent Skill. Uses only Node's fetch and `robots-parser`, so the root repo's CI
 // can run it from a pinned commit of this repository.
 
 import { createHash } from "node:crypto";
 import robotsParser from "robots-parser";
 
-/** The crawlers the policy names (Decision 8): all allowed. `*` stands for every other. */
+/**
+ * The crawlers the check asks about: this site allows them all (Decision 8), another site may close itself to some
+ * (`closedTo`). `*` stands for every other.
+ */
 export const CRAWLERS = [
     "*",
     "GPTBot",
     "OAI-SearchBot",
     "ChatGPT-User",
     "ClaudeBot",
+    "Claude-SearchBot",
     "Claude-User",
     "Google-Extended",
     "PerplexityBot",
@@ -48,10 +55,11 @@ const withoutFragment = (href, base) => {
 };
 
 /**
- * Runs every step and returns the failures (empty when the trail is whole). `fetchImpl` is the fetch to use; tests
- * pass one that serves fixtures.
+ * Runs every step and returns the failures (empty when the trail is whole). `closedTo` are the crawlers the site keeps
+ * out, and `hasSkill` is false for a site that publishes no Agent Skill. `fetchImpl` is the fetch to use; tests pass one
+ * that serves fixtures.
  */
-export async function checkDiscovery({ site, origin, fetchImpl = fetch }) {
+export async function checkDiscovery({ site, origin, closedTo = [], hasSkill = true, fetchImpl = fetch }) {
     const siteUrl = new URL(site);
     const canonicalOrigin = siteUrl.origin;
     const failures = [];
@@ -144,7 +152,15 @@ export async function checkDiscovery({ site, origin, fetchImpl = fetch }) {
             at("agents.md"),
             ...(skillUrl ? [skillUrl] : []),
         ];
-        for (const crawler of CRAWLERS) {
+        const closed = new Set(closedTo.map((crawler) => crawler.toLowerCase()));
+        for (const crawler of closedTo) {
+            for (const target of targets) {
+                if (robots.isAllowed(target, crawler) !== false) {
+                    fail(robotsUrl, "robots.txt", `lets ${crawler} fetch ${target}, which this site is closed to`);
+                }
+            }
+        }
+        for (const crawler of CRAWLERS.filter((name) => !closed.has(name.toLowerCase()))) {
             for (const target of targets) {
                 if (robots.isAllowed(target, crawler) === false) {
                     fail(
@@ -226,7 +242,10 @@ export async function checkDiscovery({ site, origin, fetchImpl = fetch }) {
     // The skills index at the root, and the skill it points to.
     const indexUrl = `${canonicalOrigin}/.well-known/agent-skills/index.json`;
     const index = await loadJson(indexUrl, "the skills index");
-    if (index) {
+    if (!hasSkill) {
+        // Fails once the site has a skill, so the check of its digest isn't left off by mistake.
+        if (skillUrl) fail(siteCatalog, "this site's catalog", `lists the skill ${skillUrl}; run without --no-skill`);
+    } else if (index) {
         const entry = (index.skills ?? []).find((skill) => skill.url === skillUrl);
         if (!entry) fail(indexUrl, "the skills index", `has no entry for ${skillUrl ?? "this site's skill"}`);
         else {
@@ -268,7 +287,12 @@ const argument = (name) => {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
     const site = argument("site") ?? "https://vehpus.github.io/singing-synthesis/";
-    const failures = await checkDiscovery({ site, origin: argument("origin") });
+    const failures = await checkDiscovery({
+        site,
+        origin: argument("origin"),
+        closedTo: (argument("closed-to") ?? "").split(",").filter(Boolean),
+        hasSkill: !process.argv.includes("--no-skill"),
+    });
     if (failures.length) {
         console.error(`The discovery trail for ${site} has ${failures.length} break(s):\n- ${failures.join("\n- ")}`);
         process.exit(1);

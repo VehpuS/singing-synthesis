@@ -71,8 +71,28 @@ const fetchFrom = (served: Map<string, Served>) => async (url: string) => {
     return new Response(file.body ?? "", { status: file.status ?? 200, headers });
 };
 
-const check = (served: Map<string, Served>): Promise<string[]> =>
-    checkDiscovery({ site: SITE, fetchImpl: fetchFrom(served) });
+const check = (
+    served: Map<string, Served>,
+    options: { closedTo?: string[]; hasSkill?: boolean } = {}
+): Promise<string[]> => checkDiscovery({ site: SITE, fetchImpl: fetchFrom(served), ...options });
+
+/** The good host with this site closed to training crawlers, as another site on the host is. */
+const closedHost = (crawlers: string[]) => {
+    const served = goodHost();
+    const group = [...crawlers.map((crawler) => `User-agent: ${crawler}`), "Disallow: /singing-synthesis/"];
+    served.set(`${HOST}/robots.txt`, { body: `${served.get(`${HOST}/robots.txt`)!.body}\n${group.join("\n")}\n` });
+    return served;
+};
+
+/** The good host without this site's skill: not in its catalog, and not in the root index. */
+const hostWithoutSkill = () => {
+    const served = goodHost();
+    const catalog = JSON.parse(served.get(`${SITE}ai-catalog.json`)!.body!);
+    catalog.entries = catalog.entries.filter((entry: { type: string }) => entry.type !== "application/agent-skills+md");
+    served.set(`${SITE}ai-catalog.json`, { body: JSON.stringify(catalog) });
+    served.set(`${HOST}/.well-known/agent-skills/index.json`, { body: JSON.stringify({ skills: [] }) });
+    return served;
+};
 
 const skillUrl = () => JSON.parse(goodHost().get(`${SITE}ai-catalog.json`)!.body!).entries[0].url as string;
 
@@ -145,6 +165,31 @@ describe("the discovery check", () => {
         expect((await check(served)).join("\n")).toContain(
             'organization.domain is "example.com", not "vehpus.github.io"'
         );
+    });
+
+    it("passes a site that is closed to the crawlers it says", async () => {
+        const closedTo = ["GPTBot", "ClaudeBot", "Bytespider"];
+        expect(await check(closedHost(closedTo), { closedTo })).toEqual([]);
+    });
+
+    it("fails when a crawler the site is closed to can get in", async () => {
+        const failures = await check(closedHost(["GPTBot"]), { closedTo: ["GPTBot", "CCBot"] });
+        expect(failures.join("\n")).toContain(`lets CCBot fetch ${SITE}, which this site is closed to`);
+        expect(failures.join("\n")).not.toContain("GPTBot");
+    });
+
+    it("fails when a site closed to some crawlers also blocks one it doesn't name", async () => {
+        const failures = await check(closedHost(["GPTBot", "Claude-SearchBot"]), { closedTo: ["GPTBot"] });
+        expect(failures.join("\n")).toContain(`blocks Claude-SearchBot from ${SITE}`);
+    });
+
+    it("passes a site that says it has no skill, and fails one that doesn't say so", async () => {
+        expect(await check(hostWithoutSkill(), { hasSkill: false })).toEqual([]);
+        expect((await check(hostWithoutSkill())).join("\n")).toContain("has no entry for this site's skill");
+    });
+
+    it("fails when a site said to have no skill lists one", async () => {
+        expect((await check(goodHost(), { hasSkill: false })).join("\n")).toContain("run without --no-skill");
     });
 
     it("fetches the canonical host's files from another origin when asked, for a local server", async () => {
