@@ -101,6 +101,14 @@ describe("the discovery check", () => {
         expect(await check(goodHost())).toEqual([]);
     });
 
+    it("passes a page whose <link> tags are split over several lines, as a formatter writes them", async () => {
+        const served = goodHost();
+        const body = served.get(SITE)!.body!.replace(/<link rel=/g, "<link\n      rel=");
+        expect(body).toContain('<link\n      rel="sitemap"');
+        served.set(SITE, { ...served.get(SITE), body });
+        expect(await check(served)).toEqual([]);
+    });
+
     it("fails on a missing file", async () => {
         const served = goodHost();
         served.delete(`${SITE}llms.txt`);
