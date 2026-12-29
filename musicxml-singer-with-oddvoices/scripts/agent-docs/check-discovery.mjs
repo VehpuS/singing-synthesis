@@ -227,7 +227,7 @@ export async function checkDiscovery({ site, origin, closedTo = [], hasSkill = t
             }
         }
         for (const rel of ["ai-catalog", "sitemap"]) {
-            const href = html.match(new RegExp(`<link rel="${rel}"[^>]*href="([^"]+)"`))?.[1];
+            const href = html.match(new RegExp(`<link\\s+rel="${rel}"[^>]*href="([^"]+)"`))?.[1];
             if (!href) fail(page, "the page", `has no <link rel="${rel}">`);
             else await load(new URL(href, page).toString(), `the page's <link rel="${rel}">`);
         }
