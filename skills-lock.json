@@ -1,8 +1,8 @@
 {
   "skills": {
     "acceptance-tests": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "3a15dd8a7c4ced271cda142f00544d7506f49caa44b6ef2631d27e0d3605f87f",
+      "commit": "054e27215da46270e2cc32b8296c8e56c265bfdc",
+      "computedHash": "b82f7f6e9b1f675627a24231883ca7b622eeaa4e2d260004abb8588c2c0f1976",
       "skillPath": "skills/acceptance-tests/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
@@ -106,16 +106,23 @@
       "sourceType": "github"
     },
     "openspec-incremental-implementation": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "47ad4802619331cba9abb46304181a0480ae6849c7b754c097459aa426f89358",
+      "commit": "054e27215da46270e2cc32b8296c8e56c265bfdc",
+      "computedHash": "46aee2694a935c773c1e14df3a810e918e46ffd0433fe9214eadfe9456ec5c69",
       "skillPath": "skills/openspec-incremental-implementation/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
     },
     "park-follow-up": {
-      "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
-      "computedHash": "bdae536175833c65b1b71e76d89c3059841f08f7c9f1471e4bdd6f20373c78ae",
+      "commit": "054e27215da46270e2cc32b8296c8e56c265bfdc",
+      "computedHash": "a6a1fb242059072550ad0d382bf62ff344dbdc3e4ecb14b3fa85c38d9e97e5ed",
       "skillPath": "skills/park-follow-up/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "sync-shared-skills": {
+      "commit": "054e27215da46270e2cc32b8296c8e56c265bfdc",
+      "computedHash": "06c6ec222514910f9541cbcdd066c5120c43fe1290c0a20a372c043f3840f2da",
+      "skillPath": "skills/sync-shared-skills/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
     },
@@ -130,6 +137,13 @@
       "commit": "1ff1af9a2db9f986958dee4183ca98e6b8f872b4",
       "computedHash": "4de7e4c04b981855d5766156d07c619f34676bff895786ee3c6673444c78f41f",
       "skillPath": "skills/ui-mocks/SKILL.md",
+      "source": "VehpuS/skills",
+      "sourceType": "github"
+    },
+    "web-runtime-debugging": {
+      "commit": "054e27215da46270e2cc32b8296c8e56c265bfdc",
+      "computedHash": "9a5021f0ca40fc42abbfc013abaf3aa093b72bbaa193815987094159bfca813f",
+      "skillPath": "skills/web-runtime-debugging/SKILL.md",
       "source": "VehpuS/skills",
       "sourceType": "github"
     }

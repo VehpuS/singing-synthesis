@@ -2,7 +2,7 @@
 name: park-follow-up
 description: Record a non-blocking bug or improvement as a follow-up task instead of acting on it right away, and work through the recorded follow-ups before the work is closed. Use when you notice something outside the current task while implementing, when the user says to park or defer something, when the planned tasks are finished, and before archiving an OpenSpec change or calling a pull request done.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -25,11 +25,11 @@ Everything else is parked, including small improvements that would be quick to m
 
 1. With an active OpenSpec change: a `Follow-ups` section at the end of that change's `tasks.md`.
 2. Otherwise: the follow-ups place the project's `CLAUDE.md` or `AGENTS.md` names.
-3. Otherwise: a `## Follow-ups` section in the pull request description, or in the plan you are working from.
+3. Otherwise: a `FOLLOW-UPS.md` file at the repo root, one unchecked task per item; create it if it does not exist. Never only the pull request description or a plan, which are not in a checkout once the pull request merges.
 
 ## Record it
 
-Number the section after the last planned section, and create it the first time:
+In `tasks.md`, number the section after the last planned section, and create it the first time:
 
 ```markdown
 ## 6. Follow-ups
@@ -41,6 +41,8 @@ Found during implementation. Do these after the planned tasks and before archivi
 ```
 
 Say what is wrong, where, which task it was found in and how to verify the fix. Someone without this conversation must be able to act on it. Then return to the current task without changing any code for the follow-up, and mention it in your next progress report.
+
+In `FOLLOW-UPS.md` use the same lines without numbers, and check one off with its outcome when it is done, dropped or moved.
 
 In `tasks.md` the entries are ordinary tasks, so `openspec list` counts them and the archive step warns while any are open.
 

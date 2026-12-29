@@ -10,7 +10,7 @@ context: |
   The Python packages and the NNSVS proof of concept in this repo are out of scope unless a change says otherwise.
   Design skills (shared from VehpuS/skills, reading docs/design-context.md): design-context, design-audit, laws-of-ux,
   ui-consistency, ui-mocks, music-app-ui, apple-hig; also modern-web-guidance; runtime and test skills:
-  mobile-web-runtime-debugging, browser-tests.
+  web-runtime-debugging, browser-tests.
 
 rules:
   proposal:

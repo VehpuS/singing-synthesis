@@ -2,7 +2,7 @@
 name: openspec-incremental-implementation
 description: 'Implementation loop for OpenSpec changes: build in small validated batches of related tasks, one commit each, without stopping for feedback unless the user asked for checkpoints. Use when running /opsx:apply or openspec-apply-change, implementing tasks from openspec/changes/**/tasks.md, or continuing a partly done change.'
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   source: https://github.com/VehpuS/skills
 ---
 
@@ -26,8 +26,8 @@ You may suggest checkpointed mode once, in a sentence, when a batch needs someth
 5. Validate: narrow tests first, then the `check-changes` skill. If a touched file grows past the project's recommended length and the fix means moving code, use `code-move-checkpointed`.
 6. If validation fails and the cause is inside the batch, fix it and rerun the same validation before widening scope.
 7. Park anything outside the batch with the `park-follow-up` skill.
-8. Check off the batch's tasks in `tasks.md`, then commit the batch with a message that names its tasks. One batch, one commit.
-9. Continue with the next batch. In checkpointed mode, hand off to `implementation-checkpoint` first.
+8. Check off the batch's tasks in `tasks.md`. In continuous mode, commit the batch with a message that names its tasks: one batch, one commit. In checkpointed mode, do not commit yet: hand off to `implementation-checkpoint`, which proposes the commit and commits once the user agrees.
+9. Continue with the next batch.
 
 After the planned tasks, work through the follow-ups the same way, as `park-follow-up` describes, before archiving the change.
 
