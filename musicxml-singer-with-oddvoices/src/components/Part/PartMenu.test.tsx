@@ -38,18 +38,20 @@ const openMenu = async () => {
 };
 
 describe("PartMenu", () => {
-    it("offers Lyrics language only while Sinsy sings the part (sinsy-languages 5.2)", async () => {
-        const onChangeLanguage = vi.fn();
-        renderMenu({ lyricsLanguageLabel: "Spanish", onChangeLanguage });
+    it("offers Lyrics languages, with the part's languages, for a part with words (align-lyrics-languages)", async () => {
+        const onOpenLanguages = vi.fn();
+        renderMenu({ languagesLabel: "Spanish, with 2 changes", onOpenLanguages });
         const menu = await openMenu();
-        await userEvent.click(within(menu).getByRole("menuitem", { name: /Lyrics language\s*Spanish/ }));
-        expect(onChangeLanguage).toHaveBeenCalledTimes(1);
+        await userEvent.click(
+            within(menu).getByRole("menuitem", { name: /Lyrics languages\s*Spanish, with 2 changes/ })
+        );
+        expect(onOpenLanguages).toHaveBeenCalledTimes(1);
     });
 
-    it("has no Lyrics language item for a part sung by oddvoices", async () => {
+    it("has no Lyrics languages item for a part without words", async () => {
         renderMenu();
         const menu = await openMenu();
-        expect(within(menu).queryByRole("menuitem", { name: /Lyrics language/ })).toBeNull();
+        expect(within(menu).queryByRole("menuitem", { name: /Lyrics languages/ })).toBeNull();
     });
 
     beforeEach(() => {

@@ -10,15 +10,16 @@ export const hasWords = (lyric: Lyric): boolean =>
             findChildByTagName(lyric, "extend")
     );
 
-/**
- * A note's lyrics by verse: the number in the lyric's `number`, which some programs write as "part1verse2", or 1 when it
- * gives none. Of two lyrics for one verse, the first with words counts.
- */
+/** A lyric's verse: the number in its `number`, which some programs write as "part1verse2", or 1 when it gives none. */
+export const verseOf = (lyric: Lyric): number =>
+    Number(/(\d+)\D*$/.exec(getAttributeValue(lyric, "number") ?? "")?.[1] ?? 1);
+
+/** A note's lyrics by verse (`verseOf`). Of two lyrics for one verse, the first with words counts. */
 export const lyricsByVerse = (note: MeasureNote): Map<number, Lyric> => {
     const lyrics = new Map<number, Lyric>();
     for (const lyric of getAllChildren(note) as unknown[]) {
         if (!isLyric(lyric)) continue;
-        const verse = Number(/(\d+)\D*$/.exec(getAttributeValue(lyric, "number") ?? "")?.[1] ?? 1);
+        const verse = verseOf(lyric);
         const sameVerse = lyrics.get(verse);
         if (!sameVerse || (!hasWords(sameVerse) && hasWords(lyric))) lyrics.set(verse, lyric);
     }

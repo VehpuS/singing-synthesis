@@ -6,10 +6,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Part } from ".";
 import { Voice } from "../../oddvoices/oddvoicesUtils";
 import { createToneWav } from "../../oddvoices/fakeOddvoicesClient";
+import type { LyricsLanguages } from "../../lyricsLanguages";
 import { PlaybackEngine } from "../../playback/engine";
 import { PlaybackProvider } from "../../playback/PlaybackProvider";
 import { fakeContextFactory } from "../../playback/testing/fakeAudioContext";
-import { type ScorePart, lyricsWords } from "../App/readScore";
 
 describe("Part", () => {
     it("renders the Part component", () => {
@@ -351,7 +351,13 @@ describe("Part", () => {
             const noteEvents = [
                 { time: 0, eventSeconds: 1, frequency: 110, lyrics: " la", lyricsChanged: true, ...splitParams },
             ];
-            const bass = { output: { lyrics: "la", events: [] }, splitParams, unparsedPartEvents: { noteEvents } };
+            const bass = {
+                output: { lyrics: "la", events: [] },
+                splitParams,
+                unparsedPartEvents: { noteEvents },
+                scoreLyricsContext: { script: "latin" },
+                languages: { song: { language: "en", guessed: true }, changes: [] },
+            };
             const before = [{}, {}, { ...bass, uscore: "voice en\nnote 960 la 45 0 0 0 0 0" }];
             const after = update(before);
             expect(after[2].output.lyrics).toBe("do re mi");
@@ -412,7 +418,8 @@ describe("Part", () => {
                 ...props,
                 splitParams,
                 unparsedPartEvents: { noteEvents },
-                lyricsLanguage: "he",
+                scoreLyricsContext: { script: "hebrew" },
+                languages: { song: { language: "he", guessed: true }, changes: [] },
                 uscore: "voice he\nnote 960 בּוֹקֶר 45 0 0 0 0 0",
             };
             const after = setOddVoiceOutputs.mock.calls[0][0]([{}, {}, bass]);
@@ -421,51 +428,25 @@ describe("Part", () => {
             expect(after[2].uscore).toBe("voice he\nnote 960 \u05E9\u05C1\u05B8 45 0 0 0 0 0");
         });
 
-        it("edit lyrics, a word's language: a word tapped in the dialog is sung in the language picked (sinsy-languages 5.5)", async () => {
+        it("lyrics languages: the More menu opens them for the part, with the button that takes focus back (align-lyrics-languages)", async () => {
             const { wrapper, audio } = withEngine();
-            const setOddVoiceOutputs = vi.fn();
-            const noteEvents = [" sing", " can"].map((lyrics, i) => ({
-                time: i,
-                eventSeconds: 1,
-                frequency: 110,
-                lyrics,
-                lyricsChanged: true,
-                ...splitParams,
-            }));
-            const bass = {
-                splitParams,
-                unparsedPartEvents: { noteEvents },
-                scoreLyricsContext: { script: "latin" },
-                lyricsLanguage: "en",
-                generatedLyrics: "sing can",
-                output: { lyrics: "sing can", events: [] },
-            } as unknown as ScorePart;
+            const onOpenLanguages = vi.fn();
+            const languages: LyricsLanguages = {
+                song: { language: "es", guessed: true },
+                changes: [
+                    { language: "de", place: { kind: "bars", from: 1, to: 2 } },
+                    { language: "de", place: { kind: "part" }, parts: [{ part: 0 }] },
+                ],
+            };
             render(
-                card({
-                    output: bass.output,
-                    generatedLyrics: "sing can",
-                    lyricsLanguage: "en",
-                    lyricsWordsOf: (lyrics, chosen) => lyricsWords(bass, lyrics, chosen),
-                    audioOutput: audio[2],
-                    customVoiceForPart: Voice.sinsy,
-                    setOddVoiceOutputs,
-                }),
+                card({ audioOutput: audio[2], customVoiceForPart: Voice.air, languages, onOpenLanguages }),
                 { wrapper }
             );
-            const region = screen.getByRole("region", { name: "Bass" });
-            await userEvent.click(within(region).getByRole("button", { name: "More actions for Bass" }));
-            await userEvent.click(screen.getByRole("menuitem", { name: "Edit lyrics" }));
-            const dialog = await screen.findByRole("dialog", { name: "Edit lyrics: Bass" });
-            await userEvent.click(within(dialog).getByRole("button", { name: "can: English (Great Britain)" }));
-            const picker = await screen.findByRole("dialog", { name: "Language of “can”" });
-            await userEvent.type(within(picker).getByRole("textbox", { name: "Search languages" }), "spanish");
-            await userEvent.click(within(picker).getByRole("button", { name: "Spanish (Spain)" }));
-            await waitFor(() => expect(picker).not.toBeInTheDocument());
-            await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-
-            const after = setOddVoiceOutputs.mock.calls[0][0]([{}, {}, bass]);
-            expect(after[2].wordLanguageOverrides).toEqual({ 1: "es" });
-            expect(after[2].uscore).toBe("voice en\nnote 960 sing 45 0 0 0 0 0\nvoice es\nnote 960 can 45 0 0 0 0 0");
+            const more = screen.getByRole("button", { name: "More actions for Bass" });
+            await userEvent.click(more);
+            // What counts in this part: not the other part's language.
+            await userEvent.click(screen.getByRole("menuitem", { name: /Lyrics languages\s*Spanish \(Spain\), with 1 change/ }));
+            expect(onOpenLanguages).toHaveBeenCalledWith(more);
         });
 
         it("split part: the heading is the part name, with its voice and chord level as secondary text", () => {

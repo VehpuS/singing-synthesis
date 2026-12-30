@@ -5,17 +5,7 @@ import CloseFullscreenIcon from "@mui/icons-material/CloseFullscreen";
 import OpenInFullIcon from "@mui/icons-material/OpenInFull";
 
 import type { Layout } from "../../layout/useLayout";
-import { colors, focusRingWidth } from "../../theme";
-
-/** Shown to screen readers only. */
-const visuallyHidden = {
-    position: "absolute",
-    width: "1px",
-    height: "1px",
-    overflow: "hidden",
-    clipPath: "inset(50%)",
-    whiteSpace: "nowrap",
-} as const;
+import { colors, focusRingWidth, visuallyHidden } from "../../theme";
 
 /**
  * Whether the header's title fits on one row with its controls. Font-independent: the header never wraps, and while the

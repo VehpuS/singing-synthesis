@@ -10,7 +10,7 @@ The person you're helping can read how to use it in the app's Help (the Help but
 2. Choose "Upload MusicXML", drop a score on the page, or choose "Try a sample score" or "Try a language demo".
 3. Wait while each part is sung; each part's card shows its progress.
 4. Pick a part's voice with its Voice control; any voice sings any language.
-5. For lyrics that aren't English, use "Change lyrics language" for the whole score, or "Lyrics language" in a part's menu.
+5. For lyrics that aren't English, use "Lyrics languages" above the parts or in a part's menu: choose the song's language, or select bars or words and choose theirs.
 6. Press Play to hear the parts together; mute, solo or turn down a part with its controls.
 7. Save a part with "Download audio (.wav)" in its menu.
 
@@ -26,6 +26,7 @@ In a browser that offers WebMCP (`document.modelContext`, in Chrome behind a fla
 - `get_score`: Reports the open score's parts with their voices, languages, readiness and mixer settings, and where playback is. Use before changing or downloading parts, or to check whether parts have finished singing.
 - `update_parts`: Changes one or more parts at once: the voice that sings each, the language each sings in, and mute, solo and volume. Waits until re-sung parts are ready. Use for requests like 'sing the alto with Sinsy' or 'mute everyone but the tenor'. Inputs: `parts` (a list of: `part`, `voice`, `lyrics_language`, `muted`, `solo`, `volume`).
 - `set_score_language`: Sets the language the whole score's lyrics are sung in, for every part without a language of its own (Sinsy sings in it; oddvoices pronounces the words in it with English sounds), and waits until they are sung again. Use when the app guessed the score's language wrong. Inputs: `language`.
+- `set_bars_language`: Sets the language some bars are sung in, in every part or in some, and waits until they are sung again. Use for a passage in another language, such as 'bars 9 to 16 are in German'; for single words use edit_lyrics. Inputs: `from_bar`; `to_bar` (optional); `language`; `parts` (optional).
 - `get_lyrics`: Reads a part's lyrics as the user would edit them, with how many syllables it sings and the language of each word when it is sung in a language. Use before edit_lyrics, or when the user asks what a part sings. Inputs: `part`.
 - `edit_lyrics`: Changes the words a part sings, puts back the score's own, or sets the language single words are sung in, then waits until the part is sung again. Use for requests like 'make the alto sing la' or 'sing this word in Spanish'. Inputs: `part`; `lyrics` (optional); `restore` (optional); `word_languages` (optional) (a list of: `word`, `language`).
 - `control_playback`: Plays, pauses or stops all parts together, or moves to a time or a bar in the score. Use when the user wants to hear the score or a part, or to start from a later point. Inputs: `action`: play, pause, stop, seek; `seconds` (optional); `bar` (optional).

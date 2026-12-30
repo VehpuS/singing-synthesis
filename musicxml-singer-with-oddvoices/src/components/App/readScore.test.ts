@@ -1,10 +1,36 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { hasEditedLyrics, lyricsWords, readScore, withEditedLyrics, withLyricsLanguage } from "./readScore";
+import { choose, type LyricsLanguages, type Target } from "../../lyricsLanguages";
+import {
+    type ReadScore,
+    type ScorePart,
+    hasEditedLyrics,
+    partRef,
+    readScore,
+    withEditedLyrics,
+    withLyricsLanguages,
+    wordsOfPart,
+} from "./readScore";
 
 import SATB_SHORT from "../../../e2e/fixtures/satb-short.musicxml?raw";
 import TWO_VERSES from "../../../e2e/fixtures/two-verses.musicxml?raw";
 import NOT_MUSICXML from "../../../e2e/fixtures/not-musicxml.xml?raw";
+
+/** The score as read, for a test that needs its parts. */
+const read = (text: string, ...verses: Array<1 | 2 | "every">): ReadScore => {
+    const result = readScore("score.musicxml", text, ...verses);
+    if (!("parts" in result)) throw new Error("expected parts");
+    return result;
+};
+
+/** The languages with a choice made for one part. */
+const chooseFor = (part: ScorePart, target: Omit<Target, "parts">, language: string): LyricsLanguages =>
+    choose(part.languages, { ...target, parts: [partRef(part.splitParams)] }, language, {
+        parts: [partRef(part.splitParams), { part: 99 }],
+        verses: [1],
+    });
+
+const voicesIn = (uscore: string) => uscore.split("\n").filter((line) => line.startsWith("voice "));
 
 describe("readScore", () => {
     it("splits a MusicXML score into its parts", () => {
@@ -69,23 +95,26 @@ describe("readScore", () => {
         const [soprano] = result.parts;
         expect(hasEditedLyrics(soprano)).toBe(false);
         expect(hasEditedLyrics(withEditedLyrics(soprano, "zed zed"))).toBe(true);
-        expect(hasEditedLyrics(withEditedLyrics(soprano, soprano.generatedLyrics, { 0: "es" }))).toBe(true);
+        // A language isn't a change to the words.
+        expect(hasEditedLyrics(withLyricsLanguages(soprano, chooseFor(soprano, { place: { kind: "part" } }, "es")))).toBe(
+            false
+        );
     });
 
     it("sings an English score in English (sinsy-languages 5.1)", () => {
         const result = readScore("satb-short.musicxml", SATB_SHORT);
         if (!("parts" in result)) throw new Error("expected parts");
-        expect(result.parts.map((part) => part.lyricsLanguage)).toEqual(["en", "en", "en", "en"]);
-        expect(result.lyricsLanguage).toBe("en");
+        expect(result.languages).toEqual({ song: { language: "en", guessed: true }, changes: [] });
+        expect(result.parts.map((part) => voicesIn(part.uscore))).toEqual(Array(4).fill(["voice en"]));
     });
 
     it("sings a score in the language its lyrics name, or else the one their letters are written in", () => {
         const spanish = readScore("es.musicxml", SATB_SHORT.replace(/<text>/g, '<text xml:lang="es">'));
         const hebrew = readScore("he.musicxml", SATB_SHORT.replace(/<text>[^<]*<\/text>/g, "<text>לָה</text>"));
         if (!("parts" in spanish) || !("parts" in hebrew)) throw new Error("expected parts");
-        expect(spanish.parts[0].lyricsLanguage).toBe("es");
+        expect(spanish.guessedLanguage).toBe("es");
         expect(spanish.parts[0].uscore.split("\n")[0]).toBe("voice es");
-        expect(hebrew.parts.map((part) => part.lyricsLanguage)).toEqual(["he", "he", "he", "he"]);
+        expect(hebrew.languages.song).toEqual({ language: "he", guessed: true });
         const firstNote = hebrew.parts[0].uscore.split("\n").find((line) => line.startsWith("note "));
         expect(firstNote).toMatch(/^note \d+ לָה /);
         // Edited lyrics keep the score's language.
@@ -117,23 +146,25 @@ describe("readScore", () => {
         if (!("parts" in result)) throw new Error("expected parts");
         const soprano = result.parts[0];
 
-        const spanish = withLyricsLanguage(soprano, "es");
-        expect(spanish.lyricsLanguage).toBe("es");
-        expect(spanish.lyricsLanguageOverride).toBeUndefined();
-        expect(spanish.uscore.split("\n")[0]).toBe("voice es");
+        const whole = { place: { kind: "part" } } as const;
+        const spanish = withLyricsLanguages(soprano, chooseFor(soprano, whole, "es"));
+        expect(spanish.hasChosenLanguage).toBe(true);
+        expect(voicesIn(spanish.uscore)).toEqual(["voice es"]);
         expect(spanish.sinsyScoreLyrics?.split(" ")).toHaveLength(soprano.sinsySyllableCount);
         expect(spanish.output).toEqual(soprano.output);
         // The same notes, sung in Spanish.
         const notes = (uscore: string) => uscore.split("\n").filter((line) => line.startsWith("note ")).length;
         expect(notes(spanish.uscore)).toBe(notes(soprano.uscore));
 
-        // A part's own language is kept as its override; back in English it sings as read.
-        expect(withLyricsLanguage(soprano, "de", "de").lyricsLanguageOverride).toBe("de");
-        expect(withLyricsLanguage(spanish, "en")).toEqual({ ...soprano, lyricsLanguageOverride: undefined });
+        // A choice for one part leaves the others, and without it the part sings as read.
+        const alto = withLyricsLanguages(result.parts[1], spanish.languages);
+        expect(alto.uscore).toBe(result.parts[1].uscore);
+        expect(alto.hasChosenLanguage).toBe(false);
+        expect(withLyricsLanguages(spanish, result.languages)).toEqual(soprano);
 
         // Edited lyrics stay edited in the new language.
         const edited = withEditedLyrics(soprano, "zed zed");
-        const editedSpanish = withLyricsLanguage(edited, "es");
+        const editedSpanish = withLyricsLanguages(edited, spanish.languages);
         expect(editedSpanish.output.lyrics).toBe("zed zed");
         expect(editedSpanish.uscore.split("\n")[0]).toBe("voice es");
         expect(editedSpanish.uscore).toMatch(/^note \d+ zed /m);
@@ -147,10 +178,9 @@ describe("readScore", () => {
                 .replace(/<text xml:lang="en">light<\/text>/g, '<text xml:lang="la">lux</text>')
         );
         if (!("parts" in mixed)) throw new Error("expected parts");
-        expect(mixed.lyricsLanguage).toBe("en");
+        expect(mixed.guessedLanguage).toBe("en");
         const soprano = mixed.parts[0];
-        const voices = (uscore: string) => uscore.split("\n").filter((line) => line.startsWith("voice "));
-        expect(voices(soprano.uscore).slice(0, 5)).toEqual([
+        expect(voicesIn(soprano.uscore).slice(0, 5)).toEqual([
             "voice en",
             "voice he",
             "voice en",
@@ -163,56 +193,128 @@ describe("readScore", () => {
         expect(soprano.sinsyScoreLyrics?.split(" ")).toContain("שִׁיר");
 
         // A part's own language replaces the score's, and the Hebrew word stays Hebrew.
-        const german = withLyricsLanguage(soprano, "de", "de");
-        expect(new Set(voices(german.uscore))).toEqual(new Set(["voice de", "voice he", "voice la"]));
+        const german = withLyricsLanguages(soprano, chooseFor(soprano, { place: { kind: "part" } }, "de"));
+        expect(new Set(voicesIn(german.uscore))).toEqual(new Set(["voice de", "voice he", "voice la"]));
         expect(german.uscore).not.toMatch(/^voice en$/m);
     });
 
-    it("lists the words of the lyrics with their languages, and sings a word in the language chosen for it (5.5)", () => {
-        const mixed = readScore(
-            "mixed.musicxml",
+    it("lists the words of a part with their places and languages, and sings one in the language chosen for it (5.5)", () => {
+        const mixed = read(
             SATB_SHORT.replace(/<text>/g, '<text xml:lang="en">').replace(
                 /<text xml:lang="en">song<\/text>/g,
                 "<text>שִׁיר</text>"
             )
         );
-        if (!("parts" in mixed)) throw new Error("expected parts");
-        const soprano = mixed.parts[0];
+        const [soprano] = mixed.parts;
+        const words = wordsOfPart(soprano);
+        // Every syllable sung is in one word, and the places go forward.
+        expect(words.flatMap(({ text }) => text.split("-"))).toHaveLength(soprano.sinsySyllableCount);
+        const places = words.map(({ from }) => from.bar * 100 + from.at);
+        expect(places).toEqual([...places].sort((a, b) => a - b));
+        const hebrew = words.find((word) => word.text === "שִׁיר")!;
+        expect(hebrew).toMatchObject({ language: "he", verse: 1 });
+        expect(hebrew.change).toBeUndefined();
+
+        // Sung in English instead, as chosen: no Hebrew voice is left, though its letters are Hebrew.
+        const place = { kind: "words", from: hebrew.from, to: hebrew.to } as const;
+        const english = withLyricsLanguages(soprano, chooseFor(soprano, { place }, "en"));
+        expect(voicesIn(english.uscore)).toEqual(["voice en"]);
+        const chosen = wordsOfPart(english).find((word) => word.text === "שִׁיר")!;
+        expect(chosen).toMatchObject({ language: "en", change: { language: "en", place } });
+        // The dialog can ask for the words in languages that aren't sung yet.
+        expect(wordsOfPart(soprano, english.languages)).toEqual(wordsOfPart(english));
+    });
+
+    it("keeps a language with its notes when the words there are edited", () => {
+        const [soprano] = read(SATB_SHORT).parts;
         const count = soprano.sinsySyllableCount;
-
-        // The score's own lyrics, as Edit lyrics shows them: one entry for each syllable sung.
-        const scoreWords = lyricsWords(soprano, soprano.sinsyScoreLyrics!);
-        expect(scoreWords.flatMap((word) => word.syllables)).toEqual([...Array(count).keys()]);
-        const hebrew = scoreWords.find((word) => word.text === "שִׁיר")!;
-        expect(hebrew).toMatchObject({ language: "he", automatic: "he", chosen: false });
-
-        // Sung in English instead, as chosen: no Hebrew voice is left.
-        const english = withEditedLyrics(soprano, soprano.sinsyScoreLyrics!, { [hebrew.syllables[0]]: "en" });
-        expect(english.uscore).not.toMatch(/^voice he$/m);
-        expect(english.wordLanguageOverrides).toEqual({ [hebrew.syllables[0]]: "en" });
-        expect(lyricsWords(english, english.sinsyScoreLyrics!, english.wordLanguageOverrides)).toContainEqual({
-            text: "שִׁיר",
-            syllables: hebrew.syllables,
-            language: "en",
-            automatic: "he",
-            chosen: true,
-        });
-
         // Edited lyrics: a word is what spaces separate, its syllables what hyphens separate.
-        const lyrics = ["ol-der", ...Array(count - 2).fill("la")].join(" ");
-        expect(lyricsWords(soprano, lyrics).slice(0, 2)).toEqual([
-            { text: "ol-der", syllables: [0, 1], language: "en", automatic: "en", chosen: false },
-            { text: "la", syllables: [2], language: "en", automatic: "en", chosen: false },
-        ]);
-        const spanish = withEditedLyrics(soprano, lyrics, { 0: "es", 1: "es" });
-        expect(spanish.uscore).toMatch(/^voice en\nvoice es\nnote \d+ ol .*\nnote \d+ der .*\nvoice en$/m);
+        const edited = withEditedLyrics(soprano, ["ol-der", ...Array(count - 2).fill("la")].join(" "));
+        const [first, second] = wordsOfPart(edited);
+        expect([first.text, second.text]).toEqual(["ol-der", "la"]);
+        expect(first.to).not.toEqual(first.from);
 
-        // The choice stays when the part's language changes and when the lyrics change again.
-        expect(withLyricsLanguage(spanish, "de", "de").wordLanguageOverrides).toEqual({ 0: "es", 1: "es" });
-        expect(withEditedLyrics(spanish, lyrics.replace("ol-der", "ca-sa")).uscore).toMatch(/^voice es\nnote \d+ ca /m);
-        // A choice for a syllable the part doesn't sing is dropped; restoring with no choices clears them.
-        expect(withEditedLyrics(soprano, lyrics, { [count + 3]: "es" }).wordLanguageOverrides).toBeUndefined();
-        expect(withEditedLyrics(spanish, soprano.sinsyScoreLyrics!, {}).wordLanguageOverrides).toBeUndefined();
+        const place = { kind: "words", from: first.from, to: first.to } as const;
+        const spanish = withLyricsLanguages(edited, chooseFor(edited, { place }, "es"));
+        expect(spanish.uscore).toMatch(/^voice en\nvoice es\nnote \d+ ol .*\nnote \d+ der .*\nvoice en$/m);
+        const again = withEditedLyrics(spanish, spanish.output.lyrics.replace("ol-der", "ca-sa"));
+        expect(again.uscore).toMatch(/^voice es\nnote \d+ ca /m);
+        // Restoring the lyrics leaves the languages.
+        const restored = withEditedLyrics(again, soprano.generatedLyrics);
+        expect(hasEditedLyrics(restored)).toBe(false);
+        expect(restored.languages).toEqual(spanish.languages);
+        expect(voicesIn(restored.uscore)).toContain("voice es");
+    });
+
+    // align-lyrics-languages: bars and repeats.
+    it("sings the words of some bars in a language chosen for the bars", () => {
+        const score = read(SATB_SHORT);
+        const [soprano] = score.parts;
+        const languages = choose(score.languages, { place: { kind: "bars", from: 1, to: 2 } }, "es", {
+            parts: score.parts.map((part) => partRef(part.splitParams)),
+            verses: [1],
+        });
+        for (const word of wordsOfPart(soprano, languages)) {
+            expect(word.language).toBe(word.from.bar === 1 || word.from.bar === 2 ? "es" : "en");
+        }
+        expect(voicesIn(withLyricsLanguages(soprano, languages).uscore).slice(0, 3)).toEqual([
+            "voice en",
+            "voice es",
+            "voice en",
+        ]);
+    });
+
+    it("gives a word that is sung again in a repeat one place, and each verse its own words", () => {
+        const every = read(TWO_VERSES);
+        const words = wordsOfPart(every.parts[0]);
+        expect(words.map(({ text, verse }) => `${text} ${verse}`)).toEqual([
+            "love 1",
+            "comes 1",
+            "home 1",
+            "hope 2",
+            "stays 2",
+            "on 2",
+            "now 1",
+        ]);
+        const place = (text: string) => words.find((word) => word.text === text)!.from;
+        expect(place("hope")).toEqual(place("love"));
+
+        // A choice for one verse leaves the other.
+        const spanish = chooseFor(every.parts[0], { place: { kind: "bars", from: 0, to: 0 }, verse: 2 }, "es");
+        const inBar = wordsOfPart(every.parts[0], spanish).filter(({ from }) => from.bar === 0);
+        expect(inBar.length).toBeGreaterThan(1);
+        for (const { language, verse } of inBar) expect(language).toBe(verse === 2 ? "es" : "en");
+    });
+
+    it("knows the bars by their printed numbers", () => {
+        const { bars } = read(SATB_SHORT);
+        expect(bars.slice(0, 3)).toEqual(["1", "2", "3"]);
+        // A pickup bar is often printed as 0.
+        const pickup = SATB_SHORT.replace(/<measure number="(\d+)"/g, (_, n) => `<measure number="${Number(n) - 1}"`);
+        expect(read(pickup).bars.slice(0, 2)).toEqual(["0", "1"]);
+    });
+
+    it("opens a score in the languages MuseScore saved in it, as its MusicXML has them", () => {
+        const saved = JSON.stringify({
+            version: 1,
+            song: "de",
+            changes: [{ language: "es", bars: [1, 1], parts: [{ part: 1, name: "Alto" }] }],
+        }).replace(/"/g, "&quot;");
+        const field = `<miscellaneous><miscellaneous-field name="scoreSingerLanguages">${saved}</miscellaneous-field></miscellaneous>`;
+        const withField = SATB_SHORT.includes("</identification>")
+            ? SATB_SHORT.replace("</identification>", `${field}</identification>`)
+            : SATB_SHORT.replace("<part-list>", `<identification>${field}</identification><part-list>`);
+        const score = read(withField);
+        expect(score.guessedLanguage).toBe("en");
+        expect(score.languages).toEqual({
+            song: { language: "de", guessed: false },
+            changes: [{ language: "es", place: { kind: "bars", from: 1, to: 1 }, parts: [{ part: 1 }] }],
+        });
+        const [soprano, alto] = score.parts;
+        expect(voicesIn(soprano.uscore)).toEqual(["voice de"]);
+        expect(voicesIn(alto.uscore)).toContain("voice es");
+        expect(soprano.hasChosenLanguage).toBe(false);
+        expect(alto.hasChosenLanguage).toBe(true);
     });
 
     it("says when a file is not a MusicXML score", () => {

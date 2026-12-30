@@ -126,6 +126,16 @@ export const spacingUnit = 8;
 
 export const radii = { sm: 8, md: 12, lg: 16 } as const;
 
+/** Shown to screen readers only. */
+export const visuallyHidden = {
+    position: "absolute",
+    width: "1px",
+    height: "1px",
+    overflow: "hidden",
+    clipPath: "inset(50%)",
+    whiteSpace: "nowrap",
+} as const;
+
 /** Minimum size of any touch or pointer target, in px (WCAG 2.5.5 / Apple HIG). */
 export const minTarget = 44;
 

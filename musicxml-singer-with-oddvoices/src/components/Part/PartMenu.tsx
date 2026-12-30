@@ -23,16 +23,16 @@ export interface PartMenuProps {
     ready: boolean;
     onEditLyrics: () => void;
     onShowDetails: () => void;
-    /** Set while Sinsy sings the part: its lyrics language, shown under "Lyrics language", which opens the picker. */
-    lyricsLanguageLabel?: string;
-    onChangeLanguage?: () => void;
+    /** The languages of the part's words in short, shown under "Lyrics languages"; absent for a part without words. */
+    languagesLabel?: string;
+    onOpenLanguages?: () => void;
     /** The menu button, for dialogs opened from the menu to return focus to. */
     buttonRef?: React.Ref<HTMLButtonElement>;
 }
 
 /**
- * A part's "More actions" menu (design Decision 3, approved order): Edit lyrics, and Lyrics language while Sinsy sings
- * the part (sinsy-languages 5.2) | Download audio (.wav), Download JSON, Copy lyrics | Show conversion details. Downloads and copy are unavailable until the part is ready.
+ * A part's "More actions" menu (design Decision 3, approved order): Edit lyrics, and Lyrics languages for a part
+ * with words (align-lyrics-languages) | Download audio (.wav), Download JSON, Copy lyrics | Show conversion details. Downloads and copy are unavailable until the part is ready.
  */
 export const PartMenu: React.FC<PartMenuProps> = ({
     partLabel,
@@ -42,8 +42,8 @@ export const PartMenu: React.FC<PartMenuProps> = ({
     ready,
     onEditLyrics,
     onShowDetails,
-    lyricsLanguageLabel,
-    onChangeLanguage,
+    languagesLabel,
+    onOpenLanguages,
     buttonRef,
 }) => {
     const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
@@ -104,17 +104,17 @@ export const PartMenu: React.FC<PartMenuProps> = ({
                     </ListItemIcon>
                     <ListItemText>Edit lyrics</ListItemText>
                 </MenuItem>
-                {lyricsLanguageLabel && onChangeLanguage && (
+                {languagesLabel && onOpenLanguages && (
                     <MenuItem
                         onClick={() => {
                             close();
-                            onChangeLanguage();
+                            onOpenLanguages();
                         }}
                     >
                         <ListItemIcon>
                             <TranslateIcon />
                         </ListItemIcon>
-                        <ListItemText primary="Lyrics language" secondary={lyricsLanguageLabel} />
+                        <ListItemText primary="Lyrics languages" secondary={languagesLabel} />
                     </MenuItem>
                 )}
                 <Divider />

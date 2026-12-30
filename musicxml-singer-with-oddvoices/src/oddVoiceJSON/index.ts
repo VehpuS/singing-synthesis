@@ -41,6 +41,7 @@ import {
 import { type LyricNote, lyricNotesOf } from "./lyricNotes";
 import { findSungLyrics } from "./verses";
 import { type PlayedMeasure, readPlayOrder } from "../musicXmlParsing/playOrder";
+import { verseOf } from "../musicXmlParsing/verseNumbers";
 import {
     MeasureSound,
     MusicXmlJson,
@@ -247,6 +248,9 @@ export const musicXMLToEvents = (
 
             const currentChordDurationPerPartAndVoice: Dictionary<Dictionary<number>> = {};
             let currChordLvl = 1;
+            // Where in the measure the next note is written, and the last one was, in quarter notes.
+            let writtenAt = 0;
+            let noteWrittenAt = 0;
             forEach(measureChildren, (measureChild, measureChildIdx) => {
                 const voiceEl = findChildByTagName(measureChild, "voice");
                 const voiceText = getTextNode(voiceEl as OrderedXMLNode<string, TextNode>);
@@ -269,6 +273,13 @@ export const musicXMLToEvents = (
                     currentTempo = newTempo;
                     currentDivisions = newDivisions;
                 } else {
+                    const quarters =
+                        Number(getTextNode(findChildByTagName(measureChild, "duration") as OrderedXMLNode<string, TextNode>)) /
+                            currentDivisions || 0;
+                    if (!findChildByTagName(measureChild, "chord")) {
+                        noteWrittenAt = writtenAt;
+                        writtenAt += getTagName(measureChild) === "backup" ? -quarters : quarters;
+                    }
                     // chord detection https://www.w3.org/2021/06/musicxml40/musicxml-reference/elements/chord/
                     const chordEl = findChildByTagName(measureChild, "chord");
 
@@ -431,6 +442,7 @@ export const musicXMLToEvents = (
                         // The language the score names for this note's lyric (sinsy-languages 5.4), if any.
                         let newLyricLang: string | undefined;
                         let continuesWord = false;
+                        let verse: number | undefined;
 
                         const timeElapsedForPartAndVoice =
                             timeElapsedPerPartAndVoice?.[partIdx]?.[currentVoice] ?? timeElapsedAtStartOfMeasure;
@@ -460,6 +472,7 @@ export const musicXMLToEvents = (
 
                             const newTextString = getTextNode(textEl as OrderedXMLNode<string, TextNode>)?.trim() ?? "";
                             if (newTextString) newLyricLang = getAttributeValue(textEl, "xml:lang");
+                            verse = verseOf(lyricEl);
                             if (!newTextString || LYRICS_TO_CONSIDER_AS_CONTINUATIONS.includes(newTextString)) {
                                 // The word before goes on: like a note with no lyric, this one holds it on its own pitch
                                 // (e2e-browser-tests F.14).
@@ -624,15 +637,15 @@ export const musicXMLToEvents = (
                                 // Only add this event if it doesn't exist yet
                                 if (!find(lyricsEvents, newLyricEvent)) {
                                     continuesPreviousLyric = Boolean(newLyricEvent.continuesPrevious);
-                                    continuesWord = Boolean(
-                                        findLast(
-                                            noteEvents,
-                                            (e) =>
-                                                e.partIdx === partIdx &&
-                                                e.voice === currentVoice &&
-                                                e.time === timeElapsedForPartAndVoice
-                                        )?.continuesWord
+                                    const noteBelow = findLast(
+                                        noteEvents,
+                                        (e) =>
+                                            e.partIdx === partIdx &&
+                                            e.voice === currentVoice &&
+                                            e.time === timeElapsedForPartAndVoice
                                     );
+                                    continuesWord = Boolean(noteBelow?.continuesWord);
+                                    verse = noteBelow?.verse;
                                     newLyricText = `${continuesPreviousLyric ? "" : " "}${newLyricEvent.lyric ?? ""}`;
                                     console.log("Adding previous lyric", {
                                         measureChild,
@@ -686,6 +699,7 @@ export const musicXMLToEvents = (
                                 partIdx,
                                 partName,
                                 measureIdx,
+                                quartersIntoMeasure: noteWrittenAt,
                                 voice: currentVoice,
                                 chordLevel: currChordLvl,
                                 eventSeconds,
@@ -695,6 +709,7 @@ export const musicXMLToEvents = (
                                 lyrics: newLyricText,
                                 ...(newLyricLang ? { lyricsLang: newLyricLang } : {}),
                                 ...(continuesWord ? { continuesWord } : {}),
+                                ...(verse ? { verse } : {}),
                                 isStaccato: Boolean(staccatoEl),
                                 isUnpitched,
                             });

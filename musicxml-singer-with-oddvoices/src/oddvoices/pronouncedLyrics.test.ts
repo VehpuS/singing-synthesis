@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { readScore, withEditedLyrics, withLyricsLanguage } from "../components/App/readScore";
+import { readScore, withEditedLyrics, withLyricsLanguages } from "../components/App/readScore";
 import { EventType } from "../oddVoiceJSON/oddVoiceHelpers";
 import { needsPronunciation, withPronouncedLyrics } from "./pronouncedLyrics";
 // eSpeak's answers for the language demos' syllables, among others (ipaToXsampa.test.ts).
@@ -66,7 +66,10 @@ describe("withPronouncedLyrics", () => {
 
     it("pronounces Latin letters too when the language isn't English (design Decision 3)", async () => {
         const [soprano] = partsOf("satb-short.musicxml", SATB_SHORT);
-        const spanish = withLyricsLanguage(soprano, "es");
+        const spanish = withLyricsLanguages(soprano, {
+            song: { language: "es", guessed: false },
+            changes: [],
+        });
         expect(needsPronunciation(spanish.uscore)).toBe(true);
         const phonemes = vi.fn(async (_: string, syllables: readonly string[]) => syllables.map(() => "l|ˈa"));
         const json = await withPronouncedLyrics({ oddVoiceJson: spanish.output, uscore: spanish.uscore }, phonemes);

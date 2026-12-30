@@ -41,7 +41,7 @@ describe("the words of a MuseScore score", () => {
         const read = readScore("shalom.musicxml", oneVoice(bar(words.map((word) => sung(word)).join(""))));
         if ("error" in read) throw new Error(read.error);
         expect(textsOf(measureOf(oneVoice(bar(words.map((word) => sung(word)).join(""))), 1), "text")).toEqual(words);
-        expect(read.lyricsLanguage).toMatch(/^he/);
+        expect(read.guessedLanguage).toMatch(/^he/);
     });
 
     it("lose their fonts and styles, and keep the joins between syllables", () => {

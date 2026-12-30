@@ -54,10 +54,10 @@ test("an oddvoices choir sings Hebrew words with their pronunciation, fetched on
     for (const part of PARTS) await expect(app.nonLatinLyricsNote(part)).toBeVisible();
     expect(await axeViolations(page, { include: "main" }), "the parts with their notes").toEqual([]);
 
-    // The lyrics language matters to these oddvoices parts, so it shows above them and in each part's menu (task 4.5).
+    // The lyrics language shows above the parts and in each part's menu (task 4.5).
     await expect(page.getByText("The lyrics are sung in")).toContainText("Hebrew");
     const menu = await app.openPartMenu("Alto");
-    await expect(menu.getByRole("menuitem", { name: /^Lyrics language/ })).toContainText("Hebrew, as the score");
+    await expect(menu.getByRole("menuitem", { name: /^Lyrics languages/ })).toContainText("Hebrew");
     await page.keyboard.press("Escape");
 
     // The note fits its card at this viewport.

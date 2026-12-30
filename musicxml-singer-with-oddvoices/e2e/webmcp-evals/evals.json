@@ -406,6 +406,75 @@
         ]
     },
     {
+        "name": "Some bars in another language",
+        "messages": [
+            {
+                "role": "user",
+                "type": "message",
+                "content": "Bars 9 to 16 are in German for everyone, the rest is right."
+            },
+            {
+                "role": "model",
+                "type": "functioncall",
+                "name": "get_score",
+                "arguments": {}
+            },
+            {
+                "role": "user",
+                "type": "functionresponse",
+                "name": "get_score",
+                "response": {
+                    "result": {
+                        "lyrics_language": {
+                            "code": "en",
+                            "name": "English (Great Britain)",
+                            "guessed": true
+                        },
+                        "parts": [
+                            {
+                                "part": "Soprano",
+                                "voice": "sinsy",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Alto",
+                                "voice": "sinsy",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Tenor",
+                                "voice": "sinsy",
+                                "status": "ready"
+                            },
+                            {
+                                "part": "Bass",
+                                "voice": "sinsy",
+                                "status": "ready"
+                            }
+                        ],
+                        "playback": {
+                            "state": "stopped",
+                            "position_seconds": 0,
+                            "duration_seconds": 42.5
+                        }
+                    }
+                }
+            }
+        ],
+        "expectedCall": [
+            {
+                "functionName": "set_bars_language",
+                "arguments": {
+                    "from_bar": 9,
+                    "to_bar": 16,
+                    "language": {
+                        "$pattern": "^(de|German|german)$"
+                    }
+                }
+            }
+        ]
+    },
+    {
         "name": "Start playing",
         "messages": [
             {

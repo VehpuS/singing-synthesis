@@ -1,13 +1,15 @@
 // What get_score returns, and what the tools that load or change the score return after their change
 // (openspec/changes/agent-access, design Decision 6). Its shape is `SCORE_OUTPUT_SCHEMA` in definitions.ts.
 
-import type { ScoreParts } from "../components/App/readScore";
+import { type ScoreParts, partRef } from "../components/App/readScore";
 import type { PartGenerationError } from "../components/App/useGenerateAudio";
 import { generationErrorText } from "../components/Part/generationErrorText";
 import { partStatus } from "../components/Part/partStatus";
 import { Voice } from "../oddvoices/oddvoicesUtils";
 import type { PlaybackState } from "../playback/engine";
 import { DEFAULT_PART_MIX, type PartMix } from "../playback/mix";
+import type { LyricsLanguages } from "../lyricsLanguages";
+import { type ToolLanguageChange, languageOfPart, listedChanges } from "./languages";
 import { languageName, partNames } from "./resolve";
 
 /** The app state the tools read: a subset of `useSinger()` and the playback engine's snapshot. */
@@ -17,7 +19,9 @@ export interface ScoreState {
     regeneratingParts: ReadonlyArray<boolean | undefined>;
     partErrors: ReadonlyArray<PartGenerationError | undefined>;
     customVoicePerPart: ReadonlyArray<Voice | undefined>;
-    scoreLanguage?: { language: string; guessed: boolean };
+    lyricsLanguages?: LyricsLanguages;
+    /** Each bar's printed number. */
+    bars?: readonly string[];
     importNote?: string;
     playback: {
         state: PlaybackState;
@@ -31,6 +35,8 @@ export type ToolPartStatus = "generating" | "ready" | "failed";
 
 export interface ScoreSummary {
     lyrics_language?: { code: string; name: string; guessed: boolean };
+    /** Where the lyrics are sung in another language; absent where nowhere. */
+    language_changes?: ToolLanguageChange[];
     /** For a song from a singing editor: the sentence the page shows on what the app left out of it. */
     import_note?: string;
     parts: Array<{
@@ -65,24 +71,33 @@ const seconds = (value: number) => Math.round(value * 10) / 10;
 
 export const scoreSummary = (state: ScoreState): ScoreSummary => {
     const names = partNames(state.oddVoiceOutputs);
+    const { lyricsLanguages: languages, bars = [] } = state;
+    const changes = languages
+        ? listedChanges(languages, state.oddVoiceOutputs, {
+              bars,
+              parts: state.oddVoiceOutputs.map(({ splitParams }, i) => ({ ref: partRef(splitParams), label: names[i] })),
+          })
+        : [];
     return {
-        ...(state.scoreLanguage
+        ...(languages
             ? {
                   lyrics_language: {
-                      code: state.scoreLanguage.language,
-                      name: languageName(state.scoreLanguage.language),
-                      guessed: state.scoreLanguage.guessed,
+                      code: languages.song.language,
+                      name: languageName(languages.song.language),
+                      guessed: languages.song.guessed,
                   },
               }
             : {}),
+        ...(changes.length ? { language_changes: changes } : {}),
         ...(state.importNote ? { import_note: state.importNote } : {}),
         parts: state.oddVoiceOutputs.map((part, i) => {
             const mix = state.playback.mix.get(i) ?? DEFAULT_PART_MIX;
             const error = state.partErrors[i];
+            const ownLanguage = languages && languageOfPart(languages, partRef(part.splitParams));
             return {
                 part: names[i],
                 voice: state.customVoicePerPart[i] ?? Voice.air,
-                ...(part.lyricsLanguageOverride ? { lyrics_language: part.lyricsLanguageOverride } : {}),
+                ...(ownLanguage ? { lyrics_language: ownLanguage } : {}),
                 status: toolPartStatus(state, i),
                 ...(error ? { error: generationErrorText(error) } : {}),
                 ...(mix.muted ? { muted: true as const } : {}),
