@@ -3,7 +3,7 @@
 # makes build/score-singer/, which holds all that is installed.
 cmake_minimum_required(VERSION 3.25)
 set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "The oldest macOS to run on")
-project(score_singer VERSION 1.0.0 LANGUAGES C CXX)
+project(score_singer VERSION 1.1.0 LANGUAGES C CXX)
 if(APPLE)
     enable_language(OBJC OBJCXX)
 endif()
