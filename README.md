@@ -4,7 +4,7 @@ Sing every part of a choir score in the browser: upload a MusicXML file and each
 
 **Try Score Singer:** https://vehpus.github.io/singing-synthesis/ · **The app:** [`musicxml-singer-with-oddvoices`](musicxml-singer-with-oddvoices/)
 
-- Two singing engines compiled to WebAssembly, chosen per part: [OddVoices](https://oddvoices.org/) (three sampled voices) and [Sinsy-NG](https://github.com/740291272/Sinsy-NG) on eSpeak NG 1.52, which sings in 119 languages from a ~0.65 MB download
+- Two singing engines compiled to WebAssembly, chosen per part: [OddVoices](https://gitlab.com/oddvoices/oddvoices) (three sampled voices) and [Sinsy-NG](https://github.com/740291272/Sinsy-NG) on eSpeak NG 1.52, which sings in 119 languages from a ~0.65 MB download
 - The lyrics' language is guessed from the score (`xml:lang`, then the writing system) and can be set per word for mixed-language songs; dictionaries load on demand
 - Score rendering (OpenSheetMusicDisplay), one Web Audio engine for all parts (shared clock, mute, solo, volume, the syllable being sung), lyrics editing and per-part WAV download
 - Fully client-side: no backend, synthesis runs in web workers, and it works on desktop and phones
