@@ -1,6 +1,6 @@
 # Score Singer in MuseScore Studio
 
-The voices used in the app, as sounds in [MuseScore Studio](https://musescore.org/). Air, Cicada and Quake are from [OddVoices](https://oddvoices.org/), and Sinsy is built from [Sinsy-NG](https://github.com/740291272/Sinsy-NG) and [eSpeak NG](https://github.com/espeak-ng/espeak-ng): the voices are those projects' work. They sing a score's own lyrics as it plays. They are instrument plugins (VST3) that you choose in the mixer, beside the sounds you have. They sing your changes as you make them, and they are in the audio you export.
+The voices used in the app, as sounds in [MuseScore Studio](https://musescore.org/). Air, Cicada and Quake are from [OddVoices](https://gitlab.com/oddvoices/oddvoices), and Sinsy is built from [Sinsy-NG](https://github.com/740291272/Sinsy-NG) and [eSpeak NG](https://github.com/espeak-ng/espeak-ng): the voices are those projects' work. They sing a score's own lyrics as it plays. They are instrument plugins (VST3) that you choose in the mixer, beside the sounds you have. They sing your changes as you make them, and they are in the audio you export.
 
 They are free, and they are for learning notes. For a voice that sounds better, and pays the singer behind it, see [If you can pay, pay for the singers](../README.md#if-you-can-pay-pay-for-the-singers).
 
