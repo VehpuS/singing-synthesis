@@ -5,7 +5,7 @@ https://github.com/VehpuS/singing-synthesis, in `musescore-voices/`. The license
 
 | Part | Whose | License |
 |---|---|---|
-| [OddVoices](https://oddvoices.org/), the engine | Nathan Ho and others | Apache-2.0 |
+| [OddVoices](https://gitlab.com/oddvoices/oddvoices), the engine | Nathan Ho and others | Apache-2.0 |
 | OddVoices' recordings: air, cicada and quake | the OddVoices singers | Public domain |
 | [CMUdict](http://www.speech.cs.cmu.edu/cgi-bin/cmudict), the English dictionary | Carnegie Mellon University | BSD-2-Clause |
 | [Sinsy-NG](https://github.com/740291272/Sinsy-NG)'s singer | its authors | BSD-2-Clause (`COPYING.BSD2`) and GPL-3.0 |
