@@ -2,6 +2,12 @@ Four free singing voices as sounds in MuseScore Studio 4.7 and later: Air, Cicad
 
 They sing a score's own lyrics as it plays, beside the sounds you already have. They sing your changes without a save, and they are in the audio you export.
 
+## New in 1.1
+
+You choose the languages your lyrics are sung in, for the song, for some bars or for single words. Select them in the score, open **Lyrics languages** in the **Plugins** menu, and pick a language. The choices are saved in your score, and [Score Singer](https://vehpus.github.io/singing-synthesis/) uses them when you open the same file.
+
+To update, install this version over the one you have.
+
 ## On a Mac
 
 It works on Apple silicon and Intel.
