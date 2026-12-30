@@ -164,8 +164,11 @@ endforeach()
 set(DATA ${SHARED}/data)
 file(GLOB_RECURSE APP_CODE ${APP}/src/*.ts ${APP}/src/sinsy/languages.json)
 add_custom_command(OUTPUT ${DATA}/plan.js
-    COMMAND ${NODE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/bundle-plan.mjs ${DATA}/plan.js
-    DEPENDS scripts/bundle-plan.mjs ${APP_CODE})
+    COMMAND ${NODE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/bundle.mjs singer ${DATA}/plan.js
+    DEPENDS scripts/bundle.mjs ${APP_CODE})
+add_custom_command(OUTPUT ${OUT}/score-singer/rules.js
+    COMMAND ${NODE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/bundle.mjs addon ${OUT}/score-singer/rules.js
+    DEPENDS scripts/bundle.mjs scripts/oldJavaScript.js ${APP_CODE})
 add_custom_command(OUTPUT ${DATA}/cmudict-0.7b
     COMMAND ${CMAKE_COMMAND} -E copy ${ODDVOICES}/cmudict-0.7b ${DATA}/cmudict-0.7b
     DEPENDS ${ODDVOICES}/cmudict-0.7b)
@@ -185,7 +188,7 @@ foreach(voice air cicada quake)
     list(APPEND VOICES ${DATA}/voices/${voice}.voice)
 endforeach()
 add_custom_target(data ALL
-    DEPENDS ${DATA}/plan.js ${DATA}/cmudict-0.7b ${DATA}/espeak-ng-data/phondata ${VOICES})
+    DEPENDS ${DATA}/plan.js ${OUT}/score-singer/rules.js ${DATA}/cmudict-0.7b ${DATA}/espeak-ng-data/phondata ${VOICES})
 
 if(APPLE)
     # The signature is nobody's ("-"), which is enough for programs on this Mac.
@@ -195,7 +198,7 @@ if(APPLE)
 endif()
 
 # The add-on, which goes in MuseScore's own plugins folder, and what starts it, which goes with MuseScore's extensions.
-foreach(file score-singer/score-singer.qml score-singer-start/manifest.json score-singer-start/start.js)
+foreach(file score-singer/score-singer.qml score-singer/languages.qml score-singer/score.js score-singer-start/manifest.json score-singer-start/start.js)
     configure_file(addon/${file} ${OUT}/${file} COPYONLY)
 endforeach()
 if(APPLE)

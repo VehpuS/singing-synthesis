@@ -15,17 +15,22 @@ if pgrep -xq mscore; then
     exit 1
 fi
 
-# In MuseScore's list of when each add-on runs, sets this one's two entries ("on"), or takes them out ("off").
+# In MuseScore's list of when each add-on runs, sets this one's three entries ("on"), or takes them out ("off"): two
+# that start with each score, and the panel for the lyrics' languages, which opens when it is chosen.
 start_by_itself() {
     osascript -l JavaScript - "$settings/extensions/config.json" "$1" <<'SCRIPT'
 ObjC.import("Foundation");
 function run([path, setting]) {
-    const uris = ["action://extensions/score-singer-start", "musescore://extensions/v1/score-singer/score-singer.qml"];
+    const execPoints = {
+        "action://extensions/score-singer-start": "onpost_project_opened",
+        "musescore://extensions/v1/score-singer/score-singer.qml": "onpost_project_opened",
+        "musescore://extensions/v1/score-singer/languages.qml": "manually",
+    };
     const text = ObjC.unwrap($.NSString.stringWithContentsOfFileEncodingError(path, $.NSUTF8StringEncoding, null));
     if (!text && setting === "off") return;
-    const list = (text ? JSON.parse(text) : []).filter(({ uri }) => !uris.includes(uri));
+    const list = (text ? JSON.parse(text) : []).filter(({ uri }) => !(uri in execPoints));
     if (setting === "on") {
-        for (const uri of uris) list.push({ uri, actions: [{ code: "main", exec_point: "onpost_project_opened" }] });
+        for (const uri in execPoints) list.push({ uri, actions: [{ code: "main", exec_point: execPoints[uri] }] });
     }
     const json = $(JSON.stringify(list, null, 2));
     if (!json.writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null)) throw new Error("not written");
@@ -54,7 +59,7 @@ fi
 
 mkdir -p "$(dirname "$voices")" "$addon" "$start"
 cp -R "$here/Score Singer" "$voices"
-cp "$here/score-singer/score-singer.qml" "$addon/"
+cp "$here/score-singer/"* "$addon/"
 cp "$here/score-singer-start/"* "$start/"
 # A download doesn't keep which files are programs.
 chmod +x "$voices/shared/singer" "$voices"/*.vst3/Contents/MacOS/*

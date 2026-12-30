@@ -18,7 +18,13 @@ const engines = {
 };
 
 const line = (notes: Array<Partial<PlayedNote>>): PlayedNote[] =>
-    notes.map((note, i) => ({ time: i * 0.5, seconds: 0.5, pitch: 60 + i, ...note }));
+    notes.map((note, i) => ({
+        time: i * 0.5,
+        seconds: 0.5,
+        pitch: 60 + i,
+        ...(note.syllable ? { language: "en" } : {}),
+        ...note,
+    }));
 
 const oddvoices = async (phrase: Omit<Phrase, "voice">): Promise<OddVoiceJSON> => {
     const plan = await planPhrase({ voice: "air", ...phrase }, engines);
@@ -52,39 +58,39 @@ describe("noteEventsOf", () => {
 describe("planPhrase", () => {
     it("sings a split word as one, a syllable a note", async () => {
         const json = await oddvoices({
-            notes: line([{ syllable: "sta" }, { syllable: "tion", continuesWord: true }]),
-            language: "en", script: "latin",
+            notes: line([{ syllable: "sta" }, { syllable: "tion", continuesWord: true }])
         });
         expect(json.lyrics).toBe("/steI.S@n/");
         expect(starts(json)).toEqual([0, 0.5]);
     });
 
     it("starts one syllable for a word held over two notes", async () => {
-        const json = await oddvoices({ notes: line([{ syllable: "love" }, {}]), language: "en", script: "latin" });
+        const json = await oddvoices({ notes: line([{ syllable: "love" }, {}]) });
         expect(starts(json)).toEqual([0]);
         expect(json.events.filter(({ type }) => type === EventType.SetTargetFrequency)).toHaveLength(2);
     });
 
     it("sings a phrase with no words on ah", async () => {
-        const json = await oddvoices({ notes: line([{}, {}]), language: "en" });
+        const json = await oddvoices({ notes: line([{}, {}]) });
         expect(json.lyrics).toBe("ah ah");
     });
 
     it("gives an oddvoices voice the pronunciation of words in another language", async () => {
-        const json = await oddvoices({ notes: line([{ syllable: "שָׁ" }]), language: "he", script: "hebrew" });
+        const json = await oddvoices({ notes: line([{ syllable: "שָׁ", language: "he" }]) });
         expect(json.lyrics).toBe("/SA/");
     });
 
-    it("sings a phrase in the language of the whole part", async () => {
-        // The phrase alone, in Latin letters only, would be English either way; its part is Hebrew, so it is sung as an
-        // English word in a Hebrew song.
-        const plan = await planPhrase(
-            { voice: "sinsy", notes: line([{ syllable: "לָ" }, { syllable: "love" }]), language: "he", script: "hebrew" },
-            engines
-        );
-        expect(plan).toEqual({
+    it("sings each syllable in the language it has", async () => {
+        const notes = line([{ syllable: "לָ", language: "he" }, { syllable: "_" }, { syllable: "can", language: "es" }]);
+        expect(await planPhrase({ voice: "sinsy", notes }, engines)).toEqual({
             engine: "sinsy",
-            uscore: ["voice he", "note 480 לָ 60 0 0 0 0 0", "voice en", "note 480 love 61 0 0 0 0 0"].join("\n"),
+            uscore: [
+                "voice he",
+                "note 480 לָ 60 0 0 0 1 0",
+                "note 480 לָ 61 0 0 0 3 0",
+                "voice es",
+                "note 480 can 62 0 0 0 0 0",
+            ].join("\n"),
         });
     });
 });

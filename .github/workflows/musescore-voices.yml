@@ -8,6 +8,8 @@ on:
             - ".github/workflows/musescore-voices.yml"
             - "musescore-voices/**"
             - "musicxml-singer-with-oddvoices/src/musescoreVoices/**"
+            - "musicxml-singer-with-oddvoices/src/lyricsLanguages/**"
+            - "musicxml-singer-with-oddvoices/src/components/LyricsLanguages/**"
             - "musicxml-singer-with-oddvoices/src/musicXmlParsing/playOrder.ts"
             - "musicxml-singer-with-oddvoices/src/scoreFiles/museScore/**"
             - "musicxml-singer-with-oddvoices/src/oddVoiceJSON/**"
@@ -20,6 +22,8 @@ on:
             - ".github/workflows/musescore-voices.yml"
             - "musescore-voices/**"
             - "musicxml-singer-with-oddvoices/src/musescoreVoices/**"
+            - "musicxml-singer-with-oddvoices/src/lyricsLanguages/**"
+            - "musicxml-singer-with-oddvoices/src/components/LyricsLanguages/**"
             - "musicxml-singer-with-oddvoices/src/musicXmlParsing/playOrder.ts"
             - "musicxml-singer-with-oddvoices/src/scoreFiles/museScore/**"
             - "musicxml-singer-with-oddvoices/src/oddVoiceJSON/**"
@@ -133,7 +137,25 @@ jobs:
                   before="$(stat -f %Fm "$words"*.on)"
                   sleep 6
                   test "$before" != "$(stat -f %Fm "$words"*.on)"
+                  # Opens the Lyrics languages panel, as the button in a voice's window does. The add-on takes the request.
+                  request="$(ls "$words"*.on | sed 's/on$/languages/')"
+                  echo open > "$request"
+                  for _ in $(seq 10); do
+                      sleep 1
+                      if [ ! -e "$request" ]; then break; fi
+                  done
+                  test ! -e "$request"
+                  sleep 4
+                  screencapture -x "$RUNNER_TEMP/languages.png" || true
                   pkill -x mscore
+            - name: Keep a picture of the panel
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: Lyrics-languages-panel-on-a-Mac
+                  path: ${{ runner.temp }}/languages.png
+                  if-no-files-found: ignore
+                  retention-days: 30
             - name: Remove it again
               run: |
                   sleep 3

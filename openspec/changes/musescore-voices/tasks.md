@@ -25,7 +25,7 @@ Asked for by the user on Dec 27.
 ## Follow-ups
 
 - [ ] F.1 Windows: the singer's processes and sockets need Windows' own calls.
-- [ ] F.2 Choose the lyrics' language in the window. Now it is guessed from the letters, so Spanish or German lyrics are sung as English.
+- [x] F.2 Choose the lyrics' language, which is guessed from the letters, so Spanish or German lyrics are sung as English. Done in `openspec/changes/align-lyrics-languages`, in a panel beside the score instead of the window.
 - [ ] F.3 Slurs, breath marks and vibrato.
 - [ ] F.4 Fermatas when singing from the last save.
 - [x] F.5 A release to download, in place of a workflow run's files.

@@ -25,7 +25,7 @@ The user asked to be certain about live lyrics: "make sure you are absolutely ce
 - **Reading:** MuseScore 4 tells plugins nothing about edits, so the add-on reads the score over and over, at most 8 ms at a time, about twice a second for a small score. It writes only when something changed, and shows every 2 s that it still runs.
 - **Times:** the add-on asks MuseScore for its own playback clock, so fermatas and gradual tempo changes are right. Repeats, endings and jumps are played out by the app's own code (`playOrder.ts`). For a score with all of these, note times were the same as in MuseScore's own MIDI export.
 - **Starting it:** "with lyrics reading by default if possible". MuseScore has points at which it runs an add-on by itself, one of them after a score is opened or made. It shows no way to choose one, so the installer writes the choice to MuseScore's list (`extensions/config.json`), beside what is there. In 4.7.8 MuseScore looks such add-ons up by an address that only its newer kind can have, and those end at once. So a small one of the newer kind (`score-singer-start`) starts the reader through `cmd`, the plugin API's way to run a command. The reader has the same setting, for when MuseScore looks up both kinds.
-- **Only when needed:** the instruments leave a file while there are any (`.wanted`), and the add-on reads nothing without it.
+- **Only when needed:** the instruments leave a file while there are any (`.wanted`), and the add-on reads nothing without it, unless languages are chosen in the score, which it keeps with their bars.
 - **On a Mac** the temporary folder is a link. MuseScore checks where a plugin writes, and resolves the link only for a file that exists, so it let the add-on write its file once and refused after that. On the user's Mac the voices sang the first words they got until the score was saved. The add-on now makes the file anew each time, and the workflow checks on a Mac that it goes on writing.
 - **Without it**, the plugin reads the last saved score: the one MuseScore was started with, else the last one it opened, else an older one that uses these voices. One whose notes aren't the ones MuseScore plays is passed over.
 
@@ -55,6 +55,8 @@ Notes of a chord are sung as lines of their own, the highest first, as the app d
 ## Decision 7: the window
 
 Drawn as a mock first, which the user approved on Dec 27, and then without the voices, which moved to MuseScore's menu (Decision 1): the part, its first words, and whether it sings live or from the last save. MuseScore opens it when a voice is chosen; nothing in it has to be used. It is made with VSTGUI, which comes with the SDK.
+
+The language of the part's words and a button to the "Lyrics languages" panel came later (`openspec/changes/align-lyrics-languages`).
 
 ## Risks
 

@@ -40,7 +40,7 @@ const Colors LIGHT { hex(0xf4f4f8), hex(0xffffff), hex(0x161826), hex(0x4a4d5c),
 const Colors DARK { hex(0x161826), hex(0x232532), hex(0xe9e9ed), hex(0xb2b6ca), hex(0xb5abfc),
                     hex(0x75798c), hex(0x3f424d), hex(0x2b2741), hex(0x81c995) };
 
-constexpr CCoord WIDTH = 400, HEIGHT = 286, EDGE = 20, ROUND = 8;
+constexpr CCoord WIDTH = 400, HEIGHT = 350, EDGE = 20, ROUND = 8;
 constexpr int REFRESH_MS = 200;
 #ifndef __APPLE__
 /// The windows share one event loop: the first one's.
@@ -173,6 +173,84 @@ private:
     std::string m_words;
 };
 
+/// The languages the part's words are sung in.
+class Window::Languages : public CView {
+public:
+    Languages(const CRect& rect, const Colors& colors)
+        : CView(rect), m_colors(colors) { setMouseEnabled(false); }
+
+    void show(const std::string& languages)
+    {
+        if (languages == m_languages) return;
+        m_languages = languages;
+        invalid();
+    }
+
+    void draw(CDrawContext* context) override
+    {
+        const CRect rect = getViewSize();
+        const auto write = [&](const char* text, CCoord y, CCoord size, const CColor& color) {
+            const auto shown = CDrawMethods::createTruncatedText(CDrawMethods::kTextTruncateTail, text, font(size), rect.getWidth());
+            context->setFont(font(size));
+            context->setFontColor(color);
+            context->drawString(shown, CRect(rect.left, rect.top + y, rect.right, rect.top + y + 20), kLeftText);
+        };
+        if (!m_languages.empty()) {
+            // "Spanish (Latin America), with 2 changes" is too long for a line: the changes go above.
+            const size_t name = std::min(m_languages.find(", with "), m_languages.size());
+            write(("Language" + m_languages.substr(name)).c_str(), 0, 13, m_colors.quiet);
+            write(m_languages.substr(0, name).c_str(), 21, 15, m_colors.text);
+        }
+        setDirty(false);
+    }
+
+private:
+    const Colors& m_colors;
+    std::string m_languages;
+};
+
+/// A button with a word on it, for the mouse and for the space bar and Return.
+class Window::Button : public CControl {
+public:
+    Button(const CRect& rect, IControlListener* listener, const char* title, const Colors& colors)
+        : CControl(rect, listener), m_title(title), m_colors(colors) { setWantsFocus(true); }
+
+    void draw(CDrawContext* context) override
+    {
+        const CRect rect = getViewSize();
+        drawBox(*context, rect, m_colors.surface, m_colors.border);
+        context->setFont(font(15, true));
+        context->setFontColor(m_colors.accent);
+        context->drawString(m_title.c_str(), rect, kCenterText);
+        setDirty(false);
+    }
+
+    void onMouseDownEvent(MouseDownEvent& event) override { event.consumed = event.buttonState.isLeft(); }
+
+    void onMouseUpEvent(MouseUpEvent& event) override
+    {
+        if (event.buttonState.isLeft() && getViewSize().pointInside(event.mousePosition)) press();
+        event.consumed = true;
+    }
+
+    void onKeyboardEvent(KeyboardEvent& event) override
+    {
+        if (event.type != EventType::KeyDown) return;
+        if (event.character != ' ' && event.virt != VirtualKey::Return && event.virt != VirtualKey::Enter
+            && event.virt != VirtualKey::Space) return;
+        press();
+        event.consumed = true;
+    }
+
+    CLASS_METHODS_NOCOPY(Button, CControl)
+
+private:
+    void press() { listener->valueChanged(this); }
+
+    const std::string m_title;
+    const Colors& m_colors;
+};
+
 class Window::Status : public CView {
 public:
     enum class Sign { Full, Ring, Part };
@@ -253,6 +331,8 @@ void PLUGIN_API Window::close()
 {
     m_part = nullptr;
     m_words = nullptr;
+    m_languages = nullptr;
+    m_openLanguages = nullptr;
     m_status = nullptr;
     if (!frame) return;
     frame->forget();
@@ -289,7 +369,11 @@ void Window::build()
     label("Part it sings", box(62, 18), 13, false);
     frame->addView(m_part = new PartMenu(box(84, 44), this, colors));
     frame->addView(m_words = new Words(box(142, 44), colors));
-    frame->addView(m_status = new Status(box(202, 66), colors));
+    const CRect languages = box(200, 44);
+    constexpr CCoord BUTTON = 124;
+    frame->addView(m_languages = new Languages(CRect(languages.left, languages.top, languages.right - BUTTON - 12, languages.bottom), colors));
+    frame->addView(m_openLanguages = new Button(CRect(languages.right - BUTTON, languages.top, languages.right, languages.bottom), this, "Languages…", colors));
+    frame->addView(m_status = new Status(box(266, 66), colors));
     m_view = {};
     refresh();
 }
@@ -313,6 +397,9 @@ void Window::refresh()
     }
     m_words->setVisible(view.part >= 0);
     m_words->show(view.words);
+    m_languages->show(view.languages);
+    // Only the add-on can open the panel.
+    m_openLanguages->setVisible(view.source == Score::Source::Live && !view.languages.empty());
 
     const Performer::Progress& progress = view.progress;
     const size_t finished = progress.sung + progress.failed;
@@ -338,6 +425,7 @@ void Window::refresh()
 void Window::valueChanged(CControl* control)
 {
     if (control == m_part) m_instrument->choosePart(m_part->getCurrentIndex());
+    if (control == m_openLanguages) ScoreWatch::openLanguages();
 }
 
 CMessageResult Window::notify(CBaseObject* sender, const char* message)

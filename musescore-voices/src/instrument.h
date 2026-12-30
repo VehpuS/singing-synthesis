@@ -39,6 +39,8 @@ public:
         std::vector<std::string> parts;
         int part = -1;
         std::string words;
+        /// What they are sung in.
+        std::string languages;
         Performer::Progress progress;
     };
     View view() const;

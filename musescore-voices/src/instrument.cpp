@@ -211,7 +211,10 @@ Instrument::View Instrument::view() const
     view.source = m_score->source;
     for (const Part& part : m_score->parts) view.parts.push_back(part.name);
     view.part = findPart();
-    if (view.part >= 0) view.words = m_score->parts[size_t(view.part)].firstWords();
+    if (view.part >= 0) {
+        view.words = m_score->parts[size_t(view.part)].firstWords();
+        view.languages = m_score->parts[size_t(view.part)].languages;
+    }
     view.progress = m_performer->progress();
     return view;
 }

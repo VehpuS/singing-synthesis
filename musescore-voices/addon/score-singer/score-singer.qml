@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 // Score Singer's live words: from when a score is opened, it reads the score again and again, and writes what the Score Singer instrument needs of it (src/musescoreVoices/liveScore.ts says how) to a file in the
-// computer's temporary folder. It has no window, never changes the score, and ends with MuseScore.
+// computer's temporary folder. It has no window and ends with MuseScore. It never changes the music: only the languages
+// that were chosen for some bars (languages.qml) go along when bars are added before them or taken out.
 //
 // MuseScore 4 tells a plugin nothing about edits, so this looks for them. It reads for a few milliseconds at a time to
 // keep out of the way, and holds on to nothing in the score between those times, because an edit can remove it.
@@ -9,12 +10,15 @@ import QtQuick
 import MuseScore 3.0
 import FileIO 3.0
 
+import "rules.js" as Rules
+import "score.js" as ScoreFile
+
 MuseScore {
     id: root
 
     title: "Score Singer"
     description: "Has the Score Singer sound sing your changes as you make them, without saving."
-    version: "1.0"
+    version: "1.1"
     requiresScore: true
 
     readonly property int sliceMs: 8
@@ -30,11 +34,16 @@ MuseScore {
     property double lastBeat: 0
     /// The pass through the score that is under way.
     property var pass: null
+    /// Moves the chosen languages along with their bars (src/musescoreVoices/barMoves.ts), and the score it is for.
+    property var barMoves: null
+    property string barMovesOf: ""
 
     FileIO { id: scoreFile }
     FileIO { id: beatFile }
     /// There while an instrument wants the score.
     FileIO { id: wantedFile }
+    /// Put there by an instrument's window, to have the "Lyrics languages" panel opened.
+    FileIO { id: panelFile }
     QProcess { id: shell }
 
     onRun: {
@@ -42,6 +51,8 @@ MuseScore {
         scoreFile.source = base + ".json";
         beatFile.source = base + ".on";
         wantedFile.source = base + ".wanted";
+        panelFile.source = base + ".languages";
+        barMoves = new Rules.ScoreSinger.BarMoves();
         replace(beatFile, runId);
         lastBeat = Date.now();
         clock.start();
@@ -56,9 +67,14 @@ MuseScore {
                 stop();
                 return;
             }
-            if (!root.pass && !wantedFile.exists()) {
+            if (!root.pass && !root.isNeeded()) {
                 interval = root.betweenLooksMs;
                 return;
+            }
+            if (panelFile.exists()) {
+                panelFile.remove();
+                if (ScoreFile.isPanelOpen()) ScoreFile.panel.isWanted = true;
+                else cmd("action://extensions/v1/score-singer/languages.qml?action=main");
             }
             var isDone = true;
             try {
@@ -69,6 +85,11 @@ MuseScore {
             }
             interval = isDone ? root.betweenPassesMs : root.betweenSlicesMs;
         }
+    }
+
+    /// Whether an instrument wants the score, or languages are chosen in it, which have to stay with their bars.
+    function isNeeded() {
+        return wantedFile.exists() || Boolean(curScore && languagesOf(curScore));
     }
 
     /// Writes a file anew. MuseScore allows a plugin the temporary folder, but on a Mac it refuses to write over a file
@@ -99,7 +120,7 @@ MuseScore {
     function readOn() {
         var score = curScore;
         // A part's own tab shows only that part, so the score waits as it is until its own tab is back.
-        if (!score || isPartScore(score)) {
+        if (!score || ScoreFile.isPartScore(score)) {
             pass = null;
             return true;
         }
@@ -111,19 +132,12 @@ MuseScore {
             if (Date.now() >= until) return false;
             readNotes(score, until);
         }
-        var text = finishPass(pass);
+        moveLanguages(score, pass);
+        var text = finishPass(pass, languagesOf(score));
         pass = null;
         // The computer may clear its temporary folder.
         if ((text !== written || !scoreFile.exists()) && replace(scoreFile, text)) written = text;
         return true;
-    }
-
-    function isPartScore(score) {
-        var excerpts = score.excerpts;
-        for (var i = 0; i < excerpts.length; i++) {
-            if (excerpts[i].partScore && excerpts[i].partScore.is(score)) return true;
-        }
-        return false;
     }
 
     // The bars
@@ -152,7 +166,7 @@ MuseScore {
                 lines.push([]);
                 next.lines.push({ track: track, notes: lines[lines.length - 1] });
             }
-            next.parts.push({ name: plain(part.longName || part.partName), lines: lines });
+            next.parts.push({ name: ScoreFile.nameOf(part), index: p, lines: lines });
         }
         return next;
     }
@@ -256,24 +270,35 @@ MuseScore {
         var words = [];
         var lyrics = chord.lyrics;
         for (var i = 0; i < lyrics.length; i++) {
-            var text = plain(lyrics[i].text);
+            var text = ScoreFile.plain(lyrics[i].text);
             var syllabic = lyrics[i].syllabic;
             if (text) words.push([lyrics[i].verse + 1, syllabic === Lyrics.BEGIN || syllabic === Lyrics.MIDDLE ? 1 : 0, text]);
         }
         return words;
     }
 
-    /// A text without its fonts and styles, with the join between two syllables as the app writes it.
-    function plain(text) {
-        return String(text || "")
-            .replace(/<sym>lyricsElision[^<]*<\/sym>/g, "‿").replace(/<sym>space<\/sym>/g, " ").replace(/<sym>[^<]*<\/sym>/g, "")
-            .replace(/<[^>]*>/g, "")
-            .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&amp;/g, "&")
-            .replace(/[\uE550-\uE552]/g, "‿").replace(/[\uE000-\uF8FF]/g, "")
-            .trim();
+    // The languages chosen for the lyrics
+
+    function languagesOf(score) {
+        return score.metaTag(Rules.ScoreSinger.SAVED_LANGUAGES);
     }
 
-    function finishPass(done) {
+    function moveLanguages(score, done) {
+        if (barMovesOf !== done.name) barMoves.forget();
+        barMovesOf = done.name;
+        var bars = done.bars.map(function(bar) { return [bar.length]; });
+        var names = [];
+        done.parts.forEach(function(part) {
+            names[part.index] = part.name;
+            part.lines.forEach(function(notes, line) {
+                notes.forEach(function(note) { bars[note[0]].push([part.index, line].concat(note.slice(1))); });
+            });
+        });
+        var moved = barMoves.follow(bars.map(function(bar) { return JSON.stringify(bar); }), languagesOf(score), names);
+        if (moved !== undefined) score.setMetaTag(Rules.ScoreSinger.SAVED_LANGUAGES, moved);
+    }
+
+    function finishPass(done, languages) {
         var bars = done.bars.map(function(bar) {
             var clock = Object.keys(bar.clock).map(function(at) { return [Number(at)].concat(bar.clock[at]); });
             return Object.assign({}, bar, { clock: clock.sort(function(x, y) { return x[0] - y[0]; }) });
@@ -290,6 +315,6 @@ MuseScore {
             notes.filter(function(note) { return note[0] === bar - 1; })
                 .forEach(function(note) { notes.push([bar].concat(note.slice(1))); });
         }
-        return JSON.stringify({ name: plain(done.name), bars: bars, parts: done.parts });
+        return JSON.stringify({ name: ScoreFile.plain(done.name), bars: bars, parts: done.parts, languages: languages });
     }
 }

@@ -22,6 +22,8 @@ public:
 private:
     class PartMenu;
     class Words;
+    class Languages;
+    class Button;
     class Status;
 
     void build();
@@ -32,5 +34,7 @@ private:
     const Colors* m_colors = nullptr;
     PartMenu* m_part = nullptr;
     Words* m_words = nullptr;
+    Languages* m_languages = nullptr;
+    Button* m_openLanguages = nullptr;
     Status* m_status = nullptr;
 };

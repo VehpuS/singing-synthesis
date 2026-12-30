@@ -200,8 +200,8 @@ std::vector<Part> readParts(const std::string& text)
     for (std::string line; std::getline(lines, line);) {
         const std::vector<std::string> fields = fieldsOf(line);
         const std::string& kind = fields[0];
-        if (kind == "part" && fields.size() >= 4) {
-            parts.push_back({ fields[1], fields[2], fields[3], {} });
+        if (kind == "part" && fields.size() >= 3) {
+            parts.push_back({ fields[1], fields[2], {} });
         } else if (kind == "line" && !parts.empty()) {
             parts.back().lines.emplace_back();
         } else if (!parts.empty() && !parts.back().lines.empty()) {
@@ -209,8 +209,8 @@ std::vector<Part> readParts(const std::string& text)
             if (kind == "note" && fields.size() >= 5) {
                 into.notes.push_back({ std::atoll(fields[1].c_str()), std::atoll(fields[2].c_str()), decimal(fields[3]),
                                        fields[4] == "1" });
-            } else if (kind == "syllable" && fields.size() >= 4) {
-                into.syllables[std::atoll(fields[1].c_str())] = { fields[3], fields[2] == "1" };
+            } else if (kind == "syllable" && fields.size() >= 5) {
+                into.syllables[std::atoll(fields[1].c_str())] = { fields[3], fields[2] == "1", fields[4] };
             }
         }
     }
@@ -254,6 +254,11 @@ void ScoreWatch::ignore(int listener)
     // The watch calls its listeners with this held, so none is called once this returns.
     std::lock_guard lock(m_mutex);
     m_listeners.erase(listener);
+}
+
+void ScoreWatch::openLanguages()
+{
+    std::ofstream(addOnFile(".languages")) << "open";
 }
 
 ScorePtr ScoreWatch::waitForScore()

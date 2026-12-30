@@ -5,6 +5,8 @@ import type { LanguageChange, LyricsLanguages, PartRef } from "../../lyricsLangu
 import { isForPart } from "../../lyricsLanguages";
 import { languageName } from "../LanguageDialog/languageNames";
 
+const MOST_OFFERED = 5;
+
 /** What the names of places and parts depend on in the open score. */
 export interface ScoreNames {
     /** Each bar's printed number. */
@@ -39,6 +41,27 @@ export const placeLabel = (
 export const partsLabel = ({ parts }: Pick<LanguageChange, "parts">, score: ScoreNames): string => {
     const named = score.parts.filter(({ ref }) => isForPart(parts, ref));
     return !parts || named.length === score.parts.length ? "All parts" : named.map(({ label }) => label).join(", ");
+};
+
+/** What a choice did: "Bars 5 to 6: German.", and whether smaller choices inside kept their own (`choicesInside`). */
+export const chosenMessage = (name: string, language: string, inside: readonly LanguageChange[]): string => {
+    const kept =
+        inside.length === 1
+            ? " One choice inside keeps its language."
+            : inside.length
+              ? ` ${inside.length} choices inside keep their languages.`
+              : "";
+    return `${name}: ${languageName(language)}.${kept}`;
+};
+
+/** The languages offered at once for a selection, before the whole list: those the song has already, a few at most. */
+export const offeredLanguages = (
+    { song, changes }: LyricsLanguages,
+    wordLanguages: ReadonlyArray<string | undefined>,
+    guessed: string
+): string[] => {
+    const all = [song.language, ...changes.map(({ language }) => language), ...wordLanguages, guessed];
+    return [...new Set(all.filter((language): language is string => Boolean(language)))].slice(0, MOST_OFFERED);
 };
 
 /** The languages in a few words, for the page: "Spanish, with 2 changes". For a part, the changes that are for it. */

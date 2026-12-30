@@ -43,9 +43,22 @@ A small window opens with the part that the voice sings, in case it isn't the ri
 
 If it says **From your last save**, the add-on isn't running: choose **Score Singer** in the **Plugins** menu. Turning the add-on off and on again under **Home**, **Plugins** makes that a step for each score. Running the installer again puts it back.
 
+## Choose the languages
+
+The language is guessed from the letters: Hebrew, Russian or Japanese lyrics are sung in their language, but Spanish or German ones as English until you choose.
+
+1. Choose **Lyrics languages** in the **Plugins** menu, or press **Languages…** in a voice's window. A small panel opens and stays beside the score. You can give it a shortcut under **Home**, **Plugins**.
+2. Press the language beside **Song sung in** to change it for the whole song.
+3. For some bars, select them in the score as you do for anything else. For a word, click it. Then choose a language under **Sing in**.
+
+A choice for bars is for the parts you selected, or for all of them. Clicking a word offers the other parts that sing it at the same time. The smallest place counts: a word's language, then its bars', then its part's, then the song's.
+
+The panel lists the changes. Press one to select its place in the score, and its bin to remove it. It has its own **Undo**: MuseScore's Undo doesn't take a language back.
+
+The languages are saved in the score (**File**, **Project properties**, `scoreSingerLanguages`) and add nothing to its pages. They stay with their bars when you add or delete some, and [the app](https://vehpus.github.io/singing-synthesis/) finds them in a MuseScore file or a MusicXML export.
+
 ## What it can't do yet
 
-- The language is guessed from the letters: Hebrew, Russian or Japanese lyrics are sung in their language, but Spanish or German ones as English.
 - Pitch bends, vibrato, slurs and breath marks are left out.
 - From the last save, it keeps to the tempo marks and passes over fermatas and gradual changes of tempo.
 - MuseScore's command line exports a score without its VST3 instruments, these too. Export from the **File** menu.
@@ -77,7 +90,7 @@ Raise the version in `CMakeLists.txt` and write `release-notes.md`. Once that is
 
 MuseScore gives an instrument plugin the notes and the place in the music, but no lyrics. So there are two parts:
 
-- **The add-on** (`addon/score-singer`), a MuseScore plugin without a window, reads the open score a few milliseconds at a time and writes its notes and words to a file in the computer's temporary folder whenever they change. A second one (`addon/score-singer-start`) has it start with each score.
+- **The add-on** (`addon/score-singer`), a MuseScore plugin without a window, reads the open score a few milliseconds at a time and writes its notes and words to a file in the computer's temporary folder whenever they change. A second one (`addon/score-singer-start`) has it start with each score. The "Lyrics languages" panel (`languages.qml`) is beside it. Its rules are the app's own, bundled by `scripts/bundle.mjs`.
 - **The plugins** (`src/`) are four small files, one for each voice (`plugin.cpp`), and a library that they share. It reads that file, or else the last saved score:
   - `score.cpp` follows the score, and `instrument.cpp` finds out which part it is for and answers MuseScore.
   - `performer.cpp` cuts a part into phrases at its rests and mixes them at the place MuseScore asks for.

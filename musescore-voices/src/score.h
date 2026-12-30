@@ -27,6 +27,7 @@ struct Note {
 struct Syllable {
     std::string text;
     bool isHyphenedToNext;
+    std::string language;
 };
 
 /// A staff's voice.
@@ -37,7 +38,8 @@ struct Line {
 
 struct Part {
     std::string name;
-    std::string language, script;
+    /// The languages of its words, for the window.
+    std::string languages;
     std::vector<Line> lines;
 
     bool hasWords() const;
@@ -72,6 +74,9 @@ public:
     /// times a second with the same one.
     int listen(Listener listener);
     void ignore(int listener);
+
+    /// Has the add-on open its panel to choose the lyrics' languages. It does while it runs (Score::Source::Live).
+    static void openLanguages();
 
     /// Waits for the first score, for as long as finding one can take.
     ScorePtr waitForScore();

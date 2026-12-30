@@ -175,9 +175,9 @@ const std::vector<Played> HIGH = { { 0, 67 }, { 1, 69 }, { 2, 71 }, { 3, 72 }, {
 const std::vector<Played> LOW = { { 0, 48 }, { 1, 50 }, { 2, 52 }, { 3, 53 }, { 5, 52 }, { 6, 50 }, { 7, 48 } };
 const std::vector<std::string> WORDS = { "Sing", "we", "now", "a", "song", "of", "light" };
 
-std::string partJson(const std::string& name, const std::vector<Played>& notes, const std::string& fifthWord)
+std::string partJson(int index, const std::string& name, const std::vector<Played>& notes, const std::string& fifthWord)
 {
-    std::string json = "{\"name\":\"" + name + "\",\"lines\":[[";
+    std::string json = "{\"index\":" + std::to_string(index) + ",\"name\":\"" + name + "\",\"lines\":[[";
     for (size_t i = 0; i < notes.size(); i++) {
         const int beat = int(notes[i].start) * 2;
         json += (i ? ",[" : "[") + std::to_string(beat / 4) + "," + std::to_string(beat % 4 * 480) + ",960,[["
@@ -190,14 +190,16 @@ class AddOn {
 public:
     explicit AddOn(const fs::path& folder) : m_file((folder / ("score-singer-" + std::to_string(getpid()))).string()) {}
 
-    void write(const std::vector<Played>& high, const std::vector<Played>& low, const std::string& fifthWord = "song") const
+    void write(const std::vector<Played>& high, const std::vector<Played>& low, const std::string& fifthWord = "song",
+               const std::string& languages = "") const
     {
         std::string json = "{\"name\":\"test\",\"bars\":[";
         for (int bar = 0; bar < 4; bar++) {
             json += std::string(bar ? "," : "") + "{\"length\":1920,\"clock\":[[0," + std::to_string(bar * 2000)
                     + ",2]],\"end\":" + std::to_string(bar * 2000 + 2000) + "}";
         }
-        json += "],\"parts\":[" + partJson("High", high, fifthWord) + "," + partJson("Low", low, fifthWord) + "]}";
+        json += "],\"parts\":[" + partJson(0, "High", high, fifthWord) + "," + partJson(1, "Low", low, fifthWord)
+                + "],\"languages\":\"" + languages + "\"}";
         std::ofstream(m_file + ".json") << json;
         std::ofstream(m_file + ".on") << "on";
     }
@@ -247,6 +249,18 @@ void testLive(const Make& make, const fs::path& folder)
         return !std::equal(after.begin() + 5 * RATE, after.end(), before.begin() + 5 * RATE)
                && std::equal(after.begin(), after.begin() + 4 * RATE, before.begin());
     }), "a changed word is sung, and only there");
+
+    // Bars 3 and 4 in German, for the low part only, as the panel keeps it in the score.
+    const std::vector<float> highBefore = high->play(8.5, true), lowBefore = low->play(8.5, true);
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    addOn.write(changed, LOW, "sea",
+                R"({\"version\":1,\"changes\":[{\"language\":\"de\",\"bars\":[2,3],\"parts\":[{\"part\":1,\"name\":\"Low\"}]}]})");
+    check(waitFor([&] {
+        const std::vector<float> after = low->play(8.5, true);
+        return !std::equal(after.begin() + 5 * RATE, after.end(), lowBefore.begin() + 5 * RATE)
+               && std::equal(after.begin(), after.begin() + 4 * RATE, lowBefore.begin());
+    }), "bars in another language are sung in it, and only they");
+    check(high->play(8.5, true) == highBefore, "another part keeps its language");
 
     // Each voice, about as loud as the others.
     double quietest = 1, loudest = 0;

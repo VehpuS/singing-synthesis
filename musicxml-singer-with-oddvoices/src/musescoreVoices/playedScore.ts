@@ -3,13 +3,20 @@
 // (savedScore.ts), and goes to the plugin as lines of text (musescore-voices/src/score.cpp).
 
 import { type MeasureMarks, writtenOrder } from "../musicXmlParsing/playOrder";
+import { languagesSummary } from "../components/LyricsLanguages/wording";
+import { type LyricsLanguages, languagesOf, type PlacedSyllable } from "../lyricsLanguages";
+import { readSavedLanguages } from "../lyricsLanguages/saved";
 import { guessLyricsLanguage, scriptOf } from "../sinsyInput/lyricsLanguage";
 
 export interface PlayedScore {
     name: string;
     bars: PlayedBar[];
+    /** The languages chosen for the lyrics, as the score keeps them (lyricsLanguages/saved.ts). */
+    languages?: string;
     parts: Array<{
         name: string;
+        /** Its place among the score's parts, from 0. */
+        index: number;
         /** Each voice of each staff: a line that one singer could sing, or several where it has chords. */
         lines: BarNote[][];
     }>;
@@ -90,15 +97,19 @@ const chooseVerses = (byBar: Map<number, BarNote[]>, order: ReturnType<typeof wr
 
 export interface SungLine {
     notes: Array<{ start: number; seconds: number; pitch: number; staccato: boolean }>;
-    syllables: Array<{ time: number; text: string; isHyphened: boolean }>;
+    syllables: Array<{ time: number; text: string; isHyphened: boolean; language: string }>;
 }
 
 export interface SungPart {
     name: string;
-    /** The language of its words, and their script (plan.ts). */
-    language: string;
-    script?: string;
+    /** Its languages in a few words, for the voice's window; absent in a part without words. */
+    languages?: string;
     lines: SungLine[];
+}
+
+/** A line whose syllables have their places in the written score, to find their languages by. */
+interface PlacedLine extends Pick<SungLine, "notes"> {
+    syllables: Array<Omit<SungLine["syllables"][number], "language"> & PlacedSyllable>;
 }
 
 /** One line in the order it is played. `starts` has the time of each bar in that order. */
@@ -107,11 +118,11 @@ const singLine = (
     bars: PlayedBar[],
     order: ReturnType<typeof writtenOrder>,
     starts: number[]
-): SungLine => {
+): PlacedLine => {
     const byBar = new Map<number, BarNote[]>();
     for (const note of line) byBar.set(note.bar, [...(byBar.get(note.bar) ?? []), note]);
     const verses = chooseVerses(byBar, order);
-    const sung: SungLine = { notes: [], syllables: [] };
+    const sung: PlacedLine = { notes: [], syllables: [] };
     /** The notes that are tied to the next, by pitch. */
     let held = new Map<number, SungLine["notes"][number]>();
     order.forEach(({ measureIdx }, i) => {
@@ -135,7 +146,15 @@ const singLine = (
             }
             const lyric = lyrics.find(({ verse, text }) => verse === verses[i] && text.trim());
             if (lyric && isNew) {
-                sung.syllables.push({ time: start, text: lyric.text.trim(), isHyphened: lyric.isHyphened });
+                sung.syllables.push({
+                    time: start,
+                    text: lyric.text.trim(),
+                    isHyphened: lyric.isHyphened,
+                    bar: measureIdx,
+                    at,
+                    verse: lyric.verse,
+                    continuesWord: Boolean(sung.syllables[sung.syllables.length - 1]?.isHyphened),
+                });
             }
         }
     });
@@ -143,12 +162,12 @@ const singLine = (
 };
 
 /** All the words of a part, each once through its lines. */
-const wordsOf = (lines: SungLine[]): string =>
+const wordsOf = (lines: PlacedLine[]): string =>
     lines
         .map(({ syllables }) => syllables.map(({ text, isHyphened }) => (isHyphened ? text : `${text} `)).join(""))
         .join(" ");
 
-export const singScore = ({ bars, parts }: PlayedScore): SungPart[] => {
+export const singScore = ({ bars, parts, languages: saved }: PlayedScore): SungPart[] => {
     const verses = bars.map(() => 1);
     for (const { bar, lyrics } of parts.flatMap(({ lines }) => lines.flat())) {
         if (lyrics.length > 1) verses[bar] = Math.max(verses[bar], ...lyrics.map(({ verse }) => verse));
@@ -163,10 +182,33 @@ export const singScore = ({ bars, parts }: PlayedScore): SungPart[] => {
         time += bars[measureIdx].seconds;
         return start;
     });
-    return parts.map(({ name, lines }) => {
+    const names: string[] = [];
+    for (const { name, index } of parts) names[index] = name;
+    return parts.map(({ name, index, lines }) => {
         const sung = lines.map((line) => singLine(line, bars, order, starts)).filter(({ notes }) => notes.length);
+        // By the part's own words, so that a changed word changes no other phrase.
         const words = wordsOf(sung);
-        return { name, language: guessLyricsLanguage("", words), script: scriptOf(words), lines: sung };
+        const language = guessLyricsLanguage("", words);
+        const languages: LyricsLanguages = readSavedLanguages(saved, names, language) ?? {
+            song: { language, guessed: true },
+            changes: [],
+        };
+        return {
+            name,
+            ...(words.trim() ? { languages: languagesSummary(languages, { part: index }) } : {}),
+            lines: sung.map(({ notes, syllables }) => {
+                const chosen = languagesOf(syllables, { part: index }, languages, { script: scriptOf(words) });
+                return {
+                    notes,
+                    syllables: syllables.map(({ time, text, isHyphened }, i) => ({
+                        time,
+                        text,
+                        isHyphened,
+                        language: chosen[i].language,
+                    })),
+                };
+            }),
+        };
     });
 };
 
@@ -178,14 +220,17 @@ export const asText = (name: string, parts: SungPart[]): string =>
     [
         `score\t${field(name)}`,
         ...parts.flatMap((part) => [
-            `part\t${field(part.name)}\t${part.language}\t${part.script ?? ""}`,
+            `part\t${field(part.name)}\t${field(part.languages ?? "")}`,
             ...part.lines.flatMap(({ notes, syllables }) => [
                 "line",
                 ...notes.map(
                     ({ start, seconds, pitch, staccato }) =>
                         `note\t${micros(start)}\t${micros(start + seconds) - micros(start)}\t${pitch}\t${staccato ? 1 : 0}`
                 ),
-                ...syllables.map(({ time, text, isHyphened }) => `syllable\t${micros(time)}\t${isHyphened ? 1 : 0}\t${field(text)}`),
+                ...syllables.map(
+                    ({ time, text, isHyphened, language }) =>
+                        `syllable\t${micros(time)}\t${isHyphened ? 1 : 0}\t${field(text)}\t${language}`
+                ),
             ]),
         ]),
     ].join("\n");

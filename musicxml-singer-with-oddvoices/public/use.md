@@ -50,7 +50,7 @@ Lyrics that aren't in English are sung in their language by whichever voice the 
 - For a word, such as a name or a line in another language: press the word, and another one to take in everything between them.
 - For one part: choose it in **Lyrics of**, press **Select all**, and choose that part beside **For**. Bars are for every part unless you say so, and a word is for its own part.
 
-A word's language counts before its bars', and theirs before the whole song's. A word in other letters, such as Hebrew in an English song, is sung in its own language until you choose one for that word. **Automatic** takes a choice away. The parts are sung again once you press **Done**.
+A word's language counts before its bars', and theirs before the whole song's. A word in other letters, such as Hebrew in an English song, is sung in its own language until you choose one for that word. **Automatic** takes a choice away. The parts are sung again once you press **Done**. Languages chosen in MuseScore, in the panel that comes with [the voices for MuseScore](https://github.com/VehpuS/singing-synthesis/blob/main/musescore-voices/README.md), come with the score.
 
 Repeats are sung in full, each time with its own verse. When the score has several verses, **Verses** above the parts sings all of them one after another, or just one. Changing it puts the score's own lyrics back, and keeps the languages you chose.
 
