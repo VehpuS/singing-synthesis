@@ -1,6 +1,9 @@
 ---
 name: code-move-checkpointed
-description: 'Move code from existing files using file-embedded progress markers instead of chat memory. Use when relocating functions, classes, hooks, models, constants, or helper blocks across files with checkpoint pauses for semantic changes.'
+description: 'Move code from existing files using file-embedded progress markers instead of chat memory, so the move can be resumed from a fresh session. Use when relocating functions, classes, hooks, models, constants, or helper blocks across files. Pauses only when a move would change behavior or a check fails in a way that is not mechanical.'
+metadata:
+  version: "1.0.0"
+  source: https://github.com/VehpuS/skills
 ---
 
 # Code Move Checkpointed
@@ -98,8 +101,8 @@ Required operator behavior on resume:
 3. Process each pre-move comment.
 
 - Move the code block from source to destination.
-- If semantic changes are required (imports, references, visibility, exports, types, call sites), checkpoint with the user before applying those changes.
-- After user direction, update the `PRE-MOVE:` comment with clarified instructions if needed, then continue.
+- Apply the mechanical adjustments a move needs (imports, exports, references, visibility, call sites) and record each one in the marker's `notes`.
+- If the move would change behavior or a public API, checkpoint with the user first. After their direction, update the `PRE-MOVE:` comment with the clarified instructions, then continue.
 - Comment out the original source block (do not delete immediately).
 - Replace `PRE-MOVE:` with `POST-MOVE:` and include accurate `notes` describing any applied adjustments.
 
@@ -121,9 +124,11 @@ Required operator behavior on resume:
 
 ## Checkpoint Rules
 
+The markers are what make this skill resumable, so they are always used. Stopping for the user is not: keep moving unless one of these applies.
+
 Checkpoint immediately when:
 
-- A move needs semantic edits beyond mechanical relocation.
+- A move would change behavior or a public API, beyond the mechanical adjustments recorded in `notes`.
 - Verification finds mismatch between `POST-MOVE:` metadata and destination content.
 - Source or destination validation fails and the fix is not purely mechanical.
 

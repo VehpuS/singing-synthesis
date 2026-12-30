@@ -1,0 +1,36 @@
+# Skills shared with other projects are pinned in skills-lock.json. An edit made here would reach no other project
+# and be overwritten by the next `skills update`, so it fails this check instead. The check compares files with the
+# lock: it needs no access to the skills' source repositories.
+name: Shared skills
+
+on:
+    pull_request:
+        paths:
+            - ".github/workflows/shared-skills.yml"
+            - ".agents/skills/**"
+            - ".claude/skills/**"
+            - "skills-lock.json"
+    push:
+        branches: ["main"]
+        paths:
+            - ".github/workflows/shared-skills.yml"
+            - ".agents/skills/**"
+            - ".claude/skills/**"
+            - "skills-lock.json"
+
+permissions:
+    contents: read
+
+jobs:
+    check:
+        name: Match their pinned versions
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            - name: Set up Node
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            - name: Shared skills match their pinned versions
+              run: node .agents/skills/sync-shared-skills/scripts/check-shared-skills.mjs

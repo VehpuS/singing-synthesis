@@ -1,22 +1,20 @@
-# Post-Implementation Protocol
+# After an approved phase
 
-Close each approved design phase deliberately.
+## Close it
 
-## Required Closeout
+1. Run `check-changes` and the browser tests for the touched surfaces.
+2. Summarize the visible changes by surface, with before and after screenshots at the frames the phase touched.
+3. Name the rough edges left and the phases still waiting for approval.
+4. Record any reusable rule in the design context, or in the owning OpenSpec spec with a link from the context.
+5. Update the mocks if the build differs from them.
 
-1. Run the narrowest validation available for the touched files or surface.
-2. Summarize the user-visible changes by screen or surface.
-3. Note any remaining rough edges or unapproved follow-up phases.
-4. If the change taught a reusable rule, record it in the owning OpenSpec spec (or `CLAUDE.md` when it applies app-wide).
+## Update other docs only when needed
 
-## Update Supporting Docs Only When Needed
+- `README.md` only if the workflow or structure changed.
+- Point out OpenSpec updates when the design shifts documented behavior.
 
-- Update `README.md` if the repo workflow or structure changed.
-- Point out OpenSpec updates if the design materially shifts the documented product behavior.
-- Do not create design documentation files unless the user asked for them or the repo already has a place for them.
+## Comparison template
 
-## Comparison Template
-
-- Before: what felt unclear, dense, inconsistent, or visually weak
-- After: what the new hierarchy or surface treatment makes easier to scan or understand
-- Validation: what command or check confirmed the slice is still sound
+- Before: what felt unclear, dense, inconsistent or weak
+- After: what is now easier to scan or understand
+- Validation: the checks that confirm the slice is sound

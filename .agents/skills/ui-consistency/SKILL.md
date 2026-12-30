@@ -1,117 +1,72 @@
 ---
 name: ui-consistency
-description: "Enforce cross-surface UI consistency in the MusicXML Singer web app. USE WHEN requests mention consistency, standardization, parity, unifying button order/text/style, overflow menu alignment, icon semantics, or matching behavior across the transport bar, part cards, menus and dialogs. TRIGGERS: 'consistent UI', 'make this match', 'standardize buttons', 'same labels everywhere', 'cross-screen parity', 'overflow menu consistency', 'button order', 'icon consistency'."
+description: "Make equivalent controls look, read and behave the same across an app's screens and frames. Use when requests mention consistency, standardization or parity, unifying button order, labels or styles, overflow menus, icon meaning, disabled and selected states, or matching behavior between screens or between phone and desktop."
+metadata:
+  version: "1.0.0"
+  source: https://github.com/VehpuS/skills
 ---
 
-# UI Consistency (MusicXML Singer)
+# UI consistency
 
-Use this skill to keep interaction patterns, copy, and visual treatment consistent across related components in `musicxml-singer-with-oddvoices/src/components` (adapted from the choir-lms skill of the same name).
-
-Primary goal: users should not relearn controls when moving between the transport bar, each part card, the score viewer and dialogs, or between phone and desktop layouts.
+Users should not relearn a control when they move between screens, or between phone and desktop. Adapted from the `ui-consistency` skills of choir-lms and singing-synthesis; the surfaces and files to compare now come from the project's design context (see `design-context`).
 
 ## Scope
 
-Focus on:
-
 - button order and grouping
-- action naming/copy
-- icon semantics and icon-only control behavior
-- overflow menu structure and action ordering
-- disabled/pressed/selected states
-- touch-target and accessibility parity
+- action names and copy
+- icon meaning and icon-only controls
+- overflow menu structure and order
+- disabled, pressed and selected states
+- touch targets and accessibility parity
 
-Use companion skills when relevant:
+Do not change domain logic unless it is needed to make inconsistent controls equivalent.
 
-- Invoke `music-ui-iconography` when choosing or normalizing playback/library icon semantics.
-- Invoke `laws-of-ux` when consistency decisions involve reducing cognitive load, choice overload, or flow friction.
+## Baseline standards
 
-Do not change business logic unless required to make inconsistent controls equivalent.
+### 1. Primary and secondary actions
 
-## Baseline Standards
+- One primary action per view, visually dominant.
+- Lower-frequency actions behind an overflow menu where the platform does that.
+- In rows of the same kind, controls keep the same order.
 
-### 1. Primary vs secondary action pattern
+### 2. Action names
 
-- Keep one primary action visually dominant.
-- Place lower-frequency actions behind overflow menus where applicable.
-- For row-level controls, keep ordering stable within a pattern family.
+- The same intent has the same label everywhere. Pick one of synonyms (`Upload file` or `Open score`, not both) and record it in the design context's rules.
+- Labels name the action and, where needed, its object (`Download audio`, `Mute Alto`).
 
-### 2. Action label consistency
+### 3. Icons
 
-- Same intent must use same label across surfaces.
-- Prefer these labels:
-  - `Play`, `Pause`, `Stop`, `Seek` (transport)
-  - `Mute <part>`, `Solo <part>`, `<part> volume` (mixer)
-  - `Download audio (.wav)`, `Download JSON` (downloads)
-  - `Edit lyrics`, `Restore generated lyrics` (lyrics)
-- Avoid mixed synonyms for identical intent (for example `Upload file` vs `Open score`): pick one and use it everywhere.
+- One icon per intent across the app (see `music-app-ui` for media and music icons).
+- Every icon-only control has an accessible name.
+- Icons in one control group share size and weight.
 
-### 3. Icon consistency
+### 4. Overflow menus
 
-- Use one icon semantic per action intent across screens.
-- Keep icon-only controls paired with accessibility labels.
-- Preserve consistent icon size/weight in similar control groups.
+- The trigger sits in the same place on comparable surfaces.
+- Order is predictable: the item's main actions, then edit, then share and export, then debug or advanced, destructive last.
 
-### 4. Overflow menu consistency
+### 5. States
 
-- Use vertical ellipsis trigger placement consistently for comparable surfaces.
-- Keep action ordering predictable:
-  - primary part actions (play-related, then edit) before downloads and debug views
-  - destructive actions last
-
-### 5. State treatment consistency
-
-- Disabled state must look and behave consistently (opacity + disabled semantics).
-- Pressed feedback should be the same interaction style for similar controls.
-- Selected/toggled states must be explicit and not color-only when possible.
+- Disabled looks and behaves the same everywhere (visual treatment plus disabled semantics).
+- Pressed feedback is the same for similar controls.
+- Selected and toggled states are explicit and not shown by color alone.
 
 ### 6. Layout parity
 
-- The same control keeps the same icon, label and order in phone portrait, phone landscape and desktop; only placement and density change.
-- Every part card has the same anatomy, whether it is ready, generating or failed.
+- A control keeps its icon, label and order in phone portrait, phone landscape and desktop; only placement and density change.
+- Items of one kind have the same anatomy in every state (ready, in progress, failed).
 
-## Execution Protocol
+## Protocol
 
-1. Discover comparable surfaces first.
+1. **Map the surfaces.** List comparable surfaces from the design context and search them for labels, icons, menus and state handling (`aria-label`, `aria-pressed`, `disabled`, menu components). Build a table of mismatches before editing.
+2. **Pick the canonical pattern** from the majority or the shared component. When the choice is a matter of taste, or icon meaning is unclear, ask before broad changes, and show the options as an HTML mock with `ui-mocks`.
+3. **Apply minimal edits.** Change only what is inconsistent. Extract a shared component or constant when duplication caused the drift.
+4. **Validate** with `check-changes` and the browser tests for the touched screens.
+5. **Report** what was standardized, which surfaces changed, and which inconsistencies were deferred, and add the canonical choices to the design context's rules.
 
-- Search for shared action labels/icons/order patterns in related components.
-- Build a quick map of mismatches before editing.
+## Done
 
-2. Define canonical pattern.
-
-- Pick the canonical ordering, labels, and visual treatment based on existing majority/shared patterns.
-- If the canonical choice is ambiguous, ask before broad changes.
-- If icon semantics are ambiguous, resolve them with `music-ui-iconography` before applying broad updates.
-
-3. Apply minimal edits.
-
-- Change only inconsistent parts.
-- Prefer extracting shared helpers/constants when duplication causes drift.
-
-4. Validate.
-
-- Run `npx tsc --noEmit` in `musicxml-singer-with-oddvoices`.
-- Run `npm test` and `npm run lint` there, and the browser scenarios when present.
-
-5. Report deltas.
-
-- List what was standardized and which surfaces were touched.
-- Call out any intentionally deferred inconsistencies.
-
-## Recommended Search Targets
-
-- `musicxml-singer-with-oddvoices/src/components/**/*.tsx`
-- `musicxml-singer-with-oddvoices/src/theme/**`
-
-Useful grep patterns:
-
-- `aria-label|aria-pressed|aria-describedby`
-- `MoreVert|Menu|overflow`
-- `Download|Upload|Edit|Restore`
-- `disabled|sx=\{\{`
-
-## Done Criteria
-
-- Equivalent actions share the same label text.
-- Equivalent part-card controls follow the same action order.
-- Equivalent controls have matching disabled/pressed/accessibility behavior.
-- Typecheck and tests pass.
+- Equivalent actions share label text, icon and order.
+- Equivalent controls match in disabled, pressed, selected and accessibility behavior.
+- The canonical choices are written down in the design context.
+- Checks pass.
