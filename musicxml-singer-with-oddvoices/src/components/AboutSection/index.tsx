@@ -23,7 +23,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ onOpenHelp, onFollow
                     to WebAssembly, and your score is never sent to a server.
                 </Typography>
                 <Typography textAlign="start" variant="body1">
-                    Each part can use one of two open source engines. <a href="https://oddvoices.org/">OddVoices</a> has
+                    Each part can use one of two open source engines. <a href="https://gitlab.com/oddvoices/oddvoices">OddVoices</a> has
                     three sampled voices (air, cicada and quake) and sings other languages with the nearest English sounds. Sinsy, built
                     from{" "}
                     <a href="https://github.com/740291272/Sinsy-NG">Sinsy-NG</a> and{" "}
