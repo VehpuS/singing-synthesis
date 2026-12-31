@@ -51,7 +51,7 @@ export const ENGINES: readonly Engine[] = [
         voices: ["air", "cicada", "quake"],
         languages: "every language Sinsy knows, with the nearest American English sounds",
         sound: "three sampled voices",
-        url: "https://oddvoices.org/",
+        url: "https://gitlab.com/oddvoices/oddvoices",
     },
     {
         name: "Sinsy",

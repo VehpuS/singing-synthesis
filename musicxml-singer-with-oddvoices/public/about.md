@@ -22,7 +22,7 @@ Score Singer was formerly called MusicXML Singer.
 
 ## Engines
 
-- [OddVoices](https://oddvoices.org/): every language Sinsy knows, with the nearest American English sounds; three sampled voices. Voice control values: air, cicada, quake.
+- [OddVoices](https://gitlab.com/oddvoices/oddvoices): every language Sinsy knows, with the nearest American English sounds; three sampled voices. Voice control values: air, cicada, quake.
 - [Sinsy](https://github.com/740291272/Sinsy-NG): 119 languages with their own sounds; more robotic, and a small download fetched only when a part uses it. Voice control values: sinsy.
 
 ## Limits
